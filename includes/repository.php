@@ -48,12 +48,29 @@ final class Repository {
     }
 
     public static function published(): array {
-        $posts = get_posts( array( 'post_type' => self::TYPE, 'post_status' => 'publish', 'posts_per_page' => -1, 'update_post_term_cache' => false ) );
+        global $wpdb;
+
+        // A single read observes status and configuration together during concurrent saves.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT p.ID, m.meta_value FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON p.ID = m.post_id WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_key = %s",
+                self::TYPE,
+                self::META
+            ),
+            ARRAY_A
+        );
         $configs = array();
-        foreach ( $posts as $post ) {
-            $config = self::config( $post->ID );
-            if ( self::valid_public_config( $config ) ) {
-                $configs[ $post->ID ] = $config;
+        $seen = array();
+        foreach ( $rows ?? array() as $row ) {
+            $id = (int) $row['ID'];
+            if ( isset( $seen[ $id ] ) ) {
+                unset( $configs[ $id ] );
+                continue;
+            }
+            $seen[ $id ] = true;
+            $config = maybe_unserialize( $row['meta_value'] );
+            if ( is_array( $config ) && Campaign::SCHEMA === ( $config['schema_version'] ?? null ) && self::valid_public_config( $config ) ) {
+                $configs[ $id ] = $config;
             }
         }
         return $configs;
