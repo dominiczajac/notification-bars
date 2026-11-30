@@ -1,0 +1,24 @@
+{
+  "slug": "tickloom-notification-promo-bars",
+  "version": "0.3.0",
+  "commit": "59b09106d9e359feb44db9bb4c42975cba2b4168",
+  "dirty_source": false,
+  "toolchain": "3.12.14",
+  "zip_sha256": "43036bd1af8c9c4c556ebc06d9189d0e13d22056c379c92308743c43db596bdf",
+  "files": {
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "assets/admin.css": "4b13e13adee26a31e41cfab1e89983572ae2feabeef376bd8a07898d8f83c3c3",
+    "assets/bar.css": "809c59c89c02c195522b6d68f6a041d8e268c38cc6ae8f9e24fb2cbc5c9fbf93",
+    "assets/bar.js": "58d310502863c1da112e2b757843932df805f5fdad543e305fae377c5e0126f1",
+    "includes/admin.php": "3c5325d6185e004fe6040a5c3025abd75e0d99e64ce18aa7bca931819fe9d81a",
+    "includes/campaign.php": "717230e9439b19d87cb20ce28649deb0e21f1cb5cf49f223d53367abdaf168d7",
+    "includes/countdown.php": "e5ca0354491755fc968933fd600d20dff15a15f29c824a641152e853aea42578",
+    "includes/frontend.php": "0069bb7fe154904bd1403d098c085d465ec1ef1ba3ee10a48c6e18a01de53962",
+    "includes/repository.php": "da5a3fb268a5025d4d1fa1e2d4d5b1ac5cbe89a8ff8d15540318ca9ed3062825",
+    "languages/tickloom-notification-promo-bars-pl_PL.mo": "54574e46a22bfae6b671fc94bfac64c0ad74e066b3365eb17a45f18c03f84296",
+    "languages/tickloom-notification-promo-bars-pl_PL.po": "f9a0e2e4156bedd993be9ad4fe87485c99de7cf561c81a70b7c7f911d0d1c6e6",
+    "readme.txt": "04862313494e386631db1e49b4d16202b28e7f583d1b6986641d5ced5c5e935b",
+    "tickloom-notification-promo-bars.php": "97e0a3b80ea7047773f329fa6a12ac223801bdd7293e104c97fb056ea97ebed1",
+    "uninstall.php": "3b15263d226d3c0ed2a2d39652df6ec3232855172e79c47d1966a1824b9184e9"
+  }
+}
