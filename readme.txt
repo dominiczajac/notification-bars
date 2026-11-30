@@ -29,6 +29,7 @@ The plugin makes same-origin requests to select a public bar. It does not record
 
 = 0.4.3 =
 * Show embedded countdowns directly on the bar background with Tickloom Countdown Timers 12.9.5 or later.
+* Show a timer snapshot in the campaign editor preview.
 
 = 0.4.2 =
 * Switch to the weekly schedule when a weekday or weekly time is entered, preserving any date limits.

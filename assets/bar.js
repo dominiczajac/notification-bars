@@ -130,15 +130,20 @@
         if (typeof winner.timerUrl === 'string' && /^https?:\/\//i.test(winner.timerUrl) && winner.timerUrl.length < 2048) {
             const url = new URL(winner.timerUrl);
             if (url.origin === location.origin) {
-                const timer = document.createElement('iframe');
+                const preview = Boolean(slot.dataset.preview);
+                const timer = document.createElement(preview ? 'img' : 'iframe');
                 timer.className = 'tickloom-pb-timer';
                 timer.src = url.href;
-                timer.loading = 'lazy';
                 timer.width = 260;
                 timer.height = 160;
-                timer.title = winner.timerLabel;
                 timer.referrerPolicy = 'no-referrer';
-                timer.setAttribute('sandbox', 'allow-scripts');
+                if (preview) {
+                    timer.alt = winner.timerLabel;
+                } else {
+                    timer.loading = 'lazy';
+                    timer.title = winner.timerLabel;
+                    timer.setAttribute('sandbox', 'allow-scripts');
+                }
                 inner.append(timer);
             }
         }

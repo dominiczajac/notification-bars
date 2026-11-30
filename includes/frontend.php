@@ -112,8 +112,8 @@ final class Frontend {
         );
     }
 
-    public static function presentation( array $winner ): array {
-        $timer = is_string( $winner['countdown_id'] ?? null ) ? Countdown::url( $winner['countdown_id'] ) : '';
+    public static function presentation( array $winner, bool $snapshot = false ): array {
+        $timer = is_string( $winner['countdown_id'] ?? null ) ? Countdown::url( $winner['countdown_id'], $snapshot ) : '';
         $devices = Campaign::devices( $winner );
         $background = is_string( $winner['background'] ?? null ) ? sanitize_hex_color( $winner['background'] ) : '';
         $foreground = is_string( $winner['foreground'] ?? null ) ? sanitize_hex_color( $winner['foreground'] ) : '';

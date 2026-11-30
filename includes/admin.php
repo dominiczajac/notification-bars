@@ -174,8 +174,8 @@ final class Admin {
     private static function preview( array $config ): void {
         nocache_headers();
         header( 'Content-Type: text/html; charset=UTF-8' );
-        header( 'Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; frame-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'' );
-        $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ) );
+        header( 'Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'' );
+        $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ), true );
         wp_enqueue_style( SLUG . '-preview', plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
         wp_enqueue_script( SLUG . '-preview', plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
         ?>

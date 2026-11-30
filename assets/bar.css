@@ -21,6 +21,7 @@ html:has(dialog:modal) .tickloom-pb-bar { visibility: hidden; }
 .tickloom-pb-message p + p { margin-top: .45em; }
 .tickloom-pb-message a { color: inherit; text-decoration: underline; }
 .tickloom-pb-timer { flex: 0 1 260px; min-width: 0; max-width: 100%; height: 160px; border: 0; }
+img.tickloom-pb-timer { object-fit: contain; object-position: top; }
 .tickloom-pb-cta, .tickloom-pb-close { box-sizing: border-box; min-height: 44px; font: inherit; flex: 0 0 auto; }
 .tickloom-pb-bar .tickloom-pb-cta {
     display: inline-flex; max-width: 45%; align-items: center; padding: .4rem .85rem;

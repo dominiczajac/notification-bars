@@ -37,7 +37,7 @@ final class Countdown {
         return $choices;
     }
 
-    public static function url( string $id ): string {
+    public static function url( string $id, bool $snapshot = false ): string {
         if ( '' === $id ) {
             return '';
         }
@@ -46,7 +46,16 @@ final class Countdown {
             return '';
         }
         $frame = '\\Email_Countdown_Timer_Frame';
-        $url = is_callable( array( $frame, 'transparent_url' ) ) ? $frame::transparent_url( $id ) : $frame::url( $id );
+        $transparent = is_callable( array( $frame, 'transparent_url' ) );
+        if ( $snapshot ) {
+            $args = array( 'ecd_action' => 'render', 'ecd' => $id, 'mode' => 'static' );
+            if ( $transparent ) {
+                $args['transparent'] = '1';
+            }
+            $url = add_query_arg( $args, home_url( '/' ) );
+        } else {
+            $url = $transparent ? $frame::transparent_url( $id ) : $frame::url( $id );
+        }
         return esc_url_raw( $url, array( 'http', 'https' ) );
     }
 
