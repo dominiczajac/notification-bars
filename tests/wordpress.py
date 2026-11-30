@@ -190,7 +190,7 @@ with sync_playwright() as playwright:
     wp('option', 'update', 'page_on_front', '0')
     auto.close()
     admin.goto(blank_campaign_url)
-    campaign_id = int(admin.locator('input[name=campaign_id]').input_value())
+    campaign_id = int(admin.locator('.tickloom-pb-admin-form input[name=campaign_id]').input_value())
     wp('eval', f'''
         $settings = get_post_meta({campaign_id}, "_tickloom_pb_config", true);
         unset($settings["display_scope"], $settings["devices"]);
