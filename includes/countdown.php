@@ -45,7 +45,9 @@ final class Countdown {
         if ( ! self::eligible( $id, $timer ) ) {
             return '';
         }
-        return esc_url_raw( \Email_Countdown_Timer_Frame::url( $id ), array( 'http', 'https' ) );
+        $frame = '\\Email_Countdown_Timer_Frame';
+        $url = is_callable( array( $frame, 'transparent_url' ) ) ? $frame::transparent_url( $id ) : $frame::url( $id );
+        return esc_url_raw( $url, array( 'http', 'https' ) );
     }
 
     public static function validated_id( array $input, array $previous ): string {
