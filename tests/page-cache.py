@@ -49,17 +49,18 @@ endpoint = wp('eval', f'echo rest_url("{report["slug"]}/v1/resolve");')
 checks = []
 
 
-def publish(paused=False, end_in_seconds=0):
+def publish(paused=False, ends_after=0):
     values = r"""
         $id = %d;
         $revision = \Tickloom\PromoBars\Repository::config( $id )['config_revision'];
         $input = array( 'message_html' => '<p>Cached page offer</p>', 'paused' => '%s' );
         if ( %d ) {
-            $input['ends_at'] = gmdate( 'Y-m-d\TH:i:s', time() + %d );
+            $end = intdiv( time() + %d + 59, 60 ) * 60;
+            $input['ends_at'] = gmdate( 'Y-m-d\TH:i', $end );
         }
         \Tickloom\PromoBars\Repository::save( $id, $revision, 'Cache fixture', 'publish', $input );
         echo (int) \Tickloom\PromoBars\Repository::config( $id )['end'];
-    """ % (campaign, '1' if paused else '0', end_in_seconds, end_in_seconds)
+    """ % (campaign, '1' if paused else '0', ends_after, ends_after)
     return int(wp('eval', values))
 
 
@@ -98,10 +99,10 @@ with sync_playwright() as playwright:
     check_decision(True, 'Publication appears on the same cached homepage')
     publish(paused=True)
     check_decision(False, 'Pausing hides the campaign on the same cached homepage')
-    end = publish(end_in_seconds=12)
+    end = publish(ends_after=8)
     scheduled = check_decision(True, 'A campaign with a scheduled end appears on the same cached homepage')
-    assert scheduled['validUntil'] == end * 1000
-    expect(page.locator('#tickloom-pb-slot')).to_be_hidden(timeout=20000)
+    assert scheduled['validUntil'] == min(scheduled['serverNow'] + 60000, end * 1000)
+    expect(page.locator('#tickloom-pb-slot')).to_be_hidden(timeout=(end * 1000 - scheduled['serverNow']) + 5000)
     check_decision(False, 'The scheduled end removes the bar from the open page without an HTML purge', reload=False)
     browser.close()
 
