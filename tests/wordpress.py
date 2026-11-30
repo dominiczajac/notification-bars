@@ -120,8 +120,10 @@ with sync_playwright() as playwright:
     check(True, 'The countdown checkbox is disabled without the timer plugin')
 
     admin.locator('select[name=preset]').select_option('coral')
-    background = admin.get_by_label('Background color')
-    expect(background).to_have_attribute('type', 'color')
+    background = admin.get_by_label('Background color HEX', exact=True)
+    background_picker = admin.get_by_label('Choose Background color', exact=True)
+    expect(background).to_have_attribute('type', 'text')
+    expect(background_picker).to_have_value('#fce7e3')
     expect(background).to_have_value('#fce7e3')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
@@ -137,7 +139,12 @@ with sync_playwright() as playwright:
           and admin.get_by_label('Campaign name').input_value() == 'Untitled campaign',
           'A new campaign publishes a visible empty bar with its selected preset and an automatic name')
 
-    background.fill('#234567')
+    background.fill('abc')
+    expect(background_picker).to_have_value('#aabbcc')
+    background_picker.fill('#234567')
+    expect(background).to_have_value('#234567')
+    admin.get_by_label('Text color HEX', exact=True).fill('dEf')
+    expect(admin.get_by_label('Choose Text color', exact=True)).to_have_value('#ddeeff')
     expect(admin.get_by_label('Use custom colors')).to_be_checked()
     admin.get_by_label('Button label').fill('Add the URL later')
     admin.get_by_label('Priority').fill('')
@@ -146,8 +153,9 @@ with sync_playwright() as playwright:
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     tablet_winner, _ = decision(visitor)
-    check(tablet_winner['winner']['devices'] == ['tablet'] and tablet_winner['winner']['background'] == '#234567',
-          'Native color pickers and device checkboxes save even with a blank priority and partial button')
+    check(tablet_winner['winner']['devices'] == ['tablet'] and tablet_winner['winner']['background'] == '#234567'
+          and tablet_winner['winner']['foreground'].lower() == '#def',
+          'Synchronized HEX and picker values save even with a blank priority and partial button')
     check(decision(visitor, modern=False)[0]['winner'] is None,
           'Old frontend scripts receive no winner when they cannot enforce the selected devices')
     auto.reload()
@@ -236,7 +244,8 @@ with sync_playwright() as playwright:
     admin.get_by_label('Button label').fill('See offer')
     admin.get_by_label('Button URL').fill('/offer/')
     admin.get_by_label('Border thickness').select_option('3')
-    admin.get_by_label('Border color').fill('#123abc')
+    admin.get_by_label('Border color HEX', exact=True).fill('123abc')
+    expect(admin.get_by_label('Choose Border color', exact=True)).to_have_value('#123abc')
     admin.get_by_label('Vertical padding (px)', exact=True).fill('9')
     admin.get_by_label('Horizontal padding (px)', exact=True).fill('18')
     admin.get_by_label('Corner radius (px)', exact=True).fill('14')
@@ -248,8 +257,10 @@ with sync_playwright() as playwright:
         ('Close button', '#fafafa', '#2b2140', 'mono', '24', '700'),
     ):
         controls = admin.get_by_role('group', name=name, exact=True)
-        controls.get_by_label('Label color').fill(color)
-        controls.get_by_label('Fill color').fill(fill)
+        controls.get_by_label('Label color HEX', exact=True).fill(color.removeprefix('#'))
+        expect(controls.get_by_label('Choose Label color', exact=True)).to_have_value(color)
+        controls.get_by_label('Choose Fill color', exact=True).fill(fill)
+        expect(controls.get_by_label('Fill color HEX', exact=True)).to_have_value(fill.upper())
         controls.get_by_label('Font family').select_option(font)
         controls.get_by_label('Font size').select_option(size)
         controls.get_by_label('Font weight').select_option(weight)

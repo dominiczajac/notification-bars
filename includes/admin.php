@@ -501,14 +501,24 @@ final class Admin {
     }
 
     private static function color_picker( string $key, string $label, string $saved, string $fallback ): void {
-        $color = sanitize_hex_color( self::value( $key, $saved ) ) ?: $fallback;
-        if ( 4 === strlen( $color ) ) {
-            $color = '#' . str_repeat( $color[1], 2 ) . str_repeat( $color[2], 2 ) . str_repeat( $color[3], 2 );
-        }
+        $id = 'tickloom-pb-color-' . $key;
+        $color = self::value( $key, '' === $saved ? $fallback : $saved );
         ?>
-        <div><label><span><?php echo esc_html( $label ); ?></span>
-            <input type="color" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $color ); ?>" <?php self::field_state( $key ); ?>>
-        </label><?php self::field_error( $key ); ?></div>
+        <div class="tickloom-pb-color-control" data-tickloom-color>
+            <label for="<?php echo esc_attr( $id ); ?>"><span><?php
+                /* translators: %s: color role, such as Background color. */
+                echo esc_html( sprintf( __( '%s HEX', 'tickloom-notification-promo-bars' ), $label ) );
+            ?></span></label>
+            <input type="text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $color ); ?>" spellcheck="false" <?php self::field_state( $key ); ?>>
+            <label hidden data-tickloom-picker>
+                <span class="screen-reader-text"><?php
+                    /* translators: %s: color role, such as Background color. */
+                    echo esc_html( sprintf( __( 'Choose %s', 'tickloom-notification-promo-bars' ), $label ) );
+                ?></span>
+                <input type="color" value="#000000">
+            </label>
+            <?php self::field_error( $key ); ?>
+        </div>
         <?php
     }
 

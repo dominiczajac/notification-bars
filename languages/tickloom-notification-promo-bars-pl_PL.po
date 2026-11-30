@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.8\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.9\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -786,3 +786,9 @@ msgstr "Promień zaokrąglenia (px)"
 
 msgid "Enter a whole number from 0 to %d pixels."
 msgstr "Wpisz liczbę całkowitą od 0 do %d pikseli."
+
+msgid "%s HEX"
+msgstr "%s HEX"
+
+msgid "Choose %s"
+msgstr "Wybierz kolor (%s)"

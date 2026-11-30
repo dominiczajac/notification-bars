@@ -335,6 +335,9 @@ final class Campaign {
 
     private static function color( array $input, string $key ): string {
         $value = self::text( $input, $key );
+        if ( '' !== $value && ! str_starts_with( $value, '#' ) ) {
+            $value = '#' . $value;
+        }
         $color = sanitize_hex_color( $value );
         if ( null === $color ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
