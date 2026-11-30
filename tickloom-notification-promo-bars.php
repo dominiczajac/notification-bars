@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Notification & Promo Bars
  * Description: Show scheduled notification and promotion bars with optional links.
- * Version: 0.4.5
+ * Version: 0.4.6
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.4.5';
+const VERSION = '0.4.6';
 const FILE = __FILE__;
 const SLUG = 'tickloom-notification-promo-bars';
 const CAPABILITY = 'manage_tickloom_bars';

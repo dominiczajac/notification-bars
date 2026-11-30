@@ -402,6 +402,23 @@ with sync_playwright() as playwright:
     expect(responsive.locator('#tickloom-pb-slot')).to_be_hidden()
     check(True, 'A valid decision honors hide-on-mobile while resizing across 768 CSS pixels')
 
+    compact = browser.new_page(viewport={'width': 320, 'height': 560})
+    timer_url = homepage + '?fixture=compact-timer'
+    compact_winner = dict(winner, alignment='center', timerUrl=timer_url, timerLabel='Countdown',
+                          timerSize={'width': 350, 'height': 79},
+                          messageHtml='Wiadomość, Wiadomość, Wiadomość, Wiadomość, Wiadomość, Wiadomość')
+    compact.route(timer_url, lambda request: request.fulfill(content_type='text/html', body='<!doctype html>'))
+    def compact_decision(request):
+        token = parse_qs(urlsplit(request.request.url).query)['token'][0]
+        request.fulfill(json=dict(public, token=token, winner=compact_winner))
+    compact.route(route, compact_decision)
+    compact.goto(homepage)
+    compact_bar = compact.get_by_role('region', name='Site announcement')
+    expect(compact_bar.locator('iframe')).to_be_visible()
+    check(compact_bar.evaluate('(bar) => bar.scrollHeight === bar.clientHeight && bar.scrollWidth === bar.clientWidth'),
+          'A centered message, countdown and CTA fit at 320 by 560 without a scrollbar')
+    compact.close()
+
     admin.goto(edit_url)
     admin.get_by_label('Pause this campaign').check()
     admin.get_by_role('button', name='Save campaign').click()

@@ -49,6 +49,7 @@ img.tickloom-pb-timer { object-fit: contain; }
 }
 .tickloom-pb-bar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (max-width: 600px) {
+    .tickloom-pb-bar { --pb-inset: .5rem; }
     .tickloom-pb-inner { flex-flow: column nowrap; align-items: var(--pb-align); gap: .55rem; }
     .tickloom-pb-bar .tickloom-pb-cta { max-width: 100%; }
 }
