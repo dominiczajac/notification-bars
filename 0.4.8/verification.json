@@ -1,0 +1,25 @@
+{
+  "wordpress": "7.1.4",
+  "checks": [
+    "Verified every installed file of tickloom-countdown-timers",
+    "Verified every installed file of tickloom-notification-promo-bars",
+    "All three HEX fields sit next to their pickers and synchronize in both directions",
+    "Invalid typed HEX is rejected with a focused validation summary",
+    "WordPress persists the three canonical colors",
+    "HEX fields and pickers fit side by side on a 320 pixel screen",
+    "Typing shorthand without the hash also saves without JavaScript",
+    "CTA padding, radius and border are visible in the preview and the close button has zero border",
+    "The live bar loads the saved CTA settings and a borderless close button",
+    "The borderless close button keeps its visible keyboard focus and still dismisses",
+    "Plugin Check passes for tickloom-countdown-timers",
+    "Plugin Check passes for tickloom-notification-promo-bars"
+  ],
+  "commits": {
+    "email-countdown-timer": "e2e272103f3c34ef0e5f75f8fd02bef0ecbcf5e6",
+    "tickloom-notification-promo-bars": "fac3d27f124b9d9c7685d57005e394ba2153185e"
+  },
+  "hashes": {
+    "tickloom-countdown-timers": "bdc771c77693c4c9804ee7db30d008bc20885be813bf917aea50534f6a33ad07",
+    "tickloom-notification-promo-bars": "f5c26d4fdbd69334d59481999f7654bc5a54d39d5131029337fd101df0485279"
+  }
+}
