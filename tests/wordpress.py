@@ -233,6 +233,8 @@ with sync_playwright() as playwright:
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
     admin.get_by_label('Button label').fill('See offer')
     admin.get_by_label('Button URL').fill('/offer/')
+    alignment = admin.get_by_role('group', name='Align text, timer and CTA')
+    alignment.get_by_role('radio', name='Right', exact=True).check()
     for name, color, fill, font, size, weight in (
         ('CTA button', '#123456', '#faf0dc', 'georgia', '18', '800'),
         ('Close button', '#fafafa', '#2b2140', 'mono', '24', '700'),
@@ -247,6 +249,7 @@ with sync_playwright() as playwright:
     admin.get_by_role('button', name='Refresh preview').click()
     preview = admin.frame_locator('iframe[name="tickloom_pb_preview"]').locator('.tickloom-pb-bar')
     expect(preview).to_be_visible()
+    expect(preview).to_have_attribute('data-alignment', 'right')
     check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
           'The unsaved preview uses the same renderer and scoped CSS')
     check_button_styles(preview)
@@ -275,6 +278,8 @@ with sync_playwright() as playwright:
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     public, _ = decision(visitor)
     winner = public['winner']
+    check(winner['alignment'] == 'right' and alignment.get_by_role('radio', name='Right', exact=True).is_checked(),
+          'Alignment is retained in the editor and projected to the winning bar')
     check(winner['messageHtml'] == '<p>Oferta <strong>na dziś</strong>. <a href="/details/">Szczegóły</a></p>',
           'Message preserves Unicode and allowed formatting while removing attributes')
     check('Private marketing fixture' not in json.dumps(public) and 'schedule' not in winner,
@@ -309,6 +314,14 @@ with sync_playwright() as playwright:
     page.goto(homepage)
     expect(page.get_by_role('region', name='Site announcement')).to_be_visible(timeout=10000)
     expect(page.get_by_role('link', name='See offer')).to_be_visible()
+    check(page.locator('.tickloom-pb-bar').evaluate("""bar => {
+        const box = bar.getBoundingClientRect();
+        const close = bar.querySelector('.tickloom-pb-close').getBoundingClientRect();
+        const text = bar.querySelector('.tickloom-pb-message');
+        return getComputedStyle(text).textAlign === 'right'
+            && close.top - box.top < 16 && box.right - close.right <= 17
+            && text.getBoundingClientRect().right < close.left;
+    }"""), 'Mobile right alignment keeps the close button at the upper right with room for the content')
     check_button_styles(page.get_by_role('region', name='Site announcement'))
     check(page.evaluate('document.documentElement.scrollWidth') == 320, 'The old HTML loader renders the new campaign at 320 CSS pixels')
     page.evaluate("""() => {

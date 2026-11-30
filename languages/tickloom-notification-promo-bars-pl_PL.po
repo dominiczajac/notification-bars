@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.4\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.5\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -743,3 +743,19 @@ msgstr "Użyj czcionki paska"
 #: includes/admin.php
 msgid "Use this color"
 msgstr "Użyj tego koloru"
+
+#: includes/admin.php
+msgid "Align text, timer and CTA"
+msgstr "Wyrównanie tekstu, licznika i CTA"
+
+#: includes/admin.php
+msgid "Left"
+msgstr "Do lewej"
+
+#: includes/admin.php
+msgid "Center"
+msgstr "Do środka"
+
+#: includes/admin.php
+msgid "Right"
+msgstr "Do prawej"

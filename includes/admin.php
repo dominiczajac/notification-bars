@@ -154,7 +154,7 @@ final class Admin {
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
-            'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls' );
+            'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment' );
         foreach ( Campaign::BUTTONS as $button ) {
             foreach ( Campaign::BUTTON_COLORS as $name ) {
                 $fields[] = $button . '_' . $name;
@@ -350,6 +350,7 @@ final class Admin {
                     )
                 );
                 self::field_error( 'message_html' );
+                self::alignment_settings( $config );
                 ?>
                 <div class="tickloom-pb-fields">
                     <?php self::field( 'cta_label', __( 'Button label', 'tickloom-notification-promo-bars' ), $config['cta_label'] ?? '', 'text', 120 ); ?>
@@ -449,6 +450,27 @@ final class Admin {
                 <iframe name="tickloom_pb_preview" sandbox="allow-scripts" title="<?php esc_attr_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?>"></iframe>
             </section>
         </form>
+        <?php
+    }
+
+    private static function alignment_settings( array $config ): void {
+        $current = Campaign::alignment( $config );
+        if ( 'start' === $current || 'end' === $current ) {
+            $current = ( 'end' === $current ) !== is_rtl() ? 'right' : 'left';
+        }
+        $choices = array(
+            'left' => __( 'Left', 'tickloom-notification-promo-bars' ),
+            'center' => __( 'Center', 'tickloom-notification-promo-bars' ),
+            'right' => __( 'Right', 'tickloom-notification-promo-bars' ),
+        );
+        ?>
+        <fieldset class="tickloom-pb-alignment" <?php self::field_state( 'alignment' ); ?>>
+            <legend><?php esc_html_e( 'Align text, timer and CTA', 'tickloom-notification-promo-bars' ); ?></legend>
+            <?php foreach ( $choices as $value => $label ) : ?>
+                <label><input type="radio" name="alignment" value="<?php echo esc_attr( $value ); ?>" <?php checked( self::value( 'alignment', $current ), $value ); ?>> <?php echo esc_html( $label ); ?></label>
+            <?php endforeach; ?>
+            <?php self::field_error( 'alignment' ); ?>
+        </fieldset>
         <?php
     }
 

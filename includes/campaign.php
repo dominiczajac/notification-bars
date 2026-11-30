@@ -29,6 +29,7 @@ final class Campaign {
         'coral' => array( '#853547', '#ffffff' ),
     );
     public const BUTTONS = array( 'cta', 'close' );
+    public const ALIGNMENTS = array( 'left', 'center', 'right' );
     public const BUTTON_COLORS = array( 'color', 'background' );
     public const BUTTON_TYPOGRAPHY = array(
         'font' => array( 'system', 'arial', 'georgia', 'mono' ),
@@ -162,7 +163,18 @@ final class Campaign {
             'countdown_id' => Countdown::validated_id( $input, $previous ),
             'cta_style' => self::button_input( 'cta', $input, $previous ),
             'close_style' => self::button_input( 'close', $input, $previous ),
+            'alignment' => self::choice( $input, 'alignment', self::ALIGNMENTS,
+                in_array( $previous['alignment'] ?? '', self::ALIGNMENTS, true ) ? $previous['alignment'] : '' ),
         );
+    }
+
+    public static function alignment( array $campaign ): string {
+        $saved = $campaign['alignment'] ?? '';
+        if ( in_array( $saved, self::ALIGNMENTS, true ) ) {
+            return $saved;
+        }
+        $legacy = $campaign['custom_css']['text-align'] ?? '';
+        return in_array( $legacy, array( 'start', 'center', 'end' ), true ) ? $legacy : 'start';
     }
 
     private static function button_input( string $button, array $input, array $previous ): array {

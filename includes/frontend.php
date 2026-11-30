@@ -113,7 +113,8 @@ final class Frontend {
     }
 
     public static function presentation( array $winner, bool $snapshot = false ): array {
-        $timer = is_string( $winner['countdown_id'] ?? null ) ? Countdown::url( $winner['countdown_id'], $snapshot ) : '';
+        $embed = is_string( $winner['countdown_id'] ?? null ) ? Countdown::embed( $winner['countdown_id'], $snapshot ) : array();
+        $timer = $embed['url'] ?? '';
         $devices = Campaign::devices( $winner );
         $background = is_string( $winner['background'] ?? null ) ? sanitize_hex_color( $winner['background'] ) : '';
         $foreground = is_string( $winner['foreground'] ?? null ) ? sanitize_hex_color( $winner['foreground'] ) : '';
@@ -136,7 +137,9 @@ final class Frontend {
                 'styles' => Campaign::safe_css( is_array( $winner['custom_css'] ?? null ) ? $winner['custom_css'] : array() ),
                 'ctaStyle' => Campaign::button_style( $winner['cta_style'] ?? array() ),
                 'closeStyle' => Campaign::button_style( $winner['close_style'] ?? array() ),
+                'alignment' => Campaign::alignment( $winner ),
                 'timerUrl' => $timer,
+                'timerSize' => $embed['size'] ?? null,
                 'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );
     }

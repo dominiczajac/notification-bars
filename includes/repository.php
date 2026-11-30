@@ -204,7 +204,7 @@ final class Repository {
         }
         $version = $previous['config_revision'] ?? 0;
         $display = $previous['display_revision'] ?? 0;
-        $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array() );
+        $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '' );
         unset( $comparable['config_revision'], $comparable['display_revision'] );
         $previous += array( 'new_tab' => false, 'countdown_id' => '' );
         $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id' ) );

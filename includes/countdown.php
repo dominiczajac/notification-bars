@@ -38,12 +38,16 @@ final class Countdown {
     }
 
     public static function url( string $id, bool $snapshot = false ): string {
+        return self::embed( $id, $snapshot )['url'] ?? '';
+    }
+
+    public static function embed( string $id, bool $snapshot = false ): array {
         if ( '' === $id ) {
-            return '';
+            return array();
         }
         $timer = self::timers()[ $id ] ?? null;
         if ( ! self::eligible( $id, $timer ) ) {
-            return '';
+            return array();
         }
         $frame = '\\Email_Countdown_Timer_Frame';
         $transparent = is_callable( array( $frame, 'transparent_url' ) );
@@ -56,7 +60,16 @@ final class Countdown {
         } else {
             $url = $transparent ? $frame::transparent_url( $id ) : $frame::url( $id );
         }
-        return esc_url_raw( $url, array( 'http', 'https' ) );
+        $embed = array( 'url' => esc_url_raw( $url, array( 'http', 'https' ) ) );
+        // Use the same bounded canvas dimensions as the iframe, before it loads.
+        try {
+            $config = \Email_Countdown_Timer_Config::normalize( $timer );
+            $box = ( new \Email_Countdown_Timer_Renderer() )->measure( $config, \Email_Countdown_Timer_Config::deadline( $config ), time() );
+            $embed['size'] = array( 'width' => $box['width'], 'height' => $box['height'] );
+        } catch ( \Throwable $error ) {
+            // A missing renderer or invalid legacy geometry keeps the fallback frame size.
+        }
+        return $embed;
     }
 
     public static function validated_id( array $input, array $previous ): string {

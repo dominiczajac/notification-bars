@@ -131,6 +131,8 @@
         function render(winner) {
             const region = document.createElement('section');
             region.className = 'tickloom-pb-bar tickloom-pb-' + winner.position + ' tickloom-pb-' + winner.preset;
+            const alignment = winner.alignment ?? winner.styles?.['text-align'];
+            region.dataset.alignment = ['left', 'center', 'right', 'start', 'end'].includes(alignment) ? alignment : 'start';
             region.setAttribute('aria-label', slot.dataset.label);
         if ([winner.background, winner.foreground].every(color => typeof color === 'string' && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(color))) {
             region.style.setProperty('--pb-bg', winner.background);
@@ -159,6 +161,14 @@
                 timer.src = url.href;
                 timer.width = 260;
                 timer.height = 160;
+                const size = winner.timerSize;
+                if (size && Number.isInteger(size.width) && size.width >= 1 && size.width <= 4000
+                    && Number.isInteger(size.height) && size.height >= 1 && size.height <= 1000
+                    && size.width * size.height <= 400000) {
+                    timer.width = Math.min(size.width, 260);
+                    timer.height = Math.ceil(timer.width * size.height / size.width);
+                    timer.style.aspectRatio = size.width + ' / ' + size.height;
+                }
                 timer.referrerPolicy = 'no-referrer';
                 if (preview) {
                     timer.alt = winner.timerLabel;
@@ -199,8 +209,7 @@
                 } catch { /* Page memory still applies. */ }
                 removeBar();
             });
-            inner.append(close);
-            region.append(inner);
+            region.append(inner, close);
             slot.replaceChildren(region);
             slot.hidden = false;
             positionBar();
