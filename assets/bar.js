@@ -1,10 +1,33 @@
 (function () {
     'use strict';
 
+    const buttonFonts = {
+        system: 'system-ui, sans-serif',
+        arial: 'Arial, sans-serif',
+        georgia: 'Georgia, serif',
+        mono: 'monospace',
+    };
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initialize, { once: true });
     } else {
         initialize();
+    }
+
+    function styleButton(button, style) {
+        if (!style) return;
+        const isColor = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
+        if (isColor(style.color)) button.style.color = style.color;
+        if (isColor(style.background)) button.style.backgroundColor = style.background;
+        if (typeof style.font === 'string' && Object.prototype.hasOwnProperty.call(buttonFonts, style.font)) {
+            button.style.fontFamily = buttonFonts[style.font];
+        }
+        if (typeof style.size === 'string' && /^(12|14|16|18|20|24|28|32)$/.test(style.size)) {
+            button.style.fontSize = style.size + 'px';
+        }
+        if (typeof style.weight === 'string' && /^[4-9]00$/.test(style.weight)) {
+            button.style.fontWeight = style.weight;
+        }
     }
 
     function initialize() {
@@ -152,6 +175,7 @@
                 link.className = 'tickloom-pb-cta';
                 link.href = winner.ctaUrl;
                 link.textContent = winner.ctaLabel;
+                styleButton(link, winner.ctaStyle);
                 if (winner.newTab) {
                     link.target = '_blank';
                     link.rel = 'noopener noreferrer';
@@ -163,6 +187,7 @@
             close.className = 'tickloom-pb-close';
             close.setAttribute('aria-label', slot.dataset.close);
             close.textContent = '×';
+            styleButton(close, winner.closeStyle);
             close.addEventListener('click', () => {
                 const id = key(winner);
                 closedHere.add(id);

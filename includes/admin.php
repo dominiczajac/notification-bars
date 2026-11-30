@@ -154,7 +154,16 @@ final class Admin {
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
-            'custom_css', 'include_countdown', 'countdown_id' );
+            'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls' );
+        foreach ( Campaign::BUTTONS as $button ) {
+            foreach ( Campaign::BUTTON_COLORS as $name ) {
+                $fields[] = $button . '_' . $name;
+                $fields[] = $button . '_' . $name . '_custom';
+            }
+            foreach ( array_keys( Campaign::BUTTON_TYPOGRAPHY ) as $name ) {
+                $fields[] = $button . '_' . $name;
+            }
+        }
         $input = array();
         foreach ( array_merge( $fields, array_map( static fn( $day ) => 'day_' . $day, range( 1, 7 ) ) ) as $key ) {
             if ( isset( $_POST[ $key ] ) ) {
@@ -359,6 +368,7 @@ final class Admin {
                 </div>
                 <p class="description"><?php esc_html_e( 'The highest priority wins. If priorities match, the earliest campaign wins.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php self::color_settings( $config ); ?>
+                <?php self::button_settings( $config ); ?>
                 <?php self::device_settings( $config ); ?>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'dismissal', __( 'Remember dismissal', 'tickloom-notification-promo-bars' ), $config['dismissal'] ?? 'session', array( 'session' => __( 'This tab session', 'tickloom-notification-promo-bars' ), 'ttl' => __( 'For a set number of hours', 'tickloom-notification-promo-bars' ) ) ); ?>
@@ -473,6 +483,64 @@ final class Admin {
         <div><label><span><?php echo esc_html( $label ); ?></span>
             <input type="color" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $color ); ?>" <?php self::field_state( $key ); ?>>
         </label><?php self::field_error( $key ); ?></div>
+        <?php
+    }
+
+    private static function button_settings( array $config ): void {
+        $preset = self::value( 'preset', $config['preset'] ?? 'midnight' );
+        $fonts = array(
+            '' => __( 'Use bar font', 'tickloom-notification-promo-bars' ),
+            'system' => __( 'System font', 'tickloom-notification-promo-bars' ),
+            'arial' => 'Arial',
+            'georgia' => 'Georgia',
+            'mono' => __( 'Monospace', 'tickloom-notification-promo-bars' ),
+        );
+        $sizes = array( '' => __( 'Default', 'tickloom-notification-promo-bars' ) );
+        foreach ( Campaign::BUTTON_TYPOGRAPHY['size'] as $size ) {
+            $sizes[ $size ] = $size . ' px';
+        }
+        $weights = array( '' => __( 'Default', 'tickloom-notification-promo-bars' ) );
+        foreach ( Campaign::BUTTON_TYPOGRAPHY['weight'] as $weight ) {
+            $weights[ $weight ] = $weight;
+        }
+        $headings = array(
+            'cta' => __( 'CTA button', 'tickloom-notification-promo-bars' ),
+            'close' => __( 'Close button', 'tickloom-notification-promo-bars' ),
+        );
+        ?>
+        <input type="hidden" name="button_style_controls" value="1">
+        <?php foreach ( $headings as $button => $heading ) :
+            $style = Campaign::button_style( $config[ $button . '_style' ] ?? array() );
+            if ( 'cta' === $button ) {
+                list( $fill, $ink ) = Campaign::CTA_PALETTES[ $preset ] ?? Campaign::CTA_PALETTES['midnight'];
+            } else {
+                list( $fill, $ink ) = Campaign::PALETTES[ $preset ] ?? Campaign::PALETTES['midnight'];
+                $fill = sanitize_hex_color( self::value( 'background', $config['background'] ?? '' ) ) ?: $fill;
+                $ink = sanitize_hex_color( self::value( 'foreground', $config['foreground'] ?? '' ) ) ?: $ink;
+            }
+            ?>
+            <fieldset class="tickloom-pb-button-styles">
+                <legend><?php echo esc_html( $heading ); ?></legend>
+                <div class="tickloom-pb-fields">
+                    <?php
+                    self::button_color( $button . '_color', __( 'Label color', 'tickloom-notification-promo-bars' ), $style['color'] ?? '', $ink );
+                    self::button_color( $button . '_background', __( 'Fill color', 'tickloom-notification-promo-bars' ), $style['background'] ?? '', $fill );
+                    self::select( $button . '_font', __( 'Font family', 'tickloom-notification-promo-bars' ), $style['font'] ?? '', $fonts );
+                    self::select( $button . '_size', __( 'Font size', 'tickloom-notification-promo-bars' ), $style['size'] ?? '', $sizes );
+                    self::select( $button . '_weight', __( 'Font weight', 'tickloom-notification-promo-bars' ), $style['weight'] ?? '', $weights );
+                    ?>
+                </div>
+            </fieldset>
+        <?php endforeach;
+    }
+
+    private static function button_color( string $key, string $label, string $saved, string $fallback ): void {
+        $toggle = $key . '_custom';
+        ?>
+        <div data-tickloom-button-color>
+            <?php self::color_picker( $key, $label, $saved, $fallback ); ?>
+            <label><input type="checkbox" name="<?php echo esc_attr( $toggle ); ?>" value="1" <?php checked( '1', self::value( $toggle, '' !== $saved ? '1' : '' ) ); ?>> <?php esc_html_e( 'Use this color', 'tickloom-notification-promo-bars' ); ?></label>
+        </div>
         <?php
     }
 
@@ -611,7 +679,7 @@ final class Admin {
         <div><label><span><?php echo esc_html( $label ); ?></span>
             <select name="<?php echo esc_attr( $key ); ?>" <?php self::field_state( $key ); ?>>
                 <?php foreach ( $choices as $value => $name ) : ?>
-                    <option value="<?php echo esc_attr( $value ); ?>" <?php selected( self::value( $key, $current ), $value ); ?>><?php echo esc_html( $name ); ?></option>
+                    <option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( self::value( $key, $current ), (string) $value ); ?>><?php echo esc_html( $name ); ?></option>
                 <?php endforeach; ?>
             </select>
         </label><?php self::field_error( $key ); ?></div>

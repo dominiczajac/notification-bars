@@ -19,6 +19,11 @@
     preset.addEventListener('change', showPresetColors);
     custom.addEventListener('change', showPresetColors);
     colors.forEach(picker => picker.addEventListener('input', () => { custom.checked = true; }));
+    pickers.form.querySelectorAll('[data-tickloom-button-color]').forEach(control => {
+        const picker = control.querySelector('input[type="color"]');
+        const enabled = control.querySelector('input[type="checkbox"]');
+        picker.addEventListener('input', () => { enabled.checked = true; });
+    });
 
     const dates = [fields.starts_at, fields.ends_at];
     const weekdays = pickers.form.querySelectorAll('.tickloom-pb-weekdays input[type="checkbox"]');

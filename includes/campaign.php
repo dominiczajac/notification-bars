@@ -23,6 +23,18 @@ final class Campaign {
         'mist' => array( '#e1f1ed', '#123d35' ),
         'coral' => array( '#fce7e3', '#49202b' ),
     );
+    public const CTA_PALETTES = array(
+        'midnight' => array( '#b8e7ff', '#10263c' ),
+        'mist' => array( '#17483d', '#ffffff' ),
+        'coral' => array( '#853547', '#ffffff' ),
+    );
+    public const BUTTONS = array( 'cta', 'close' );
+    public const BUTTON_COLORS = array( 'color', 'background' );
+    public const BUTTON_TYPOGRAPHY = array(
+        'font' => array( 'system', 'arial', 'georgia', 'mono' ),
+        'size' => array( '12', '14', '16', '18', '20', '24', '28', '32' ),
+        'weight' => array( '400', '500', '600', '700', '800', '900' ),
+    );
     public const DEVICES = array( 'mobile', 'tablet', 'desktop' );
     public const SCOPES = array( 'site', 'posts', 'pages', 'homepage' );
     public const DISPLAY_RULE_LIMIT = 16384;
@@ -148,7 +160,46 @@ final class Campaign {
             'new_tab' => '1' === self::text( $input, 'new_tab' ),
             'custom_css' => self::parse_css( self::text( $input, 'custom_css' ) ),
             'countdown_id' => Countdown::validated_id( $input, $previous ),
+            'cta_style' => self::button_input( 'cta', $input, $previous ),
+            'close_style' => self::button_input( 'close', $input, $previous ),
         );
+    }
+
+    private static function button_input( string $button, array $input, array $previous ): array {
+        if ( ! isset( $input['button_style_controls'] ) ) {
+            return self::button_style( $previous[ $button . '_style' ] ?? array() );
+        }
+        $style = array();
+        foreach ( self::BUTTON_COLORS as $name ) {
+            $key = $button . '_' . $name;
+            if ( '1' === self::text( $input, $key . '_custom' ) ) {
+                $style[ $name ] = self::color( $input, $key );
+            }
+        }
+        foreach ( self::BUTTON_TYPOGRAPHY as $name => $choices ) {
+            $style[ $name ] = self::text( $input, $button . '_' . $name );
+        }
+        return self::button_style( $style );
+    }
+
+    public static function button_style( $values ): array {
+        if ( ! is_array( $values ) ) {
+            return array();
+        }
+        $style = array();
+        foreach ( self::BUTTON_COLORS as $name ) {
+            $value = $values[ $name ] ?? null;
+            $color = is_string( $value ) ? sanitize_hex_color( $value ) : null;
+            if ( $color ) {
+                $style[ $name ] = $color;
+            }
+        }
+        foreach ( self::BUTTON_TYPOGRAPHY as $name => $choices ) {
+            if ( in_array( $values[ $name ] ?? null, $choices, true ) ) {
+                $style[ $name ] = $values[ $name ];
+            }
+        }
+        return $style;
     }
 
     public static function devices( array $campaign ): array {

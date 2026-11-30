@@ -134,6 +134,8 @@ final class Frontend {
                 'background' => $custom_colors ? ( $background ?: $default_background ) : '',
                 'foreground' => $custom_colors ? ( $foreground ?: $default_foreground ) : '',
                 'styles' => Campaign::safe_css( is_array( $winner['custom_css'] ?? null ) ? $winner['custom_css'] : array() ),
+                'ctaStyle' => Campaign::button_style( $winner['cta_style'] ?? array() ),
+                'closeStyle' => Campaign::button_style( $winner['close_style'] ?? array() ),
                 'timerUrl' => $timer,
                 'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );

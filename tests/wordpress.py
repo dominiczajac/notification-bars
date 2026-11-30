@@ -65,6 +65,18 @@ def check(value, label):
     print('PASS', label, flush=True)
 
 
+def check_button_styles(bar):
+    for selector, expected in (
+        ('.tickloom-pb-cta', ['rgb(18, 52, 86)', 'rgb(250, 240, 220)', 'Georgia', '18px', '800']),
+        ('.tickloom-pb-close', ['rgb(250, 250, 250)', 'rgb(43, 33, 64)', 'monospace', '24px', '700']),
+    ):
+        actual = bar.locator(selector).evaluate("""button => {
+            const style = getComputedStyle(button);
+            return [style.color, style.backgroundColor, style.fontFamily.split(',')[0], style.fontSize, style.fontWeight];
+        }""")
+        check(actual == expected, selector + ' uses its own saved colors and typography')
+
+
 def decision(context, modern=True, **target):
     parameters = {'path': '/', 'token': token, **target}
     if modern:
@@ -221,12 +233,23 @@ with sync_playwright() as playwright:
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
     admin.get_by_label('Button label').fill('See offer')
     admin.get_by_label('Button URL').fill('/offer/')
+    for name, color, fill, font, size, weight in (
+        ('CTA button', '#123456', '#faf0dc', 'georgia', '18', '800'),
+        ('Close button', '#fafafa', '#2b2140', 'mono', '24', '700'),
+    ):
+        controls = admin.get_by_role('group', name=name, exact=True)
+        controls.get_by_label('Label color').fill(color)
+        controls.get_by_label('Fill color').fill(fill)
+        controls.get_by_label('Font family').select_option(font)
+        controls.get_by_label('Font size').select_option(size)
+        controls.get_by_label('Font weight').select_option(weight)
     admin.locator('#tickloom-pb-css').evaluate("(textarea) => { const editor = textarea.nextElementSibling?.CodeMirror; if (editor) editor.setValue('border-radius: 12px;'); else textarea.value = 'border-radius: 12px;'; }")
     admin.get_by_role('button', name='Refresh preview').click()
     preview = admin.frame_locator('iframe[name="tickloom_pb_preview"]').locator('.tickloom-pb-bar')
     expect(preview).to_be_visible()
     check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
           'The unsaved preview uses the same renderer and scoped CSS')
+    check_button_styles(preview)
     admin.get_by_label('Campaign status').select_option('draft')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
@@ -286,6 +309,7 @@ with sync_playwright() as playwright:
     page.goto(homepage)
     expect(page.get_by_role('region', name='Site announcement')).to_be_visible(timeout=10000)
     expect(page.get_by_role('link', name='See offer')).to_be_visible()
+    check_button_styles(page.get_by_role('region', name='Site announcement'))
     check(page.evaluate('document.documentElement.scrollWidth') == 320, 'The old HTML loader renders the new campaign at 320 CSS pixels')
     page.evaluate("""() => {
         const overlay = document.createElement('div');
