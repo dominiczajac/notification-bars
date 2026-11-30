@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.9
+Stable tag: 0.4.10
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,11 +21,16 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 2. Open Tickloom Bars and choose a color preset. Leave the name, message and button blank if you want to start with an empty bar.
 3. Save and follow View website to see the bar. New campaigns are published by default. Use Draft in Schedule and status to save a campaign for later.
 
+The Tickloom bars widget on the WordPress Dashboard can also publish a new bar with a color preset and an optional timer. It opens the campaign editor after saving.
+
 == Privacy ==
 
 The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage or expiring browser local storage. The resolver does not require a visitor account or a persistent identifier.
 
 == Changelog ==
+
+= 0.4.10 =
+* Create and publish a bar from the WordPress Dashboard with a color preset and an optional Tickloom countdown timer.
 
 = 0.4.9 =
 * Pair the bar and button color pickers with editable HEX codes. Accept three or six digits with an optional leading hash.

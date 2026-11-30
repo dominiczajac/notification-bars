@@ -113,6 +113,72 @@ with sync_playwright() as playwright:
     admin.locator('#user_pass').fill(editor_password)
     admin.locator('#wp-submit').click()
     admin.wait_for_url('**/wp-admin/**')
+    dashboard = base + '/wp-admin/index.php'
+    fallback = browser.new_context(java_script_enabled=False, storage_state=admin.context.storage_state()).new_page()
+    fallback.goto(dashboard)
+    widget = fallback.locator('#tickloom_pb_quick_create')
+    expect(widget.get_by_role('heading', name='Tickloom bars', exact=True)).to_be_visible()
+    expect(widget.get_by_label('Countdown timer')).to_have_count(0)
+    expect(widget.get_by_text('Install and activate Tickloom Countdown Timers', exact=False)).to_be_visible()
+    widget.get_by_label('Color preset').select_option('mist')
+    widget.get_by_role('button', name='Create and publish bar').click()
+    expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    quick_id = int(parse_qs(urlsplit(fallback.url).query)['edit'][0])
+    quick_winner = decision(visitor)[0]['winner']
+    check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'mist' and not quick_winner['timerUrl'],
+          'A bars editor can publish a preset from the Dashboard without JavaScript, a name or Countdown Timers')
+    wp('post', 'delete', str(quick_id), '--force')
+
+    subscriber = 'bars-subscriber-' + suffix
+    wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
+    restricted = browser.new_context().new_page()
+    restricted.goto(base + '/wp-login.php')
+    restricted.locator('#user_login').fill(subscriber)
+    restricted.locator('#user_pass').fill(editor_password)
+    restricted.locator('#wp-submit').click()
+    restricted.wait_for_url('**/wp-admin/**')
+    restricted.goto(dashboard)
+    expect(restricted.locator('#tickloom_pb_quick_create')).to_have_count(0)
+    check(True, 'The Dashboard quick-create widget is hidden from subscribers')
+    restricted.context.close()
+
+    if (lab / 'tickloom-countdown-timers.zip').is_file():
+        wp('plugin', 'install', '/opt/bars-lab/tickloom-countdown-timers.zip', '--activate')
+        fallback.goto(dashboard)
+        expect(widget.get_by_text('Create an active timer', exact=False)).to_be_visible()
+        wp('eval', '''
+            $timer = array( 'deadline' => gmdate( 'Y-m-d\\TH:i:s', time() + 86400 ), 'tz' => 'UTC',
+                'campaign_name' => 'Dashboard fixture timer', 'fixed_width' => 300 );
+            update_option( 'easy_countdown_timers', array( 'dashboard-fixture' => $timer,
+                'archived-fixture' => array_replace( $timer, array( 'archived' => true ) ) ), false );
+        ''')
+        fallback.goto(dashboard)
+        timer_select = widget.get_by_label('Countdown timer')
+        expect(timer_select).to_have_value('')
+        expect(timer_select.locator('option')).to_have_count(2)
+        timer_select.select_option(label='Dashboard fixture timer')
+        widget.get_by_label('Campaign name (optional)').fill('Dashboard launch')
+        widget.get_by_label('Color preset').select_option('coral')
+        widget.get_by_role('button', name='Create and publish bar').click()
+        expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+        saved_timer = fallback.get_by_label('Countdown timer')
+        expect(saved_timer).to_have_value('dashboard-fixture')
+        expect(fallback.get_by_label('Show a Tickloom countdown on this bar')).to_be_checked()
+        quick_id = int(parse_qs(urlsplit(fallback.url).query)['edit'][0])
+        quick_winner = decision(visitor)[0]['winner']
+        check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'coral' and quick_winner['timerUrl'],
+              'A selected timer is saved and included in the published Dashboard bar')
+        quick_front = visitor.new_page()
+        quick_front.goto(homepage)
+        canvas = quick_front.frame_locator('iframe.tickloom-pb-timer').locator('#ect-frame-canvas')
+        expect(canvas).to_be_visible()
+        starting_time = canvas.get_attribute('data-remaining')
+        expect(canvas).not_to_have_attribute('data-remaining', starting_time, timeout=5000)
+        check(True, 'The selected timer counts down on the public Dashboard-created bar')
+        quick_front.close()
+        wp('post', 'delete', str(quick_id), '--force')
+        wp('plugin', 'deactivate', 'tickloom-countdown-timers')
+    fallback.context.close()
     admin.goto(screen)
     expect(admin.get_by_role('heading', name='Tickloom bars', exact=True)).to_be_visible()
     expect(admin.locator('#adminmenu').get_by_role('link', name='Tickloom bars', exact=True)).to_be_visible()

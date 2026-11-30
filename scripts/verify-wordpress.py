@@ -115,6 +115,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine', action='append', choices=('chromium', 'firefox', 'webkit'))
     parser.add_argument('--tool-directory', type=Path, help='Reuse downloads with the expected checksums')
+    parser.add_argument('--countdown-zip', type=Path, help='Also test quick creation with an installed Tickloom Countdown Timers ZIP')
     args = parser.parse_args()
     engines = args.engine or ['chromium']
     for index, engine in enumerate(engines):
@@ -122,6 +123,8 @@ def main():
             lab = Path(folder)
             prepare_downloads(lab, args.tool_directory)
             shutil.copyfile(ROOT / 'dist' / f'{SLUG}.zip', lab / f'{SLUG}.zip')
+            if args.countdown_zip:
+                shutil.copyfile(args.countdown_zip, lab / 'tickloom-countdown-timers.zip')
             verify_one(lab, engine, index == 0)
 
 

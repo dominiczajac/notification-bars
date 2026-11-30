@@ -17,10 +17,51 @@ final class Admin {
 
     public static function register(): void {
         add_action( 'admin_menu', array( self::class, 'menu' ) );
+        add_action( 'wp_dashboard_setup', array( self::class, 'register_dashboard_widget' ) );
         add_action( 'admin_post_tickloom_pb_save', array( self::class, 'save' ) );
         add_action( 'admin_post_tickloom_pb_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_pb_cleanup_setting', array( self::class, 'cleanup_setting' ) );
         add_action( 'admin_init', array( self::class, 'privacy' ) );
+    }
+
+    public static function register_dashboard_widget(): void {
+        if ( current_user_can( CAPABILITY ) ) {
+            wp_add_dashboard_widget(
+                'tickloom_pb_quick_create',
+                __( 'Tickloom bars', 'tickloom-notification-promo-bars' ),
+                array( self::class, 'render_dashboard_widget' )
+            );
+        }
+    }
+
+    public static function render_dashboard_widget(): void {
+        self::require_access();
+        $timers = Countdown::choices();
+        ?>
+        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+            <?php wp_nonce_field( 'tickloom_pb_save' ); ?>
+            <input type="hidden" name="action" value="tickloom_pb_save">
+            <input type="hidden" name="campaign_id" value="0">
+            <input type="hidden" name="config_revision" value="0">
+            <p>
+                <label for="tickloom-pb-quick-name"><?php esc_html_e( 'Campaign name (optional)', 'tickloom-notification-promo-bars' ); ?></label>
+                <input id="tickloom-pb-quick-name" class="widefat" name="campaign_name" type="text" maxlength="160">
+            </p>
+            <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), 'midnight', self::presets() ); ?>
+            <?php if ( $timers ) : ?>
+                <input type="hidden" name="include_countdown" value="1">
+                <?php self::select( 'countdown_id', __( 'Countdown timer', 'tickloom-notification-promo-bars' ), '', array( '' => __( 'No timer', 'tickloom-notification-promo-bars' ) ) + $timers ); ?>
+            <?php elseif ( Countdown::available() ) : ?>
+                <p class="description"><?php esc_html_e( 'Create an active timer in Tickloom Countdown Timers first.', 'tickloom-notification-promo-bars' ); ?></p>
+            <?php else : ?>
+                <p class="description"><?php esc_html_e( 'Install and activate Tickloom Countdown Timers to use a countdown on this bar.', 'tickloom-notification-promo-bars' ); ?></p>
+            <?php endif; ?>
+            <p>
+                <button class="button button-primary" type="submit"><?php esc_html_e( 'Create and publish bar', 'tickloom-notification-promo-bars' ); ?></button>
+                <a class="button" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Manage bars', 'tickloom-notification-promo-bars' ); ?></a>
+            </p>
+        </form>
+        <?php
     }
 
     public static function menu(): void {
@@ -368,7 +409,7 @@ final class Admin {
                 <h2><?php esc_html_e( 'Appearance and order', 'tickloom-notification-promo-bars' ); ?></h2>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'position', __( 'Position', 'tickloom-notification-promo-bars' ), $config['position'] ?? 'bottom', array( 'bottom' => __( 'Bottom', 'tickloom-notification-promo-bars' ), 'top' => __( 'Top', 'tickloom-notification-promo-bars' ) ) ); ?>
-                    <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), $config['preset'] ?? 'midnight', array( 'midnight' => __( 'Midnight', 'tickloom-notification-promo-bars' ), 'mist' => __( 'Mist', 'tickloom-notification-promo-bars' ), 'coral' => __( 'Coral', 'tickloom-notification-promo-bars' ) ) ); ?>
+                    <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), $config['preset'] ?? 'midnight', self::presets() ); ?>
                     <?php self::field( 'priority', __( 'Priority', 'tickloom-notification-promo-bars' ), (string) ( $config['priority'] ?? 0 ), 'number' ); ?>
                 </div>
                 <p class="description"><?php esc_html_e( 'The highest priority wins. If priorities match, the earliest campaign wins.', 'tickloom-notification-promo-bars' ); ?></p>
@@ -734,6 +775,14 @@ final class Admin {
                 <?php if ( null !== $maximum ) : ?>min="0" max="<?php echo esc_attr( (string) $maximum ); ?>" step="1"<?php endif; ?>>
         </label><?php self::field_error( $key ); ?></div>
         <?php
+    }
+
+    private static function presets(): array {
+        return array(
+            'midnight' => __( 'Midnight', 'tickloom-notification-promo-bars' ),
+            'mist' => __( 'Mist', 'tickloom-notification-promo-bars' ),
+            'coral' => __( 'Coral', 'tickloom-notification-promo-bars' ),
+        );
     }
 
     private static function select( string $key, string $label, string $current, array $choices ): void {

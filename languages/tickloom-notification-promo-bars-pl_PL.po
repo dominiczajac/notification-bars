@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.9\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.10\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -80,6 +80,10 @@ msgstr "Nazwa kampanii"
 msgid "Campaign navigation"
 msgstr "Nawigacja w kampanii"
 
+#: includes/admin.php:47
+msgid "Campaign name (optional)"
+msgstr "Nazwa kampanii (opcjonalnie)"
+
 #: includes/admin.php:279
 msgid "Campaign pages"
 msgstr "Strony kampanii"
@@ -131,6 +135,10 @@ msgstr "Minutnik"
 #: includes/admin.php:572
 msgid "Create an active timer in Tickloom Countdown Timers first."
 msgstr "Najpierw utwórz aktywny timer w licznikach odliczających Tickloom."
+
+#: includes/admin.php:60
+msgid "Create and publish bar"
+msgstr "Utwórz i opublikuj pasek"
 
 #: includes/admin.php:284
 msgid "Create your first campaign to see it here."
@@ -301,6 +309,10 @@ msgstr "Przekaz kampanii nie powinien przekraczać 4096 bajtów."
 #: includes/admin.php:206
 msgid "Manage scheduled announcements and offers for your website."
 msgstr "Zarządzaj zaplanowanymi ogłoszeniami i ofertami dla swojej witryny."
+
+#: includes/admin.php:61
+msgid "Manage bars"
+msgstr "Zarządzaj paskami"
 
 #: includes/admin.php:357
 msgid "Midnight"
@@ -792,3 +804,7 @@ msgstr "%s HEX"
 
 msgid "Choose %s"
 msgstr "Wybierz kolor (%s)"
+
+#: includes/admin.php:53
+msgid "No timer"
+msgstr "Bez timera"
