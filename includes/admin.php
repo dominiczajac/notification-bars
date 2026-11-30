@@ -108,7 +108,7 @@ final class Admin {
     public static function privacy(): void {
         wp_add_privacy_policy_content(
             'Tickloom Notification & Promo Bars',
-            wpautop( esc_html__( 'Promo bars are selected using a same-site request. Dismissing a bar stores a key for that campaign in session storage or local storage for the configured time. The plugin does not record impressions or clicks. Browser storage is cleared by the browser or expires according to the configured time.', 'tickloom-notification-promo-bars' ) )
+            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. The plugin does not record impressions or clicks. Dismissing a bar stores a campaign-specific entry in browser session storage for the current tab or an expiry time in local storage. The plugin removes expired local entries when it checks them on an open page or when a visitor opens another public page that loads the plugin.', 'tickloom-notification-promo-bars' ) )
         );
     }
 

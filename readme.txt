@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.10
+Stable tag: 0.4.11
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -23,11 +23,25 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 
 The Tickloom bars widget on the WordPress Dashboard can also publish a new bar with a color preset and an optional timer. It opens the campaign editor after saving.
 
+== Frequently Asked Questions ==
+
+= Will the bar update on cached pages? =
+
+Keep page caching enabled and exclude the campaign lookup route from page and CDN caching. With pretty permalinks the route ends in `/wp-json/tickloom-notification-promo-bars/v1/resolve`. With plain permalinks it uses the `rest_route` query parameter. On a cached page, check that the bar appears after publication and disappears after pausing it or reaching its scheduled end. If your optimization plugin delays the bar until interaction or removes its styles, see the [cache setup guide](https://github.com/dominiczajac/notification-bars/blob/main/docs/cache-compatibility.md).
+
+= How do I add a countdown timer to a bar? =
+
+Activate Tickloom Countdown Timers on the same site and create a timer. Select it in the Tickloom bars Dashboard widget or enable the countdown option in the campaign editor. Countdown Timers 12.9.5 or later supports a transparent timer background.
+
 == Privacy ==
 
-The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage or expiring browser local storage. The resolver does not require a visitor account or a persistent identifier.
+To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. The plugin does not record visits, impressions or clicks. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
 
 == Changelog ==
+
+= 0.4.11 =
+* Show eligible bars again after a timed dismissal and remove expired browser entries when checked.
+* Document browser storage, page caching and how to attach a countdown timer.
 
 = 0.4.10 =
 * Create and publish a bar from the WordPress Dashboard with a color preset and an optional Tickloom countdown timer.

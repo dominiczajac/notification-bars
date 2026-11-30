@@ -50,7 +50,8 @@
         if (!slot) return;
         document.body.append(slot);
 
-        const closedHere = new Set();
+        const closedHere = new Map();
+        const dismissalPrefix = 'tickloom-pb:' + slot.dataset.site + ':';
         const atLeastTablet = matchMedia('(min-width: 768px)');
         const desktop = matchMedia('(min-width: 1024px)');
         let decision = null;
@@ -58,6 +59,7 @@
         let inFlight = null;
         let nextTimer;
         let expiryTimer;
+        let dismissalTimer;
         let failures = 0;
         let suspended = false;
 
@@ -92,18 +94,37 @@
         }
 
         function key(winner) {
-            return 'tickloom-pb:' + slot.dataset.site + ':' + winner.id + ':' + winner.displayRevision;
+            return dismissalPrefix + winner.id + ':' + winner.displayRevision;
         }
 
-        function isClosed(winner) {
-            const id = key(winner);
-            if (closedHere.has(id)) return true;
+        function storedDismissal(id, now) {
+            const value = localStorage.getItem(id);
+            const until = Number(value);
+            if (Number.isFinite(until) && until > now) return until;
+            if (value !== null && localStorage.getItem(id) === value) localStorage.removeItem(id);
+            return 0;
+        }
+
+        function clearExpiredDismissals() {
             try {
-                if (!winner.dismissHours) return sessionStorage.getItem(id) === '1';
-                return Number(localStorage.getItem(id)) > Date.now();
-            } catch {
-                return false;
-            }
+                const now = Date.now();
+                for (let index = localStorage.length - 1; index >= 0; index--) {
+                    const id = localStorage.key(index);
+                    if (id?.startsWith(dismissalPrefix)) storedDismissal(id, now);
+                }
+            } catch { /* Storage can be unavailable. */ }
+        }
+
+        function dismissedUntil(winner, now) {
+            const id = key(winner);
+            const until = closedHere.get(id) ?? 0;
+            if (until <= now) closedHere.delete(id);
+            if (!winner.dismissHours && until === Infinity) return until;
+            try {
+                if (winner.dismissHours) return Math.max(until, storedDismissal(id, now));
+                if (sessionStorage.getItem(id) === '1') return Infinity;
+            } catch { /* Keep the in-page dismissal if storage is unavailable. */ }
+            return until;
         }
 
         function validWinner(winner) {
@@ -130,9 +151,18 @@
         }
 
         function paint() {
+            clearTimeout(dismissalTimer);
             const winner = decision?.winner;
             if (!winner || decision.deadline <= performance.now() || document.hidden || suspended
-                || !deviceMatches(winner) || isClosed(winner)) {
+                || !deviceMatches(winner)) {
+                if (shown) removeBar();
+                return;
+            }
+            const now = Date.now();
+            const until = dismissedUntil(winner, now);
+            if (until > now) {
+                // The longest allowed dismissal can exceed the browser timer limit.
+                if (Number.isFinite(until)) dismissalTimer = setTimeout(paint, Math.min(until - now, 2147483647));
                 if (shown) removeBar();
                 return;
             }
@@ -220,14 +250,17 @@
                 styleButton(close, winner.closeStyle);
                 close.addEventListener('click', () => {
                     const id = key(winner);
-                    closedHere.add(id);
+                    const timed = !slot.dataset.preview && winner.dismissHours;
+                    const until = timed ? Date.now() + winner.dismissHours * 3600000 : Infinity;
+                    closedHere.set(id, until);
                     try {
                         if (!slot.dataset.preview) {
-                            if (winner.dismissHours) localStorage.setItem(id, String(Date.now() + winner.dismissHours * 3600000));
+                            if (timed) localStorage.setItem(id, String(until));
                             else sessionStorage.setItem(id, '1');
                         }
                     } catch { /* Page memory still applies. */ }
                     removeBar();
+                    if (!slot.dataset.preview) paint();
                 });
                 region.append(close);
             }
@@ -254,6 +287,7 @@
         }
 
         if (!window.crypto?.getRandomValues || !slot.dataset.resolver) return;
+        clearExpiredDismissals();
         let restEndpoint;
         try {
             restEndpoint = new URL(slot.dataset.resolver, location.href);
@@ -300,7 +334,7 @@
                 failures = 0;
                 decision = { deadline, winner: data.winner };
                 clearTimeout(expiryTimer);
-                expiryTimer = setTimeout(() => { decision = null; removeBar(); }, Math.max(0, deadline - performance.now()));
+                expiryTimer = setTimeout(() => { decision = null; paint(); }, Math.max(0, deadline - performance.now()));
                 paint();
                 const jitter = data.nextCheckAt < data.validUntil ? Math.random() * 2000 : 0;
                 nextTimer = setTimeout(refresh, Math.max(0, start + data.nextCheckAt - data.serverNow + jitter - performance.now()));
@@ -308,7 +342,7 @@
                 if (inFlight !== controller || document.hidden || suspended) return;
                 clearTimeout(expiryTimer);
                 decision = null;
-                removeBar();
+                paint();
                 failures += 1;
                 nextTimer = setTimeout(refresh, Math.min(60000, 2000 * (2 ** Math.min(5, failures - 1))));
             } finally {
@@ -321,6 +355,7 @@
             suspended = true;
             clearTimeout(nextTimer);
             clearTimeout(expiryTimer);
+            clearTimeout(dismissalTimer);
             inFlight?.abort();
             inFlight = null;
             decision = null;

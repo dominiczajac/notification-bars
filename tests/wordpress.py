@@ -466,6 +466,63 @@ with sync_playwright() as playwright:
     expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
     check(True, 'Dismissal survives a reload in the same browser session')
 
+    site = page.locator('#tickloom-pb-slot').get_attribute('data-site')
+    active_key = f'tickloom-pb:{site}:{winner["id"]}:{winner["displayRevision"]}'
+    expired_key = f'tickloom-pb:{site}:{winner["id"]}:9999'
+    foreign_key = 'other-plugin:fixture'
+    for storage_enabled, hours in ((True, 1), (False, 720)):
+        timed_context = browser.new_context()
+        timed = timed_context.new_page()
+        timed.add_init_script('''
+            const fixtureNow = Date.now.bind(Date);
+            window.dismissalClockOffset = 0;
+            Date.now = () => fixtureNow() + window.dismissalClockOffset;
+        ''')
+        if storage_enabled:
+            timed.add_init_script(f'''localStorage.setItem({json.dumps(expired_key)}, '1');
+                localStorage.setItem({json.dumps(foreign_key)}, '1');''')
+        else:
+            timed.add_init_script('''Object.defineProperty(window, 'localStorage', {
+                get() { throw new DOMException('Fixture storage denied', 'SecurityError'); }
+            });''')
+        timed_requests = []
+
+        def timed_response(request):
+            parameters = parse_qs(urlsplit(request.request.url).query)
+            timed_requests.append(request.request.url)
+            request.fulfill(json=dict(public, token=parameters['token'][0], winner=dict(winner, dismissHours=hours)))
+
+        timed.route(route, timed_response)
+        timed.goto(homepage)
+        banner = timed.get_by_role('region', name='Site announcement')
+        expect(banner).to_be_visible()
+        if storage_enabled:
+            check(timed.evaluate('keys => keys.map(key => localStorage.getItem(key))', [expired_key, foreign_key]) == [None, '1'],
+                  'A public visit cleans expired dismissals from older display revisions and preserves unrelated storage')
+        before_click = timed.evaluate('Date.now()')
+        banner.get_by_role('button', name='Dismiss announcement').click()
+        expect(banner).to_be_hidden()
+        after_click = timed.evaluate('Date.now()')
+        if storage_enabled:
+            expiry_time = int(timed.evaluate('key => localStorage.getItem(key)', active_key))
+            check(before_click <= expiry_time - hours * 3600000 <= after_click,
+                  'Timed dismissal stores the configured expiration timestamp')
+        else:
+            expiry_time = after_click + hours * 3600000
+        # Move the wall clock near the deadline while preserving the live resolver decision.
+        timed.evaluate('''expiry => {
+            window.dismissalClockOffset = expiry - Date.now() - 1500;
+            window.dispatchEvent(new Event('resize'));
+        }''', expiry_time)
+        expect(banner).to_be_hidden()
+        expect(banner).to_be_visible(timeout=6000)
+        check(len(timed_requests) == 1, 'The open tab restores the bar without a new resolver request' +
+              (' even when storage is blocked at the maximum duration' if not storage_enabled else ''))
+        if storage_enabled:
+            check(timed.evaluate('key => localStorage.getItem(key)', active_key) is None,
+                  'The expired dismissal is removed from local storage when the open tab restores the bar')
+        timed_context.close()
+
     stale = browser.new_context().new_page()
     def stale_response(request):
         fresh = dict(public)
@@ -651,5 +708,5 @@ with sync_playwright() as playwright:
 
 debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')
 check('/plugins/' + slug + '/' not in debug, 'WP_DEBUG contains no plugin-origin warnings or errors')
-(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'browser': {'engine': engine, 'version': browser_version}, 'commit': report['commit'],
+(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'php': state.get('php'), 'browser': {'engine': engine, 'version': browser_version}, 'commit': report['commit'],
     'zip_sha256': report['zip_sha256'], 'checks': checks}, indent=2) + '\n')
