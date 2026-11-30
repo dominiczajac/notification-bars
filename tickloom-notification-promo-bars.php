@@ -38,6 +38,7 @@ register_activation_hook( __FILE__, static function ( bool $network_wide ): void
 
 add_action( 'init', array( Repository::class, 'register' ) );
 add_action( 'init', static function (): void {
+    // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Register the bundled locale for ZIP installs before directory translations exist.
     load_plugin_textdomain( SLUG, false, dirname( plugin_basename( FILE ) ) . '/languages' );
 }, 0 );
 Frontend::register();

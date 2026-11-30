@@ -6,7 +6,7 @@ The resolver sends `Cache-Control: private, no-store, max-age=0`. Configure the 
 
 For WP Rocket and FlyingPress, add the resolver route to the relevant cache exclusions if the installation caches it. If Delay JavaScript Execution delays the initial bar until user interaction, exclude only `tickloom-notification-promo-bars/assets/bar.js`. If Remove Unused CSS discards the asynchronously added markup, keep `tickloom-notification-promo-bars/assets/bar.css` or safelist the `tickloom-pb-` component selectors using the product's supported mechanism.
 
-For Cloudflare, put a **Bypass cache** rule for the pretty REST route and the matching `rest_route` query value ahead of any Cache Everything or Edge TTL setting that would cache the response. Test both forms against the zone's effective rule order.
+For Cloudflare, put a **Bypass cache** rule for the pretty REST route and the matching `rest_route` query value. Exclude the resolver from broader Cache Everything or Edge TTL rules so that the bypass takes precedence. Test both forms against the zone's effective rule order.
 
 When using the optional timer, the same site's `ecd_action=frame` is a separate Tickloom Countdown Timers route. Follow its own cache exclusions. The bar reserves room for the lazy-loaded frame inside the fixed overlay.
 

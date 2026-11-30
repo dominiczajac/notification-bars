@@ -51,6 +51,7 @@ final class Repository {
         global $wpdb;
 
         // A single read observes status and configuration together during concurrent saves.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read the consistent current public snapshot, independent of cached HTML.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT p.ID, m.meta_value FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON p.ID = m.post_id WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_key = %s",
@@ -117,7 +118,7 @@ final class Repository {
         return self::locked( $id, static function () use ( $id, $revision, $name, $status, $input ): int {
             $previous = self::config( $id );
             if ( ! self::get( $id ) || $revision !== ( $previous['config_revision'] ?? 0 ) ) {
-                throw new RuntimeException( __( 'The campaign changed since you opened it. Reload the editor before saving.', 'tickloom-notification-promo-bars' ) );
+                throw new RuntimeException( esc_html__( 'The campaign changed since you opened it. Reload the editor before saving.', 'tickloom-notification-promo-bars' ) );
             }
             self::write( $id, $name, $status, Campaign::validate( $input, $previous ), $previous );
             return $id;
@@ -127,7 +128,7 @@ final class Repository {
     private static function create( string $name, string $status, array $config ): int {
         $id = wp_insert_post( array( 'post_type' => self::TYPE, 'post_title' => wp_slash( $name ), 'post_status' => 'draft' ), true );
         if ( is_wp_error( $id ) || ! $id ) {
-            throw new RuntimeException( __( 'The campaign draft could not be created.', 'tickloom-notification-promo-bars' ) );
+            throw new RuntimeException( esc_html__( 'The campaign draft could not be created.', 'tickloom-notification-promo-bars' ) );
         }
         self::write( $id, $name, $status, $config, array() );
         return $id;
@@ -136,14 +137,16 @@ final class Repository {
     private static function locked( int $id, callable $callback ): int {
         global $wpdb;
         $lock = 'tickloom_pb_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $id );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Session advisory locks must execute on the live database connection.
         if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
-            throw new RuntimeException( __( 'Another request is saving this campaign. Reload the editor and try again.', 'tickloom-notification-promo-bars' ) );
+            throw new RuntimeException( esc_html__( 'Another request is saving this campaign. Reload the editor and try again.', 'tickloom-notification-promo-bars' ) );
         }
         try {
             wp_cache_delete( $id, 'posts' );
             wp_cache_delete( $id, 'post_meta' );
             return $callback();
         } finally {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Release the lock held by this database connection.
             $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
         }
     }
@@ -153,12 +156,12 @@ final class Repository {
             $post = get_post( $id );
             $allowed_statuses = 'restore' === $operation ? array( 'trash' ) : array( 'draft', 'publish' );
             if ( ! $post || self::TYPE !== $post->post_type || ! in_array( $post->post_status, $allowed_statuses, true ) ) {
-                throw new RuntimeException( __( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
+                throw new RuntimeException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
             }
             $config = self::config( $id );
             if ( 'duplicate' === $operation ) {
                 if ( ! self::valid_public_config( $config ) ) {
-                    throw new RuntimeException( __( 'The configuration could not be duplicated.', 'tickloom-notification-promo-bars' ) );
+                    throw new RuntimeException( esc_html__( 'The configuration could not be duplicated.', 'tickloom-notification-promo-bars' ) );
                 }
                 return self::create( $post->post_title, 'draft', $config );
             }
@@ -171,7 +174,7 @@ final class Repository {
                     $config['display_revision']++;
                 }
                 if ( ! update_post_meta( $id, self::META, wp_slash( $config ) ) ) {
-                    throw new RuntimeException( __( 'The configuration could not be saved.', 'tickloom-notification-promo-bars' ) );
+                    throw new RuntimeException( esc_html__( 'The configuration could not be saved.', 'tickloom-notification-promo-bars' ) );
                 }
             }
             if ( 'restore' === $operation ) {
@@ -184,7 +187,7 @@ final class Repository {
     private static function write( int $id, string $name, string $status, array $config, array $previous ): void {
         $post = self::get( $id );
         if ( ! $post ) {
-            throw new RuntimeException( __( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
+            throw new RuntimeException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
         }
         $version = $previous['config_revision'] ?? 0;
         $display = $previous['display_revision'] ?? 0;
@@ -207,7 +210,7 @@ final class Repository {
             self::update_post( $id, $name, 'draft' );
         }
         if ( ! update_post_meta( $id, self::META, wp_slash( $config ) ) ) {
-            throw new RuntimeException( __( 'The configuration could not be saved.', 'tickloom-notification-promo-bars' ) );
+            throw new RuntimeException( esc_html__( 'The configuration could not be saved.', 'tickloom-notification-promo-bars' ) );
         }
         if ( ! $unpublishing && ( $name !== $post->post_title || $status !== $post->post_status ) ) {
             self::update_post( $id, $name, $status );
@@ -217,7 +220,7 @@ final class Repository {
     private static function update_post( int $id, string $name, string $status ): void {
         $result = wp_update_post( array( 'ID' => $id, 'post_title' => wp_slash( $name ), 'post_status' => $status ), true );
         if ( is_wp_error( $result ) || ! $result ) {
-            throw new RuntimeException( __( 'WordPress could not change the campaign status.', 'tickloom-notification-promo-bars' ) );
+            throw new RuntimeException( esc_html__( 'WordPress could not change the campaign status.', 'tickloom-notification-promo-bars' ) );
         }
     }
 }

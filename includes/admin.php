@@ -48,6 +48,14 @@ final class Admin {
         }
     }
 
+    private static function require_post(): void {
+        $method = isset( $_SERVER['REQUEST_METHOD'] ) && is_string( $_SERVER['REQUEST_METHOD'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+        if ( 'POST' !== $method ) {
+            wp_die( esc_html__( 'Use the campaign form to save changes.', 'tickloom-notification-promo-bars' ), '', array( 'response' => 405 ) );
+        }
+    }
+
     public static function privacy(): void {
         wp_add_privacy_policy_content(
             'Tickloom Notification & Promo Bars',
@@ -57,9 +65,7 @@ final class Admin {
 
     public static function manage(): void {
         self::require_access();
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-            wp_die( '', '', array( 'response' => 405 ) );
-        }
+        self::require_post();
         check_admin_referer( 'tickloom_pb_manage' );
         $operation = isset( $_POST['operation'] ) && is_string( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
         $id = isset( $_POST['campaign_id'] ) && is_string( $_POST['campaign_id'] ) ? filter_var( wp_unslash( $_POST['campaign_id'] ), FILTER_VALIDATE_INT ) : 0;
@@ -79,9 +85,7 @@ final class Admin {
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( '', '', array( 'response' => 403 ) );
         }
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-            wp_die( '', '', array( 'response' => 405 ) );
-        }
+        self::require_post();
         check_admin_referer( 'tickloom_pb_cleanup_setting' );
         update_option( 'tickloom_pb_clean_uninstall', isset( $_POST['clean_uninstall'] ) && '1' === $_POST['clean_uninstall'] ? '1' : '0', false );
         wp_safe_redirect( self::url() );
@@ -90,10 +94,7 @@ final class Admin {
 
     public static function save(): void {
         self::require_access();
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-            wp_die( esc_html__( 'Use the campaign form to save changes.', 'tickloom-notification-promo-bars' ), '', array( 'response' => 405 ) );
-        }
-        check_admin_referer( 'tickloom_pb_save' );
+        self::require_post();
         try {
             $input = self::form_values();
             $id = filter_var( Campaign::text( $input, 'campaign_id' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
@@ -101,11 +102,11 @@ final class Admin {
             $name = sanitize_text_field( Campaign::text( $input, 'campaign_name' ) );
             $status = Campaign::text( $input, 'campaign_status' );
             if ( false === $id || false === $revision || '' === $name || strlen( $name ) > 160 || ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
-                throw new InvalidArgumentException( __( 'Enter a campaign name of up to 160 bytes and choose a valid status.', 'tickloom-notification-promo-bars' ) );
+                throw new InvalidArgumentException( esc_html__( 'Enter a campaign name of up to 160 bytes and choose a valid status.', 'tickloom-notification-promo-bars' ) );
             }
             if ( '1' === ( $input['preview_campaign'] ?? '' ) ) {
                 if ( $id && ! Repository::get( $id ) ) {
-                    throw new InvalidArgumentException( __( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
+                    throw new InvalidArgumentException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
                 }
                 self::preview( Campaign::validate( $input, $id ? Repository::config( $id ) : array() ) );
                 exit;
@@ -119,6 +120,7 @@ final class Admin {
     }
 
     private static function form_values(): array {
+        check_admin_referer( 'tickloom_pb_save' );
         $fields = array( 'campaign_id', 'config_revision', 'campaign_name', 'campaign_status', 'preview_campaign',
             'message_html', 'cta_label', 'cta_url', 'position', 'preset', 'background', 'foreground', 'priority', 'hide_small', 'paused',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
@@ -127,10 +129,11 @@ final class Admin {
         $input = array();
         foreach ( array_merge( $fields, array_map( static fn( $day ) => 'day_' . $day, range( 1, 7 ) ) ) as $key ) {
             if ( isset( $_POST[ $key ] ) ) {
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Reject arrays and bound raw bytes before processing.
                 if ( ! is_string( $_POST[ $key ] ) || strlen( $_POST[ $key ] ) > 8192 ) {
-                    throw new InvalidArgumentException( __( 'A campaign field has an invalid type or is too long.', 'tickloom-notification-promo-bars' ) );
+                    throw new InvalidArgumentException( esc_html__( 'A campaign field has an invalid type or is too long.', 'tickloom-notification-promo-bars' ) );
                 }
-                // Each allowlisted scalar is validated by Campaign or the save handler before use.
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Campaign validates per type (HTML, URL, color, date or exact enum) before use.
                 $input[ $key ] = wp_unslash( $_POST[ $key ] );
             }
         }
@@ -140,20 +143,23 @@ final class Admin {
     private static function preview( array $config ): void {
         nocache_headers();
         header( 'Content-Type: text/html; charset=UTF-8' );
-        header( 'Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; frame-ancestors \'self\'; base-uri \'none\'' );
+        header( 'Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; frame-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'' );
         $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ) );
+        wp_enqueue_style( SLUG . '-preview', plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
+        wp_enqueue_script( SLUG . '-preview', plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
         ?>
         <!doctype html><html <?php language_attributes(); ?>><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?></title>
-        <link rel="stylesheet" href="<?php echo esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/bar.css', FILE ) ) ); ?>"></head>
+        <?php wp_print_styles( array( SLUG . '-preview' ) ); ?></head>
         <body><div id="tickloom-pb-slot" hidden data-label="<?php esc_attr_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?>"
          data-close="<?php esc_attr_e( 'Dismiss announcement', 'tickloom-notification-promo-bars' ); ?>" data-preview="<?php echo esc_attr( wp_json_encode( $preview ) ); ?>"></div>
-         <script src="<?php echo esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/bar.js', FILE ) ) ); ?>"></script></body></html>
+         <?php wp_print_scripts( array( SLUG . '-preview' ) ); ?></body></html>
         <?php
     }
 
     public static function render(): void {
         self::require_access();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation after capability check.
         $edit = isset( $_GET['edit'] ) && is_string( $_GET['edit'] ) ? filter_var( wp_unslash( $_GET['edit'] ), FILTER_VALIDATE_INT ) : 0;
         $post = $edit ? Repository::get( $edit ) : null;
         if ( $edit && ! $post ) {
@@ -194,6 +200,7 @@ final class Admin {
     }
 
     private static function list_campaigns(): void {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination after capability check.
         $page = isset( $_GET['paged'] ) && is_string( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
         $query = new \WP_Query( array( 'post_type' => Repository::TYPE, 'post_status' => array( 'draft', 'publish', 'trash' ), 'posts_per_page' => 20, 'paged' => $page, 'update_post_term_cache' => false ) );
         $labels = array(
@@ -257,7 +264,8 @@ final class Admin {
             <input type="hidden" name="action" value="tickloom_pb_save">
             <input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $id ); ?>">
             <input type="hidden" name="config_revision" value="<?php echo esc_attr( (string) ( $config['config_revision'] ?? 0 ) ); ?>">
-            <?php if ( isset( $_GET['saved'] ) && '1' === $_GET['saved'] ) : ?>
+            <?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Exact literal controls a read-only notice.
+            if ( isset( $_GET['saved'] ) && '1' === $_GET['saved'] ) : ?>
                 <div class="notice notice-success inline"><p><?php esc_html_e( 'Campaign saved.', 'tickloom-notification-promo-bars' ); ?></p></div>
             <?php endif; ?>
             <section class="tickloom-pb-admin-card">

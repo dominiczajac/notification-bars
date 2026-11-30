@@ -1,7 +1,7 @@
 <?php
 
 define( 'ABSPATH', __DIR__ . '/' );
-function __( string $message, string $domain ): string {
+function esc_html__( string $message, string $domain ): string {
     return $message;
 }
 
