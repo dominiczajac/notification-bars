@@ -56,7 +56,7 @@ final class Countdown {
             return '';
         }
         $id = Campaign::text( $input, 'countdown_id' );
-        if ( '' === $id || ( $id !== ( $previous['countdown_id'] ?? '' ) && '' === self::url( $id ) ) ) {
+        if ( '' !== $id && $id !== ( $previous['countdown_id'] ?? '' ) && '' === self::url( $id ) ) {
             throw new Campaign_Field_Error( 'countdown_id', esc_html__( 'Choose an available Tickloom timer for the bar.', 'tickloom-notification-promo-bars' ) );
         }
         return $id;

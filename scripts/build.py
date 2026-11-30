@@ -14,7 +14,7 @@ SLUG = 'tickloom-notification-promo-bars'
 FILES = (
     'LICENSE', 'readme.txt', 'uninstall.php', f'{SLUG}.php',
     'includes/admin.php', 'includes/campaign.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
-    'assets/admin.css', 'assets/bar.css', 'assets/bar.js',
+    'assets/admin.css', 'assets/admin.js', 'assets/bar.css', 'assets/bar.js',
     f'languages/{SLUG}-pl_PL.po', f'languages/{SLUG}-pl_PL.mo',
 )
 parser = argparse.ArgumentParser(description=__doc__)

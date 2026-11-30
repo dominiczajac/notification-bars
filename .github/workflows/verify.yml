@@ -26,6 +26,7 @@ jobs:
           php -l uninstall.php
           php tests/campaign.php
           node --check assets/bar.js
+          node --check assets/admin.js
       - name: Build and check repeated archive
         run: |
           python3 scripts/build.py

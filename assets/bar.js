@@ -13,7 +13,8 @@
         document.body.append(slot);
 
         const closedHere = new Set();
-        const narrow = matchMedia('(max-width: 767px)');
+        const atLeastTablet = matchMedia('(min-width: 768px)');
+        const desktop = matchMedia('(min-width: 1024px)');
         let decision = null;
         let shown = '';
         let inFlight = null;
@@ -73,6 +74,8 @@
                 && ['top', 'bottom'].includes(winner.position)
                 && ['midnight', 'mist', 'coral'].includes(winner.preset)
                 && typeof winner.hideSmall === 'boolean'
+                && (winner.devices === undefined || (Array.isArray(winner.devices) && winner.devices.length > 0
+                    && winner.devices.every(device => ['mobile', 'tablet', 'desktop'].includes(device))))
                 && (winner.dismissHours === undefined || (Number.isInteger(winner.dismissHours)
                     && winner.dismissHours >= 0 && winner.dismissHours <= 720))
                 && (winner.newTab === undefined || typeof winner.newTab === 'boolean')
@@ -82,10 +85,16 @@
                 && (!winner.ctaUrl || /^https?:\/\//i.test(winner.ctaUrl)));
         }
 
+        function deviceMatches(winner) {
+            if (!winner.devices) return !winner.hideSmall || atLeastTablet.matches;
+            const device = desktop.matches ? 'desktop' : atLeastTablet.matches ? 'tablet' : 'mobile';
+            return winner.devices.includes(device);
+        }
+
         function paint() {
             const winner = decision?.winner;
             if (!winner || decision.deadline <= performance.now() || document.hidden || suspended
-                || (winner.hideSmall && narrow.matches) || isClosed(winner)) {
+                || !deviceMatches(winner) || isClosed(winner)) {
                 if (shown) removeBar();
                 return;
             }
@@ -173,9 +182,10 @@
 
         if (slot.dataset.preview) {
             const preview = JSON.parse(slot.dataset.preview);
-            if (validWinner(preview) && !(preview.hideSmall && narrow.matches)) render(preview);
-            narrow.addEventListener('change', () => {
-                if (preview.hideSmall && narrow.matches) removeBar(false);
+            if (!preview || !validWinner(preview)) return;
+            if (deviceMatches(preview)) render(preview);
+            addEventListener('resize', () => {
+                if (!deviceMatches(preview)) removeBar(false);
                 else if (slot.hidden && !closedHere.has(key(preview))) render(preview);
             });
             return;
@@ -196,6 +206,7 @@
             url.searchParams.set('token', token);
             url.searchParams.set('path', location.pathname.replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/');
             if (Number(slot.dataset.post) > 0) url.searchParams.set('postId', slot.dataset.post);
+            if (slot.dataset.frontPage !== undefined) url.searchParams.set('frontPage', slot.dataset.frontPage);
             const timeout = setTimeout(() => controller.abort(), 8000);
             try {
                 const response = await fetch(url, {
@@ -265,7 +276,6 @@
         addEventListener('resize', () => { paint(); queuePosition(); });
         window.visualViewport?.addEventListener('resize', queuePosition);
         window.visualViewport?.addEventListener('scroll', queuePosition);
-        narrow.addEventListener('change', paint);
         resume();
     }
 })();

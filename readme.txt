@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -11,21 +11,26 @@ Display scheduled notification and promotion bars with optional links.
 
 == Description ==
 
-Create notification and promotion campaigns with a fixed top or bottom position, a shared editor preview, scoped CSS, optional links and weekly or one-time schedules. Target public pages or site paths. Each page shows at most one campaign, with equal priorities favoring the earlier campaign ID. An active Tickloom Countdown Timers installation can supply an optional live countdown.
+Create notification and promotion campaigns with a fixed top or bottom position, a shared editor preview, scoped CSS, optional links and weekly or one-time schedules. Choose where the bar appears, then refine the scope with post or page IDs and site paths. Device settings use the window width. Each page shows at most one campaign, with equal priorities favoring the earlier campaign ID. An active Tickloom Countdown Timers installation can supply an optional live countdown.
 
 The bar appears as an overlay, so it can cover a portion of the viewport. Visitors can dismiss the bar for the current tab session or for the configured number of hours. JavaScript fetches the active campaign from the current site and refreshes the decision during a visible visit. A cached HTML page carries a loader. Keep the resolver outside HTML and API caching.
 
 == Installation ==
 
 1. Upload and activate the ZIP in WordPress. In multisite, activate it on the individual site.
-2. Open Tickloom Bars. Enter a private campaign name and a message. Optionally add a button and choose a color preset.
-3. Set Campaign status to Published and save. Open a public page to see the bar.
+2. Open Tickloom Bars and choose a color preset. Leave the name, message and button blank if you want to start with an empty bar.
+3. Save and follow View website to see the bar. New campaigns are published by default. Use Draft in Schedule and status to save a campaign for later.
 
 == Privacy ==
 
 The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage or expiring browser local storage. The resolver does not require a visitor account or a persistent identifier.
 
 == Changelog ==
+
+= 0.4.0 =
+* Publish a new campaign with the selected preset even when its content is blank.
+* Add color pickers, mobile/tablet/desktop checkboxes, and display scopes for the entire site, posts, pages and the homepage.
+* Accept post and page IDs in include and exclude rules alongside path rules.
 
 = 0.3.0 =
 * Keep campaign form values after validation errors and identify the field to correct.

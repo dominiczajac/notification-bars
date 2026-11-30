@@ -57,6 +57,18 @@ $targeted = $always + array( 'include_paths' => array( array( 'prefix', '/shop' 
 check( null === Campaign::resolve( array( 1 => $targeted ), 120000, '/shopping' )[0], 'Prefix matching uses path segment boundaries.' );
 check( null === Campaign::resolve( array( 1 => $targeted ), 120000, '/shop/private' )[0], 'Exclusion wins over inclusion.' );
 check( 1 === Campaign::resolve( array( 1 => $targeted ), 120000, '/shop/item' )[0]['id'], 'A child path satisfies a prefix.' );
+$post_scope = $always + array(
+    'display_scope' => 'posts',
+    'include_paths' => array( array( 'id', 60 ) ),
+    'exclude_paths' => array( array( 'id', 30 ), array( 'id', 60 ) ),
+);
+check( 1 === Campaign::resolve( array( 1 => $post_scope ), 120000, '/', 31, 'post' )[0]['id'], 'A posts scope matches singular posts.' );
+check( null === Campaign::resolve( array( 1 => $post_scope ), 120000, '/', 30, 'post' )[0], 'An excluded ID overrides a scope match.' );
+check( null === Campaign::resolve( array( 1 => $post_scope ), 120000, '/', 60, 'page' )[0], 'An excluded ID also overrides an included ID.' );
+$legacy = $always + array( 'target_posts' => array( 60 ), 'hide_small' => true );
+check( 1 === Campaign::resolve( array( 1 => $legacy ), 120000, '/', 60 )[0]['id']
+    && null === Campaign::resolve( array( 1 => $legacy ), 120000, '/', 61 )[0]
+    && array( 'tablet', 'desktop' ) === Campaign::devices( $legacy ), 'Legacy targeting and mobile visibility still work.' );
 check( '/żółć' === Campaign::path( '/%C5%BC%C3%B3%C5%82%C4%87/' ) && null === Campaign::path( '/shop?source=foo' ), 'Paths accept UTF-8 encoding and reject queries.' );
 check( array( 'border-radius' => '12px' ) === Campaign::safe_css( array( 'border-radius' => '12px', 'background-image' => 'url(/anything)', 'position' => 'fixed' ) ), 'Style output is limited to supported scoped declarations.' );
 echo "PASS explicit time, offset, DST, boundaries, paused state and deterministic ranking\n";

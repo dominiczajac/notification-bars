@@ -38,6 +38,7 @@ final class Admin {
                 self::process_save( true );
             }
             wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
+            wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), array(), VERSION, true );
             $editor = wp_enqueue_code_editor( array( 'type' => 'text/css', 'codemirror' => array( 'lint' => false ) ) );
             if ( $editor ) {
                 wp_add_inline_script( 'code-editor', 'document.addEventListener("DOMContentLoaded", function () { if (document.getElementById("tickloom-pb-css")) wp.codeEditor.initialize("tickloom-pb-css", ' . wp_json_encode( $editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); });' );
@@ -116,12 +117,15 @@ final class Admin {
             $name = sanitize_text_field( Campaign::text( $input, 'campaign_name' ) );
             $status = Campaign::text( $input, 'campaign_status' );
             $preview = '1' === ( $input['preview_campaign'] ?? '' );
-            if ( false === $id || false === $revision || ( $id && ! Repository::get( $id ) ) ) {
+            $post = $id ? Repository::get( $id ) : null;
+            if ( false === $id || false === $revision || ( $id && ! $post ) ) {
                 throw new InvalidArgumentException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
             }
-            if ( '' === $name || strlen( $name ) > 160 ) {
+            if ( strlen( $name ) > 160 ) {
                 throw new Campaign_Field_Error( 'campaign_name', esc_html__( 'Enter a campaign name of up to 160 bytes.', 'tickloom-notification-promo-bars' ) );
             }
+            $name = '' === $name ? __( 'Untitled campaign', 'tickloom-notification-promo-bars' ) : $name;
+            $status = $status ?: ( $post->post_status ?? 'publish' );
             if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
                 throw new Campaign_Field_Error( 'campaign_status', esc_html__( 'Choose Draft or Published.', 'tickloom-notification-promo-bars' ) );
             }
@@ -147,6 +151,7 @@ final class Admin {
         check_admin_referer( 'tickloom_pb_save' );
         $fields = array( 'campaign_id', 'config_revision', 'campaign_name', 'campaign_status', 'preview_campaign',
             'message_html', 'cta_label', 'cta_url', 'position', 'preset', 'background', 'foreground', 'priority', 'hide_small', 'paused',
+            'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id' );
@@ -302,12 +307,20 @@ final class Admin {
             <?php endif; ?>
             <?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Exact literal controls a read-only notice.
             if ( ! self::$save_error && isset( $_GET['saved'] ) && '1' === $_GET['saved'] ) : ?>
-                <div class="notice notice-success inline"><p><?php esc_html_e( 'Campaign saved.', 'tickloom-notification-promo-bars' ); ?></p></div>
+                <div class="notice notice-success inline"><p><span><?php esc_html_e( 'Campaign saved.', 'tickloom-notification-promo-bars' ); ?></span>
+                    <?php if ( 'publish' === ( $post->post_status ?? '' ) ) : ?>
+                        <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'View website', 'tickloom-notification-promo-bars' ); ?></a>
+                    <?php endif; ?>
+                </p></div>
             <?php endif; ?>
             <section class="tickloom-pb-admin-card">
                 <h2><?php echo esc_html( $post ? __( 'Edit campaign', 'tickloom-notification-promo-bars' ) : __( 'New campaign', 'tickloom-notification-promo-bars' ) ); ?></h2>
-                <?php self::field( 'campaign_name', __( 'Campaign name', 'tickloom-notification-promo-bars' ), $post->post_title ?? '', 'text', 160, true ); ?>
-                <p class="description"><?php esc_html_e( 'The name appears only in the administration area.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php self::field( 'campaign_name', __( 'Campaign name', 'tickloom-notification-promo-bars' ), $post->post_title ?? '', 'text', 160 ); ?>
+                <p class="description"><?php esc_html_e( 'The name appears only in the administration area.', 'tickloom-notification-promo-bars' ); ?>
+                    <?php if ( ! $post ) : ?>
+                        <?php esc_html_e( 'Save to show a bar with the selected preset. You can add a message later.', 'tickloom-notification-promo-bars' ); ?>
+                    <?php endif; ?>
+                </p>
                 <p><label for="tickloom_pb_message"><?php esc_html_e( 'Bar message', 'tickloom-notification-promo-bars' ); ?></label></p>
                 <?php
                 wp_editor(
@@ -343,14 +356,8 @@ final class Admin {
                     <?php self::field( 'priority', __( 'Priority', 'tickloom-notification-promo-bars' ), (string) ( $config['priority'] ?? 0 ), 'number' ); ?>
                 </div>
                 <p class="description"><?php esc_html_e( 'The highest priority wins. If priorities match, the earliest campaign wins.', 'tickloom-notification-promo-bars' ); ?></p>
-                <div class="tickloom-pb-fields">
-                    <?php self::field( 'background', __( 'Custom background color', 'tickloom-notification-promo-bars' ), $config['background'] ?? '', 'text', 7 ); ?>
-                    <?php self::field( 'foreground', __( 'Custom text color', 'tickloom-notification-promo-bars' ), $config['foreground'] ?? '', 'text', 7 ); ?>
-                </div>
-                <?php if ( ! empty( $config['background'] ) && ! empty( $config['foreground'] ) && Campaign::contrast( $config['background'], $config['foreground'] ) < 4.5 ) : ?>
-                    <div class="notice notice-warning inline"><p><?php esc_html_e( 'Text contrast is below 4.5:1. Choose a darker or lighter color for easier reading.', 'tickloom-notification-promo-bars' ); ?></p></div>
-                <?php endif; ?>
-                <label><input type="checkbox" name="hide_small" value="1" <?php checked( '1', self::value( 'hide_small', (string) ( $config['hide_small'] ?? false ) ) ); ?>> <?php esc_html_e( 'Hide below 768 pixels', 'tickloom-notification-promo-bars' ); ?></label>
+                <?php self::color_settings( $config ); ?>
+                <?php self::device_settings( $config ); ?>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'dismissal', __( 'Remember dismissal', 'tickloom-notification-promo-bars' ), $config['dismissal'] ?? 'session', array( 'session' => __( 'This tab session', 'tickloom-notification-promo-bars' ), 'ttl' => __( 'For a set number of hours', 'tickloom-notification-promo-bars' ) ) ); ?>
                     <?php self::field( 'ttl_hours', __( 'Hours remembered in this browser', 'tickloom-notification-promo-bars' ), (string) ( ( $config['ttl_hours'] ?? 0 ) ?: 24 ), 'number' ); ?>
@@ -366,20 +373,30 @@ final class Admin {
             </section>
             <section class="tickloom-pb-admin-card">
                 <h2><?php esc_html_e( 'Display rules', 'tickloom-notification-promo-bars' ); ?></h2>
-                <?php self::field( 'target_posts', __( 'Public post or page IDs', 'tickloom-notification-promo-bars' ), implode( ', ', $config['target_posts'] ?? array() ), 'text', 2048 ); ?>
-                <?php foreach ( array( 'include_paths' => __( 'Include paths', 'tickloom-notification-promo-bars' ), 'exclude_paths' => __( 'Exclude paths', 'tickloom-notification-promo-bars' ) ) as $rule_field => $label ) : ?>
+                <?php self::select( 'display_scope', __( 'Display on', 'tickloom-notification-promo-bars' ), $config['display_scope'] ?? 'site', array(
+                    'site' => __( 'Entire site', 'tickloom-notification-promo-bars' ),
+                    'posts' => __( 'All posts', 'tickloom-notification-promo-bars' ),
+                    'pages' => __( 'All pages', 'tickloom-notification-promo-bars' ),
+                    'homepage' => __( 'Homepage', 'tickloom-notification-promo-bars' ),
+                ) ); ?>
+                <?php foreach ( array( 'include_paths' => __( 'Include rules', 'tickloom-notification-promo-bars' ), 'exclude_paths' => __( 'Exclude rules', 'tickloom-notification-promo-bars' ) ) as $rule_field => $label ) :
+                    $rules = 'include_paths' === $rule_field ? ( $config['target_posts'] ?? array() ) : array();
+                    foreach ( $config[ $rule_field ] ?? array() as list( $kind, $value ) ) {
+                        $rules[] = 'id' === $kind ? $value : $kind . ' ' . str_replace( '%', '%25', $value );
+                    }
+                    ?>
                     <p><label><span><?php echo esc_html( $label ); ?></span><textarea name="<?php echo esc_attr( $rule_field ); ?>" rows="3" class="large-text" maxlength="4096" <?php self::field_state( $rule_field ); ?>><?php
-                        echo esc_textarea( self::value( $rule_field, implode( "\n", array_map( static fn( $rule ) => $rule[0] . ' ' . str_replace( '%', '%25', $rule[1] ), $config[ $rule_field ] ?? array() ) ) ) );
+                        echo esc_textarea( self::value( $rule_field, implode( "\n", $rules ) ) );
                     ?></textarea></label></p>
                     <?php self::field_error( $rule_field ); ?>
                 <?php endforeach; ?>
-                <p class="description"><?php esc_html_e( 'Use one rule per line, for example exact /offers or prefix /shop. Exclusions win. With no include rules or IDs, the bar can appear throughout the site.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions always take precedence.', 'tickloom-notification-promo-bars' ); ?></p>
             </section>
             <section class="tickloom-pb-admin-card">
                 <h2><?php esc_html_e( 'Schedule and status', 'tickloom-notification-promo-bars' ); ?></h2>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'schedule', __( 'Schedule', 'tickloom-notification-promo-bars' ), $config['schedule'] ?? 'always', array( 'always' => __( 'Always', 'tickloom-notification-promo-bars' ), 'once' => __( 'One date range', 'tickloom-notification-promo-bars' ), 'weekly' => __( 'Weekly', 'tickloom-notification-promo-bars' ) ) ); ?>
-                    <?php self::select( 'campaign_status', __( 'Campaign status', 'tickloom-notification-promo-bars' ), $post->post_status ?? 'draft', array( 'draft' => __( 'Draft', 'tickloom-notification-promo-bars' ), 'publish' => __( 'Published', 'tickloom-notification-promo-bars' ) ) ); ?>
+                    <?php self::select( 'campaign_status', __( 'Campaign status', 'tickloom-notification-promo-bars' ), $post->post_status ?? 'publish', array( 'publish' => __( 'Published', 'tickloom-notification-promo-bars' ), 'draft' => __( 'Draft', 'tickloom-notification-promo-bars' ) ) ); ?>
                 </div>
                 <p><?php echo esc_html( sprintf( /* translators: %s: the saved time zone. */ __( 'Date range time zone: %s', 'tickloom-notification-promo-bars' ), $zone->getName() ) ); ?></p>
                 <div class="tickloom-pb-fields">
@@ -389,7 +406,7 @@ final class Admin {
                     }
                     ?>
                 </div>
-                <p class="description"><?php esc_html_e( 'Dates are required for a single date range and optional for a weekly schedule. Choose which occurrence to use if the local clock repeats an hour.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Start and end dates are optional. When a local hour repeats, the first occurrence is used by default.', 'tickloom-notification-promo-bars' ); ?></p>
                 <fieldset <?php self::field_state( 'weekly_days' ); ?>>
                     <legend><?php esc_html_e( 'Weekdays for a weekly schedule', 'tickloom-notification-promo-bars' ); ?></legend>
                     <?php
@@ -406,7 +423,7 @@ final class Admin {
                     <?php self::field( 'weekly_from', __( 'Weekly start', 'tickloom-notification-promo-bars' ), $config['weekly']['from'] ?? '', 'time' ); ?>
                     <?php self::field( 'weekly_to', __( 'Weekly end', 'tickloom-notification-promo-bars' ), $config['weekly']['to'] ?? '', 'time' ); ?>
                 </div>
-                <p class="description"><?php esc_html_e( 'An end time earlier than the start ends on the following day. Fixed UTC offsets do not follow daylight saving time.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Without selected weekdays, the weekly schedule applies every day. Blank times use midnight. An end time at or before the start ends on the following day. Fixed UTC offsets do not follow daylight saving time.', 'tickloom-notification-promo-bars' ); ?></p>
                 <label><input type="checkbox" name="paused" value="1" <?php checked( '1', self::value( 'paused', (string) ( $config['paused'] ?? false ) ) ); ?>> <?php esc_html_e( 'Pause this campaign', 'tickloom-notification-promo-bars' ); ?></label>
                 <?php if ( 'weekly' === ( $config['schedule'] ?? '' ) && Campaign::valid_schedule( $config ) ) : ?>
                     <?php self::weekly_preview( $config, $zone ); ?>
@@ -425,6 +442,59 @@ final class Admin {
         <?php
     }
 
+    private static function color_settings( array $config ): void {
+        $preset = self::value( 'preset', $config['preset'] ?? 'midnight' );
+        list( $background, $foreground ) = Campaign::PALETTES[ $preset ] ?? Campaign::PALETTES['midnight'];
+        $custom = ! empty( $config['background'] ) || ! empty( $config['foreground'] );
+        ?>
+        <fieldset class="tickloom-pb-color-pickers" data-palettes="<?php echo esc_attr( wp_json_encode( Campaign::PALETTES ) ); ?>">
+            <legend><?php esc_html_e( 'Colors', 'tickloom-notification-promo-bars' ); ?></legend>
+            <input type="hidden" name="color_pickers" value="1">
+            <label><input type="checkbox" name="use_custom_colors" value="1" <?php checked( '1', self::value( 'use_custom_colors', $custom ? '1' : '' ) ); ?>> <?php esc_html_e( 'Use custom colors', 'tickloom-notification-promo-bars' ); ?></label>
+            <div class="tickloom-pb-fields">
+                <?php self::color_picker( 'background', __( 'Background color', 'tickloom-notification-promo-bars' ), $config['background'] ?? '', $background ); ?>
+                <?php self::color_picker( 'foreground', __( 'Text color', 'tickloom-notification-promo-bars' ), $config['foreground'] ?? '', $foreground ); ?>
+            </div>
+        </fieldset>
+        <?php
+        if ( $custom && Campaign::contrast( ( $config['background'] ?? '' ) ?: $background, ( $config['foreground'] ?? '' ) ?: $foreground ) < 4.5 ) :
+            ?>
+            <div class="notice notice-warning inline"><p><?php esc_html_e( 'Text contrast is below 4.5:1. Choose a darker or lighter color for easier reading.', 'tickloom-notification-promo-bars' ); ?></p></div>
+            <?php
+        endif;
+    }
+
+    private static function color_picker( string $key, string $label, string $saved, string $fallback ): void {
+        $color = sanitize_hex_color( self::value( $key, $saved ) ) ?: $fallback;
+        if ( 4 === strlen( $color ) ) {
+            $color = '#' . str_repeat( $color[1], 2 ) . str_repeat( $color[2], 2 ) . str_repeat( $color[3], 2 );
+        }
+        ?>
+        <div><label><span><?php echo esc_html( $label ); ?></span>
+            <input type="color" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $color ); ?>" <?php self::field_state( $key ); ?>>
+        </label><?php self::field_error( $key ); ?></div>
+        <?php
+    }
+
+    private static function device_settings( array $config ): void {
+        $devices = Campaign::devices( $config );
+        $labels = array(
+            'mobile' => __( 'Mobile', 'tickloom-notification-promo-bars' ),
+            'tablet' => __( 'Tablet', 'tickloom-notification-promo-bars' ),
+            'desktop' => __( 'Desktop', 'tickloom-notification-promo-bars' ),
+        );
+        ?>
+        <fieldset>
+            <legend><?php esc_html_e( 'Devices', 'tickloom-notification-promo-bars' ); ?></legend>
+            <input type="hidden" name="device_controls" value="1">
+            <?php foreach ( $labels as $device => $label ) : ?>
+                <label class="tickloom-pb-day"><input name="<?php echo esc_attr( 'device_' . $device ); ?>" type="checkbox" value="1" <?php checked( '1', self::value( 'device_' . $device, in_array( $device, $devices, true ) ? '1' : '' ) ); ?>> <?php echo esc_html( $label ); ?></label>
+            <?php endforeach; ?>
+            <p class="description"><?php esc_html_e( 'Device types use viewport width. Leaving all boxes unchecked shows the bar on all devices.', 'tickloom-notification-promo-bars' ); ?></p>
+        </fieldset>
+        <?php
+    }
+
     private static function date_boundary( string $key, string $label, int $saved, DateTimeZone $zone ): void {
         $field = 'start' === $key ? 'starts_at' : 'ends_at';
         $local = $saved ? ( new DateTimeImmutable( '@' . $saved ) )->setTimezone( $zone )->format( 'Y-m-d\TH:i' ) : '';
@@ -432,7 +502,7 @@ final class Admin {
         $later = $saved ? Campaign::local_timestamp( $local, $zone, 'later' ) : 0;
         $fold = $earlier === $later ? '' : ( $saved === $earlier ? 'earlier' : 'later' );
         $choices = array(
-            '' => __( 'Choose if the hour repeats', 'tickloom-notification-promo-bars' ),
+            '' => __( 'Use the first occurrence by default', 'tickloom-notification-promo-bars' ),
             'earlier' => __( 'First occurrence', 'tickloom-notification-promo-bars' ),
             'later' => __( 'Second occurrence', 'tickloom-notification-promo-bars' ),
         );
@@ -527,11 +597,11 @@ final class Admin {
         }
     }
 
-    private static function field( string $key, string $label, string $value, string $type, int $limit = 0, bool $required = false ): void {
+    private static function field( string $key, string $label, string $value, string $type, int $limit = 0 ): void {
         ?>
         <div><label>
             <span><?php echo esc_html( $label ); ?></span>
-            <input name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( self::value( $key, $value ) ); ?>" type="<?php echo esc_attr( $type ); ?>" <?php self::field_state( $key ); ?> <?php if ( $limit ) : ?>maxlength="<?php echo esc_attr( (string) $limit ); ?>"<?php endif; ?> <?php if ( $required ) : ?>required<?php endif; ?>>
+            <input name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( self::value( $key, $value ) ); ?>" type="<?php echo esc_attr( $type ); ?>" <?php self::field_state( $key ); ?> <?php if ( $limit ) : ?>maxlength="<?php echo esc_attr( (string) $limit ); ?>"<?php endif; ?>>
         </label><?php self::field_error( $key ); ?></div>
         <?php
     }

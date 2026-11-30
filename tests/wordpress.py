@@ -61,8 +61,8 @@ def check(value, label):
     print('PASS', label, flush=True)
 
 
-def decision(context):
-    response = context.request.get(endpoint, params={'path': '/', 'token': token})
+def decision(context, **target):
+    response = context.request.get(endpoint, params={'path': '/', 'token': token, **target})
     assert response.ok, (response.status, response.text()[:300])
     return response.json(), response.headers
 
@@ -96,6 +96,99 @@ with sync_playwright() as playwright:
     expect(admin.get_by_role('heading', name='Tickloom Notification & Promo Bars')).to_be_visible()
     expect(admin.get_by_role('checkbox', name='Show a Tickloom countdown on this bar')).to_be_disabled()
     check(True, 'The countdown checkbox is disabled without the timer plugin')
+
+    admin.locator('select[name=preset]').select_option('coral')
+    background = admin.get_by_label('Background color')
+    expect(background).to_have_attribute('type', 'color')
+    expect(background).to_have_value('#fce7e3')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    blank_campaign_url = admin.url
+    site_link = admin.get_by_role('link', name='View website')
+    expect(site_link).to_have_attribute('href', homepage)
+    auto = visitor.new_page()
+    auto.goto(homepage)
+    empty_bar = auto.locator('.tickloom-pb-coral')
+    expect(empty_bar).to_be_visible()
+    check(empty_bar.locator('.tickloom-pb-message').inner_text().strip() == ''
+          and admin.get_by_label('Campaign name').input_value() == 'Untitled campaign',
+          'A new campaign publishes a visible empty bar with its selected preset and an automatic name')
+
+    background.fill('#234567')
+    expect(admin.get_by_label('Use custom colors')).to_be_checked()
+    admin.get_by_label('Button label').fill('Add the URL later')
+    admin.get_by_label('Priority').fill('')
+    admin.get_by_role('checkbox', name='Mobile', exact=True).uncheck()
+    admin.get_by_role('checkbox', name='Desktop', exact=True).uncheck()
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    tablet_winner, _ = decision(visitor)
+    check(tablet_winner['winner']['devices'] == ['tablet'] and tablet_winner['winner']['background'] == '#234567',
+          'Native color pickers and device checkboxes save even with a blank priority and partial button')
+    auto.reload()
+    expect(empty_bar).to_be_hidden()
+    for width, shown in ((767, False), (768, True), (1023, True), (1024, False)):
+        auto.set_viewport_size({'width': width, 'height': 800})
+        if shown:
+            expect(empty_bar).to_be_visible()
+            expect(empty_bar.locator('.tickloom-pb-cta')).to_have_count(0)
+        else:
+            expect(empty_bar).to_be_hidden()
+    check(True, 'Tablet-only visibility follows both breakpoints and an incomplete CTA stays hidden')
+
+    ids = [int(wp('post', 'create', f'--post_type={post_type}', '--post_status=publish',
+                  f'--post_title={title}', '--porcelain'))
+           for post_type, title in (('post', 'Included post'), ('post', 'Excluded post'), ('page', 'Included page'))]
+    included_post, excluded_post, included_page = ids
+    admin.get_by_label('Use custom colors').uncheck()
+    admin.get_by_role('checkbox', name='Tablet', exact=True).uncheck()
+    admin.locator('select[name=display_scope]').select_option('posts')
+    admin.get_by_label('Include rules').fill(str(included_page))
+    admin.get_by_label('Exclude rules').fill(str(excluded_post))
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(decision(visitor, postId=included_post, frontPage='0')[0]['winner'] is not None
+          and decision(visitor, postId=included_page, frontPage='0')[0]['winner'] is not None
+          and decision(visitor, postId=excluded_post, frontPage='0')[0]['winner'] is None,
+          'All posts and included page IDs display while excluded post IDs take precedence')
+    config, _ = decision(visitor, postId=included_page, frontPage='0')
+    check(config['winner']['devices'] == ['mobile', 'tablet', 'desktop'] and config['winner']['background'] == '',
+          'Clearing device and custom color selections restores all devices and the preset')
+    auto.goto(homepage + f'?p={included_post}')
+    expect(empty_bar).to_be_visible()
+    with auto.expect_response(lambda response: 'resolve' in response.url):
+        auto.goto(homepage + f'?p={excluded_post}')
+    expect(empty_bar).to_be_hidden()
+    check(True, 'The public WordPress loader applies ID rules on real post URLs')
+
+    admin.locator('select[name=display_scope]').select_option('pages')
+    admin.get_by_label('Include rules').fill('')
+    admin.get_by_label('Exclude rules').fill('')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(decision(visitor, postId=included_post, frontPage='0')[0]['winner'] is None
+          and decision(visitor, postId=included_page, frontPage='0')[0]['winner'] is not None,
+          'All pages excludes posts and matches actual pages')
+    admin.locator('select[name=display_scope]').select_option('homepage')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(decision(visitor, frontPage='1')[0]['winner'] is not None
+          and decision(visitor, frontPage='0')[0]['winner'] is None,
+          'Homepage scope distinguishes the home view from other views at the same path')
+    wp('option', 'update', 'show_on_front', 'page')
+    wp('option', 'update', 'page_on_front', str(included_page))
+    auto.goto(homepage)
+    expect(empty_bar).to_be_visible()
+    check(True, 'Homepage scope also renders on the actual static WordPress front page')
+    wp('option', 'update', 'show_on_front', 'posts')
+    wp('option', 'update', 'page_on_front', '0')
+    auto.close()
+    admin.goto(blank_campaign_url)
+    admin.get_by_label('Pause this campaign').check()
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+
+    admin.goto(screen)
     admin.get_by_label('Campaign name').fill('Private marketing fixture')
     admin.locator('#tickloom_pb_message-html').click()
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
@@ -107,6 +200,7 @@ with sync_playwright() as playwright:
     expect(preview).to_be_visible()
     check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
           'The unsaved preview uses the same renderer and scoped CSS')
+    admin.get_by_label('Campaign status').select_option('draft')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     edit_url = admin.url
@@ -214,6 +308,7 @@ with sync_playwright() as playwright:
 
     responsive = browser.new_page(viewport={'width': 767, 'height': 800}, reduced_motion='reduce')
     layout_winner = dict(winner, hideSmall=True, messageHtml='<p>Oferta ważna przez ograniczony czas w naszym sklepie internetowym</p>')
+    layout_winner.pop('devices')
     def responsive_decision(request):
         parameters = parse_qs(urlsplit(request.request.url).query)
         request.fulfill(json=dict(public, token=parameters['token'][0], winner=layout_winner))
@@ -244,11 +339,12 @@ with sync_playwright() as playwright:
     admin.locator('input[name=starts_at]').fill('2030-10-27T02:30')
     admin.locator('input[name=ends_at]').fill('2030-10-27T04:00')
     admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.locator('#tickloom-pb-error-start_fold')).to_be_visible()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     occurrences = admin.locator('select[name=start_fold]')
+    expect(occurrences).to_have_value('earlier')
     options = occurrences.locator('option').all_text_contents()
     check(any('UTC+02:00' in value for value in options) and any('UTC+01:00' in value for value in options),
-          'An ambiguous date requires a choice and displays both UTC offsets')
+          'An ambiguous date defaults to the first occurrence and displays both UTC offsets')
     occurrences.select_option('later')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
@@ -267,6 +363,13 @@ with sync_playwright() as playwright:
     expect(windows).to_have_count(3)
     check(all('22:00' in text and '02:00' in text for text in windows.all_text_contents()),
           'The saved weekly schedule lists three overnight windows in local time')
+    admin.get_by_role('checkbox', name='Friday').uncheck()
+    admin.get_by_label('Weekly start').fill('')
+    admin.get_by_label('Weekly end').fill('')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(decision(visitor)[0]['winner'] is not None,
+          'Missing weekdays and times still publish an all-day weekly bar')
     browser.close()
 
 debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')
