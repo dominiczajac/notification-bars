@@ -1,0 +1,44 @@
+{
+  "wordpress": "7.1.4",
+  "checks": [
+    "New bars plugin keeps the existing frame working with Countdown Timers 12.9.4",
+    "Verified every installed file of tickloom-countdown-timers",
+    "Verified every installed file of tickloom-notification-promo-bars",
+    "WordPress loads the Polish admin title with the brand first",
+    "Public bar iframe ticks with transparent pixels and the saved white digit color and bundled font",
+    "Digit ink sits on the vertical center without labels and a literal zero label preserves the row",
+    "Rendered pixels behind the iframe show the actual bar color",
+    "The admin page and menu use the English Tickloom bars title",
+    "Sandboxed admin bar preview displays the current timer snapshot",
+    "Admin bar preview fetches an actually transparent image",
+    "Unsaved preview shows distinct custom CTA and close button colors and typography",
+    "The preview shows numeric zero as the close character and the custom CTA outline",
+    "Left, center and right move all three elements together in the editor preview and leave close in the corner",
+    "Saved CTA and close appearance persist independently and apply on the public bar",
+    "Published content moves to the selected side or center, with the live canvas vertically centered and the close button fixed",
+    "The compact live timer frame has no scrolling overflow and keeps the accessible deadline",
+    "Centered six-word message, countdown and CTA fit on a 320 by 560 screen without outer scrolling",
+    "Mobile wraps the three elements without overlapping the upper-right close button",
+    "The narrow mobile timer frame stays free of both scrollbars",
+    "Mobile bar ticks with reduced motion and still has a transparent background",
+    "Styled close button still dismisses the bar",
+    "A saved hide option removes the close button and its space on the frontend",
+    "Ordinary iframe still follows reduced-motion snapshot behavior",
+    "Regular external iframe keeps its saved solid background",
+    "Static no-script fallback is also transparent",
+    "Transparent raster is visible without an opaque background for static",
+    "Transparent raster is visible without an opaque background for end",
+    "Email GIF keeps its background and its 60 frames",
+    "Ordinary and transparent frame variants reuse separate bounded caches",
+    "Plugin Check passes for tickloom-countdown-timers",
+    "Plugin Check passes for tickloom-notification-promo-bars"
+  ],
+  "commits": {
+    "email-countdown-timer": "a81cb168c05ee6b1ca77653c2265d92604c2c86a",
+    "tickloom-notification-promo-bars": "242ee8fd3c3d4864a2169343ca2984997fdbae86"
+  },
+  "hashes": {
+    "tickloom-countdown-timers": "77a1a7279ec539cb073e4be4a2511854bae2a01e5e59f43cd27c5971e0a8afcf",
+    "tickloom-notification-promo-bars": "0555faadfd9f406a6b469b22172c636cfdc8ca1d76ceaef286d3b633758f93ed"
+  }
+}
