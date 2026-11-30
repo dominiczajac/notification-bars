@@ -1,0 +1,28 @@
+{
+  "wordpress": "7.1.4",
+  "checks": [
+    "New bars plugin keeps the existing frame working with Countdown Timers 12.9.4",
+    "Verified every installed file of tickloom-countdown-timers",
+    "Verified every installed file of tickloom-notification-promo-bars",
+    "Public bar iframe ticks with transparent pixels and the saved white digit color and bundled font",
+    "Rendered pixels behind the iframe show the actual bar color",
+    "Sandboxed admin bar preview displays the current timer snapshot",
+    "Admin bar preview fetches an actually transparent image",
+    "Regular external iframe keeps its saved solid background",
+    "Static no-script fallback is also transparent",
+    "Transparent raster is visible without an opaque background for static",
+    "Transparent raster is visible without an opaque background for end",
+    "Email GIF keeps its background and its 60 frames",
+    "Ordinary and transparent frame variants reuse separate bounded caches",
+    "Plugin Check passes for tickloom-countdown-timers",
+    "Plugin Check passes for tickloom-notification-promo-bars"
+  ],
+  "commits": {
+    "email-countdown-timer": "efa57f1e685bd62f3a2eb44bd6cc5a9ddb731b48",
+    "tickloom-notification-promo-bars": "76dcf4f92870b5bb2050f54f7e1faa82470b0cfd"
+  },
+  "hashes": {
+    "tickloom-countdown-timers": "cedd1ddee3620dbc6c5125854ea9b2cbc81ec27f269caafcc2c1d0af71befc98",
+    "tickloom-notification-promo-bars": "e4bb0a34d3927eca7c5c2f0dff2f67a62a06a256b25b30b3796c1733dc185cf9"
+  }
+}
