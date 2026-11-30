@@ -1,0 +1,100 @@
+<?php
+
+namespace Tickloom\PromoBars;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+final class Frontend {
+    private const ROUTE = '/' . SLUG . '/v1/resolve';
+
+    public static function register(): void {
+        add_action( 'rest_api_init', array( self::class, 'routes' ) );
+        add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue' ) );
+        add_action( 'wp_footer', array( self::class, 'slot' ) );
+        add_filter( 'rest_post_dispatch', array( self::class, 'headers' ), 10, 3 );
+    }
+
+    private static function supported(): bool {
+        return ! is_feed() && ! is_embed() && ! is_preview() && ! is_404() && ! is_trackback();
+    }
+
+    public static function enqueue(): void {
+        if ( self::supported() ) {
+            wp_enqueue_style( SLUG, plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
+            wp_enqueue_script( SLUG, plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
+        }
+    }
+
+    public static function slot(): void {
+        if ( ! self::supported() ) {
+            return;
+        }
+        $post = is_singular() ? get_queried_object() : null;
+        $id = $post instanceof \WP_Post && is_post_publicly_viewable( $post ) && '' === $post->post_password ? $post->ID : 0;
+        printf(
+            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-site="%s" data-post="%d" data-label="%s" data-close="%s"></div>',
+            esc_url( rest_url( ltrim( self::ROUTE, '/' ) ) ),
+            esc_attr( substr( hash( 'sha256', home_url( '/' ) . '|' . get_current_blog_id() ), 0, 16 ) ),
+            (int) $id,
+            esc_attr__( 'Site announcement', 'tickloom-notification-promo-bars' ),
+            esc_attr__( 'Dismiss announcement', 'tickloom-notification-promo-bars' )
+        );
+    }
+
+    public static function routes(): void {
+        register_rest_route(
+            SLUG . '/v1',
+            '/resolve',
+            array(
+                'methods' => \WP_REST_Server::READABLE,
+                'callback' => array( self::class, 'resolve' ),
+                'permission_callback' => '__return_true',
+                'args' => array(
+                    'token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
+                    'path' => array( 'required' => true, 'type' => 'string', 'pattern' => '^/[^?#\\s]*$', 'maxLength' => 1024 ),
+                    'postId' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
+                ),
+            )
+        );
+    }
+
+    public static function headers( \WP_REST_Response $response, \WP_REST_Server $server, \WP_REST_Request $request ): \WP_REST_Response {
+        if ( self::ROUTE === $request->get_route() ) {
+            $response->header( 'Cache-Control', 'private, no-store, max-age=0' );
+            $response->header( 'X-Content-Type-Options', 'nosniff' );
+        }
+        return $response;
+    }
+
+    public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
+        $campaigns = Repository::published();
+        $now = (int) floor( microtime( true ) * 1000 );
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now );
+        $public = null;
+        if ( $winner ) {
+            $public = array(
+                'id' => $winner['id'],
+                'displayRevision' => $winner['display_revision'],
+                'messageHtml' => Campaign::message_html( $winner['message_html'] ),
+                'ctaLabel' => sanitize_text_field( $winner['cta_label'] ),
+                'ctaUrl' => esc_url_raw( $winner['cta_url'], array( 'http', 'https' ) ),
+                'position' => $winner['position'],
+                'preset' => $winner['preset'],
+                'hideSmall' => $winner['hide_small'],
+            );
+        }
+        return rest_ensure_response(
+            array(
+                'schemaVersion' => Campaign::SCHEMA,
+                'token' => $request['token'],
+                'serverNow' => $now,
+                'validUntil' => $until,
+                'nextCheckAt' => min( $until, $now + 52000 ),
+                'configRevision' => $winner['config_revision'] ?? 0,
+                'winner' => $public,
+            )
+        );
+    }
+}

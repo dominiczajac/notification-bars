@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Build the installer from the explicit runtime file list."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SLUG = 'tickloom-notification-promo-bars'
+FILES = (
+    'LICENSE', 'readme.txt', f'{SLUG}.php',
+    'includes/admin.php', 'includes/campaign.php', 'includes/frontend.php', 'includes/repository.php',
+    'assets/admin.css', 'assets/bar.css', 'assets/bar.js',
+)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip')
+args = parser.parse_args()
+output = args.output.resolve()
+if output.suffix != '.zip':
+    parser.error('output must end in .zip')
+expected = {f for f in FILES if f.startswith(('assets/', 'includes/'))}
+actual = {p.relative_to(ROOT).as_posix() for d in ('assets', 'includes')
+          for p in (ROOT / d).rglob('*') if p.is_file() or p.is_symlink()}
+if expected != actual:
+    parser.error('unexpected or missing runtime file')
+for f in FILES:
+    candidate = ROOT / f
+    if not candidate.is_file() or any(path.is_symlink() for path in (candidate, candidate.parent)):
+        parser.error(f'unsafe or missing file: {f}')
+contents = {f: (ROOT / f).read_bytes() for f in sorted(FILES)}
+main = contents[f'{SLUG}.php'].decode()
+version = re.search(r'^ \* Version: ([\d.]+)$', main, re.M).group(1)
+if not (f'* Text Domain: {SLUG}' in main and f"const SLUG = '{SLUG}';" in main
+        and f"const VERSION = '{version}';" in main
+        and f'Stable tag: {version}\n' in contents['readme.txt'].decode()
+        and contents['readme.txt'].startswith(b'=== Tickloom Notification & Promo Bars ===')):
+    parser.error('inconsistent plugin metadata')
+output.parent.mkdir(parents=True, exist_ok=True)
+temporary = output.with_suffix('.partial')
+with zipfile.ZipFile(temporary, 'w') as archive:
+    for name, payload in contents.items():
+        entry = zipfile.ZipInfo(f'{SLUG}/{name}', (2020, 1, 1, 0, 0, 0))
+        entry.create_system = 3
+        entry.external_attr = 0o100644 << 16
+        archive.writestr(entry, payload, zipfile.ZIP_DEFLATED, compresslevel=9)
+with zipfile.ZipFile(temporary) as archive:
+    if archive.testzip() is not None:
+        raise RuntimeError('installer ZIP verification failed')
+temporary.replace(output)
+revision = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+dirty = bool(subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain'], text=True).strip())
+receipt = {'slug': SLUG, 'version': version, 'commit': revision, 'dirty_source': dirty,
+           'toolchain': sys.version.split()[0], 'zip_sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
+           'files': {name: hashlib.sha256(payload).hexdigest() for name, payload in contents.items()}}
+output.with_suffix('.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
+print(f'{output}: {len(contents)} files · {receipt["zip_sha256"]}')

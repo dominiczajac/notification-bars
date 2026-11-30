@@ -1,0 +1,35 @@
+#tickloom-pb-slot[hidden] { display: none !important; }
+.tickloom-pb-bar {
+    --pb-bg: #142841; --pb-fg: #f4f8fe; --pb-cta-bg: #b8e7ff; --pb-cta-fg: #10263c;
+    position: fixed; z-index: 9900; inset-inline: 0; color: var(--pb-fg); background: var(--pb-bg);
+    font: 400 1rem / 1.45 system-ui, sans-serif; box-shadow: 0 0 18px #0b1d3333; box-sizing: border-box;
+    max-height: 45vh; overflow: auto; overflow-wrap: anywhere;
+}
+.tickloom-pb-top { top: var(--tickloom-pb-top, 0); padding-top: env(safe-area-inset-top, 0px); }
+.tickloom-pb-bottom { bottom: var(--tickloom-pb-bottom, 0); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.tickloom-pb-mist { --pb-bg: #e1f1ed; --pb-fg: #123d35; --pb-cta-bg: #17483d; --pb-cta-fg: #fff; }
+.tickloom-pb-coral { --pb-bg: #fce7e3; --pb-fg: #49202b; --pb-cta-bg: #853547; --pb-cta-fg: #fff; }
+.tickloom-pb-inner {
+    box-sizing: border-box; max-width: 76rem; margin-inline: auto; display: flex;
+    align-items: center; gap: .65rem 1rem; padding: .6rem 1rem;
+}
+.tickloom-pb-message { flex: 1 1 auto; min-width: 0; }
+.tickloom-pb-message p { margin: 0; }
+.tickloom-pb-message p + p { margin-top: .45em; }
+.tickloom-pb-message a { color: inherit; text-decoration: underline; }
+.tickloom-pb-cta, .tickloom-pb-close { box-sizing: border-box; min-height: 44px; font: inherit; flex: 0 0 auto; }
+.tickloom-pb-bar .tickloom-pb-cta {
+    display: inline-flex; max-width: 45%; align-items: center; padding: .4rem .85rem;
+    color: var(--pb-cta-fg); background: var(--pb-cta-bg); border-radius: .45rem; text-decoration: none; font-weight: 650;
+}
+.tickloom-pb-bar .tickloom-pb-close {
+    display: grid; place-items: center; min-width: 44px; padding: 0; border: 1px solid currentColor;
+    background: transparent; color: inherit; border-radius: .45rem; font-size: 1.45rem; cursor: pointer;
+}
+.tickloom-pb-bar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 600px) {
+    .tickloom-pb-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem .7rem; }
+    .tickloom-pb-message { grid-column: 1; grid-row: 1; }
+    .tickloom-pb-bar .tickloom-pb-cta { grid-column: 1; grid-row: 2; width: fit-content; max-width: 100%; }
+    .tickloom-pb-close { grid-column: 2; grid-row: 1; align-self: start; }
+}
