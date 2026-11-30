@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.1\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.2\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -100,7 +100,7 @@ msgstr "Kampanie"
 msgid "Choose Draft or Published."
 msgstr "Wybierz status Szkic lub Opublikowana."
 
-#: includes/campaign.php:87
+#: includes/campaign.php:84
 msgid "Choose a valid time for the weekly schedule."
 msgstr "Wybierz prawidłową godzinę w harmonogramie tygodniowym."
 
@@ -184,7 +184,7 @@ msgstr "Szkic"
 msgid "Duplicate"
 msgstr "Duplikat"
 
-#: includes/campaign.php:324
+#: includes/campaign.php:334
 msgid "Each campaign field must contain a single value."
 msgstr "Każde pole kampanii musi zawierać jedną wartość."
 
@@ -208,11 +208,11 @@ msgstr "Zakończona"
 msgid "Enter a campaign name of up to 160 bytes."
 msgstr "Wpisz nazwę kampanii o długości do 160 bajtów."
 
-#: includes/campaign.php:108
+#: includes/campaign.php:118
 msgid "Enter a dismissal period between 1 and 720 hours."
 msgstr "Wprowadź okres zwolnienia od 1 do 720 godzin."
 
-#: includes/campaign.php:270
+#: includes/campaign.php:280
 msgid ""
 "Enter a post or page ID, or use exact or prefix followed by a path beginning"
 " with /."
@@ -224,7 +224,7 @@ msgstr ""
 msgid "Enter a priority between −1000 and 1000."
 msgstr "Wprowadź priorytet z zakresu od –1000 do 1000."
 
-#: includes/campaign.php:368
+#: includes/campaign.php:378
 msgid "Enter a valid date and time for both schedule boundaries."
 msgstr "Wprowadź prawidłową datę i godzinę dla obu granic harmonogramu."
 
@@ -236,7 +236,7 @@ msgstr ""
 "Wprowadź deklaracje dla tego paska, takie jak promień obramowania: 12px; lub"
 " grubość czcionki: 700;. Użyj jednego w każdym wierszu."
 
-#: includes/campaign.php:95
+#: includes/campaign.php:105
 msgid "Enter public post or page IDs separated by commas."
 msgstr ""
 "Wpisz identyfikatory publicznych postów lub stron, oddzielając je "
@@ -246,7 +246,7 @@ msgstr ""
 msgid "Entire site"
 msgstr "Cała witryna"
 
-#: includes/campaign.php:100
+#: includes/campaign.php:110
 msgid "Every selected post or page must be public and have no password."
 msgstr "Każdy wybrany post lub strona musi być publiczna i nie mieć hasła."
 
@@ -286,11 +286,11 @@ msgstr ""
 "Zainstaluj i aktywuj liczniki odliczania Tickloom, aby korzystać z "
 "odliczania na tym pasku."
 
-#: includes/campaign.php:176
+#: includes/campaign.php:186
 msgid "Keep custom CSS within 2,048 bytes."
 msgstr "Zachowaj niestandardowy CSS w granicach 2048 bajtów."
 
-#: includes/campaign.php:256 includes/campaign.php:276
+#: includes/campaign.php:266 includes/campaign.php:286
 msgid "Keep each set of display rules within 16,384 bytes."
 msgstr "Każdy zestaw reguł wyświetlania może mieć do 16 384 bajtów."
 
@@ -334,7 +334,7 @@ msgstr "Następna strona"
 msgid "One date range"
 msgstr "Jeden zakres dat"
 
-#: includes/campaign.php:336
+#: includes/campaign.php:346
 msgid "One of the campaign selections is invalid."
 msgstr "Jeden z wyborów kampanii jest nieprawidłowy."
 
@@ -447,6 +447,21 @@ msgstr "Drugie wystąpienie"
 msgid "Select a timer"
 msgstr "Wybierz minutnik"
 
+#: includes/admin.php:426
+msgid ""
+"Selecting a weekday or entering a time switches the schedule to Weekly. "
+"Start and end dates still apply. Without selected weekdays, the weekly "
+"schedule applies every day. Blank times use midnight. An end time at or "
+"before the start ends on the following day. Fixed UTC offsets do not follow "
+"daylight saving time."
+msgstr ""
+"Wybranie dnia lub wpisanie godziny przełącza harmonogram na tryb tygodniowy."
+" Daty rozpoczęcia i zakończenia nadal obowiązują. Jeśli nie wybierzesz dni, "
+"harmonogram będzie obowiązywał codziennie. Puste godziny oznaczają północ. "
+"Jeśli godzina zakończenia jest równa godzinie rozpoczęcia lub wcześniejsza, "
+"przedział kończy się następnego dnia. Stałe przesunięcia względem UTC nie "
+"uwzględniają zmiany czasu."
+
 #: includes/admin.php:566
 msgid "Show a Tickloom countdown on this bar"
 msgstr "Pokaż odliczanie Tickloom na tym pasku"
@@ -518,7 +533,7 @@ msgstr "Nie można powielić konfiguracji."
 msgid "The configuration could not be saved."
 msgstr "Nie można zapisać konfiguracji."
 
-#: includes/campaign.php:76
+#: includes/campaign.php:98
 msgid "The end must be after the start."
 msgstr "Koniec musi nastąpić po rozpoczęciu."
 
@@ -545,7 +560,7 @@ msgstr ""
 msgid "There are no more windows in this schedule."
 msgstr "W tym harmonogramie nie ma już kolejnych okresów."
 
-#: includes/campaign.php:390
+#: includes/campaign.php:400
 msgid ""
 "This local time does not exist in the selected time zone. Choose another "
 "time."
@@ -607,7 +622,7 @@ msgid "Use a button label of up to 120 bytes and a URL of up to 2,048 bytes."
 msgstr ""
 "Etykieta przycisku może mieć do 120 bajtów, a adres URL do 2048 bajtów."
 
-#: includes/campaign.php:348
+#: includes/campaign.php:358
 msgid "Use an HTTP or HTTPS button URL, a site-relative path, or a fragment."
 msgstr ""
 "Użyj przycisku HTTP lub HTTPS URL, ścieżki zależnej od witryny lub "
@@ -617,7 +632,7 @@ msgstr ""
 msgid "Use custom colors"
 msgstr "Użyj własnych kolorów"
 
-#: includes/campaign.php:209
+#: includes/campaign.php:219
 msgid "Use hexadecimal colors in the format #123456."
 msgstr "Użyj kolorów szesnastkowych w formacie #123456."
 
@@ -633,7 +648,7 @@ msgstr ""
 "ograniczają wyświetlanie do pasujących pozycji. Wykluczenia zawsze mają "
 "pierwszeństwo."
 
-#: includes/campaign.php:185
+#: includes/campaign.php:195
 msgid ""
 "Use supported CSS declarations with valid values. Selectors, URLs and "
 "positioning rules are unavailable."
@@ -667,22 +682,11 @@ msgstr "Co tydzień"
 
 #: includes/admin.php:424
 msgid "Weekly end"
-msgstr "Koniec tygodnia"
+msgstr "Godzina zakończenia"
 
 #: includes/admin.php:423
 msgid "Weekly start"
-msgstr "Początek tygodnia"
-
-#: includes/admin.php:426
-msgid ""
-"Without selected weekdays, the weekly schedule applies every day. Blank "
-"times use midnight. An end time at or before the start ends on the following"
-" day. Fixed UTC offsets do not follow daylight saving time."
-msgstr ""
-"Bez wyboru dni tygodnia harmonogram obowiązuje codziennie. Puste godziny "
-"oznaczają północ. Gdy godzina końca wypada o tej samej porze lub wcześniej "
-"niż początek, pasek znika następnego dnia. Stałe przesunięcia względem UTC "
-"nie uwzględniają zmiany czasu."
+msgstr "Godzina rozpoczęcia"
 
 #: includes/repository.php:236
 msgid "WordPress could not change the campaign status."

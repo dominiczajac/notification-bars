@@ -64,6 +64,28 @@ final class Campaign {
             throw new Campaign_Field_Error( 'priority', esc_html__( 'Enter a priority between −1000 and 1000.', 'tickloom-notification-promo-bars' ) );
         }
 
+        $days = array_values( array_filter( range( 1, 7 ), static fn( $day ) => '1' === self::text( $input, 'day_' . $day ) ) );
+        $from = self::text( $input, 'weekly_from' );
+        $to = self::text( $input, 'weekly_to' );
+        $weekly = array(
+            'days' => $days ?: range( 1, 7 ),
+            'from' => '' === $from ? '00:00' : $from,
+            'to' => '' === $to ? '00:00' : $to,
+        );
+        // An editor without the admin script may submit new weekly settings with the former mode.
+        if ( ( $days || '' !== $from || '' !== $to ) && $weekly !== ( $previous['weekly'] ?? array() ) ) {
+            $mode = 'weekly';
+        }
+        $hours = array();
+        if ( 'weekly' === $mode ) {
+            if ( ! self::clock_time( $weekly['from'] ) || ! self::clock_time( $weekly['to'] ) ) {
+                $field = ! self::clock_time( $weekly['from'] ) ? 'weekly_from' : 'weekly_to';
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
+                throw new Campaign_Field_Error( $field, esc_html__( 'Choose a valid time for the weekly schedule.', 'tickloom-notification-promo-bars' ) );
+            }
+            $hours = $weekly;
+        }
+
         $zone = new DateTimeZone( $previous['timezone'] ?? wp_timezone_string() );
         $has_start = '' !== self::text( $input, 'starts_at' );
         $has_end = '' !== self::text( $input, 'ends_at' );
@@ -76,18 +98,6 @@ final class Campaign {
             throw new Campaign_Field_Error( 'ends_at', esc_html__( 'The end must be after the start.', 'tickloom-notification-promo-bars' ) );
         }
 
-        $hours = array();
-        if ( 'weekly' === $mode ) {
-            $days = array_filter( range( 1, 7 ), static fn( $day ) => '1' === self::text( $input, 'day_' . $day ) );
-            $from = self::text( $input, 'weekly_from' ) ?: '00:00';
-            $to = self::text( $input, 'weekly_to' ) ?: '00:00';
-            if ( ! self::clock_time( $from ) || ! self::clock_time( $to ) ) {
-                $field = ! self::clock_time( $from ) ? 'weekly_from' : 'weekly_to';
-                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-                throw new Campaign_Field_Error( $field, esc_html__( 'Choose a valid time for the weekly schedule.', 'tickloom-notification-promo-bars' ) );
-            }
-            $hours = array( 'days' => array_values( $days ?: range( 1, 7 ) ), 'from' => $from, 'to' => $to );
-        }
         $posts = array();
         $ids = trim( self::text( $input, 'target_posts' ) );
         if ( '' !== $ids ) {

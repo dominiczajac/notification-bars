@@ -407,7 +407,7 @@ final class Admin {
                     ?>
                 </div>
                 <p class="description"><?php esc_html_e( 'Start and end dates are optional. Entering a date switches Always to One date range. Clear both dates to run without date limits. When a local hour repeats, the first occurrence is used by default.', 'tickloom-notification-promo-bars' ); ?></p>
-                <fieldset <?php self::field_state( 'weekly_days' ); ?>>
+                <fieldset class="tickloom-pb-weekdays" <?php self::field_state( 'weekly_days' ); ?>>
                     <legend><?php esc_html_e( 'Weekdays for a weekly schedule', 'tickloom-notification-promo-bars' ); ?></legend>
                     <?php
                     $days = array( __( 'Monday', 'tickloom-notification-promo-bars' ), __( 'Tuesday', 'tickloom-notification-promo-bars' ), __( 'Wednesday', 'tickloom-notification-promo-bars' ), __( 'Thursday', 'tickloom-notification-promo-bars' ), __( 'Friday', 'tickloom-notification-promo-bars' ), __( 'Saturday', 'tickloom-notification-promo-bars' ), __( 'Sunday', 'tickloom-notification-promo-bars' ) );
@@ -423,7 +423,7 @@ final class Admin {
                     <?php self::field( 'weekly_from', __( 'Weekly start', 'tickloom-notification-promo-bars' ), $config['weekly']['from'] ?? '', 'time' ); ?>
                     <?php self::field( 'weekly_to', __( 'Weekly end', 'tickloom-notification-promo-bars' ), $config['weekly']['to'] ?? '', 'time' ); ?>
                 </div>
-                <p class="description"><?php esc_html_e( 'Without selected weekdays, the weekly schedule applies every day. Blank times use midnight. An end time at or before the start ends on the following day. Fixed UTC offsets do not follow daylight saving time.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Selecting a weekday or entering a time switches the schedule to Weekly. Start and end dates still apply. Without selected weekdays, the weekly schedule applies every day. Blank times use midnight. An end time at or before the start ends on the following day. Fixed UTC offsets do not follow daylight saving time.', 'tickloom-notification-promo-bars' ); ?></p>
                 <label><input type="checkbox" name="paused" value="1" <?php checked( '1', self::value( 'paused', (string) ( $config['paused'] ?? false ) ) ); ?>> <?php esc_html_e( 'Pause this campaign', 'tickloom-notification-promo-bars' ); ?></label>
                 <?php if ( 'weekly' === ( $config['schedule'] ?? '' ) && Campaign::valid_schedule( $config ) ) : ?>
                     <?php self::weekly_preview( $config, $zone ); ?>

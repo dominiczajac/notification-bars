@@ -21,10 +21,22 @@
     colors.forEach(picker => picker.addEventListener('input', () => { custom.checked = true; }));
 
     const dates = [fields.starts_at, fields.ends_at];
+    const weekdays = pickers.form.querySelectorAll('.tickloom-pb-weekdays input[type="checkbox"]');
+    const weeklyTimes = [fields.weekly_from, fields.weekly_to];
     dates.forEach(date => date.addEventListener('input', () => {
         if (date.value && fields.schedule.value === 'always') fields.schedule.value = 'once';
     }));
+    weekdays.forEach(day => day.addEventListener('change', () => {
+        if (day.checked) fields.schedule.value = 'weekly';
+    }));
+    weeklyTimes.forEach(time => time.addEventListener('input', () => {
+        if (time.value) fields.schedule.value = 'weekly';
+    }));
     fields.schedule.addEventListener('change', () => {
+        if (fields.schedule.value !== 'weekly') {
+            weekdays.forEach(day => { day.checked = false; });
+            weeklyTimes.forEach(time => { time.value = ''; });
+        }
         if (fields.schedule.value !== 'always') return;
         dates.forEach(date => { date.value = ''; });
         fields.start_fold.value = '';
