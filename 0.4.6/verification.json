@@ -1,0 +1,39 @@
+{
+  "wordpress": "7.1.4",
+  "checks": [
+    "New bars plugin keeps the existing frame working with Countdown Timers 12.9.4",
+    "Verified every installed file of tickloom-countdown-timers",
+    "Verified every installed file of tickloom-notification-promo-bars",
+    "Public bar iframe ticks with transparent pixels and the saved white digit color and bundled font",
+    "Rendered pixels behind the iframe show the actual bar color",
+    "Sandboxed admin bar preview displays the current timer snapshot",
+    "Admin bar preview fetches an actually transparent image",
+    "Unsaved preview shows distinct custom CTA and close button colors and typography",
+    "Left, center and right move all three elements together in the editor preview and leave close in the corner",
+    "Saved CTA and close appearance persist independently and apply on the public bar",
+    "Published content moves to the selected side or center, with the live canvas vertically centered and the close button fixed",
+    "The compact live timer frame has no scrolling overflow and keeps the accessible deadline",
+    "Centered six-word message, countdown and CTA fit on a 320 by 560 screen without outer scrolling",
+    "Mobile wraps the three elements without overlapping the upper-right close button",
+    "The narrow mobile timer frame stays free of both scrollbars",
+    "Mobile bar ticks with reduced motion and still has a transparent background",
+    "Styled close button still dismisses the bar",
+    "Ordinary iframe still follows reduced-motion snapshot behavior",
+    "Regular external iframe keeps its saved solid background",
+    "Static no-script fallback is also transparent",
+    "Transparent raster is visible without an opaque background for static",
+    "Transparent raster is visible without an opaque background for end",
+    "Email GIF keeps its background and its 60 frames",
+    "Ordinary and transparent frame variants reuse separate bounded caches",
+    "Plugin Check passes for tickloom-countdown-timers",
+    "Plugin Check passes for tickloom-notification-promo-bars"
+  ],
+  "commits": {
+    "email-countdown-timer": "c4977023483e281c64ffa62c9cc55dc47845e938",
+    "tickloom-notification-promo-bars": "5585ab3f3587cafce35de9dafe42de78ce304593"
+  },
+  "hashes": {
+    "tickloom-countdown-timers": "046f59971819847e97bf8adcd1f85ba35663923c85b8c8568877652a75d4977d",
+    "tickloom-notification-promo-bars": "bb971729ac51c75773d77bfa5f4c3856e046cdaeefbd8413041db02c7181dd2c"
+  }
+}
