@@ -183,11 +183,13 @@
         if (slot.dataset.preview) {
             const preview = JSON.parse(slot.dataset.preview);
             if (!preview || !validWinner(preview)) return;
-            if (deviceMatches(preview)) render(preview);
-            addEventListener('resize', () => {
+            function paintPreview() {
                 if (!deviceMatches(preview)) removeBar(false);
                 else if (slot.hidden && !closedHere.has(key(preview))) render(preview);
-            });
+            }
+            atLeastTablet.addEventListener('change', paintPreview);
+            desktop.addEventListener('change', paintPreview);
+            paintPreview();
             return;
         }
 
@@ -276,6 +278,8 @@
         addEventListener('resize', () => { paint(); queuePosition(); });
         window.visualViewport?.addEventListener('resize', queuePosition);
         window.visualViewport?.addEventListener('scroll', queuePosition);
+        atLeastTablet.addEventListener('change', paint);
+        desktop.addEventListener('change', paint);
         resume();
     }
 })();
