@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-notification-promo-bars'
 FILES = (
     'LICENSE', 'readme.txt', 'uninstall.php', f'{SLUG}.php',
-    'includes/admin.php', 'includes/campaign.php', 'includes/frontend.php', 'includes/repository.php',
+    'includes/admin.php', 'includes/campaign.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
     'assets/admin.css', 'assets/bar.css', 'assets/bar.js',
+    f'languages/{SLUG}-pl_PL.po', f'languages/{SLUG}-pl_PL.mo',
 )
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip')
@@ -22,8 +23,8 @@ args = parser.parse_args()
 output = args.output.resolve()
 if output.suffix != '.zip':
     parser.error('output must end in .zip')
-expected = {f for f in FILES if f.startswith(('assets/', 'includes/'))}
-actual = {p.relative_to(ROOT).as_posix() for d in ('assets', 'includes')
+expected = {f for f in FILES if f.startswith(('assets/', 'includes/', 'languages/'))}
+actual = {p.relative_to(ROOT).as_posix() for d in ('assets', 'includes', 'languages')
           for p in (ROOT / d).rglob('*') if p.is_file() or p.is_symlink()}
 if expected != actual:
     parser.error('unexpected or missing runtime file')

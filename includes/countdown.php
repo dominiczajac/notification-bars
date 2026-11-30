@@ -1,0 +1,64 @@
+<?php
+
+namespace Tickloom\PromoBars;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+final class Countdown {
+    public static function available(): bool {
+        return class_exists( '\\Email_Countdown_Timer_Frame', false ) && class_exists( '\\Email_Countdown_Timer_Config', false )
+            && is_callable( array( '\\Email_Countdown_Timer_Frame', 'url' ) );
+    }
+
+    private static function timers(): array {
+        if ( ! self::available() ) {
+            return array();
+        }
+        $timers = get_option( 'easy_countdown_timers', array() );
+        return is_array( $timers ) ? $timers : array();
+    }
+
+    public static function eligible( string $id, $timer ): bool {
+        return '' !== $id && strlen( $id ) <= 200 && is_array( $timer ) && true !== ( $timer['archived'] ?? false )
+            && \Email_Countdown_Timer_Config::id( $id ) === $id;
+    }
+
+    public static function choices(): array {
+        $choices = array();
+        foreach ( self::timers() as $id => $timer ) {
+            $id = (string) $id;
+            if ( self::eligible( $id, $timer ) ) {
+                $name = $timer['campaign_name'] ?? '';
+                $choices[ $id ] = is_string( $name ) && '' !== $name ? $name : $id;
+            }
+        }
+        return $choices;
+    }
+
+    public static function url( string $id ): string {
+        if ( '' === $id ) {
+            return '';
+        }
+        $timer = self::timers()[ $id ] ?? null;
+        if ( ! self::eligible( $id, $timer ) ) {
+            return '';
+        }
+        return esc_url_raw( \Email_Countdown_Timer_Frame::url( $id ), array( 'http', 'https' ) );
+    }
+
+    public static function validated_id( array $input, array $previous ): string {
+        if ( ! self::available() ) {
+            return $previous['countdown_id'] ?? '';
+        }
+        if ( '1' !== Campaign::text( $input, 'include_countdown' ) ) {
+            return '';
+        }
+        $id = Campaign::text( $input, 'countdown_id' );
+        if ( '' === $id || ( $id !== ( $previous['countdown_id'] ?? '' ) && '' === self::url( $id ) ) ) {
+            throw new \InvalidArgumentException( __( 'Choose an available Tickloom timer for the bar.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $id;
+    }
+}

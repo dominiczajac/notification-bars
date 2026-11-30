@@ -100,6 +100,17 @@
             const region = document.createElement('section');
             region.className = 'tickloom-pb-bar tickloom-pb-' + winner.position + ' tickloom-pb-' + winner.preset;
             region.setAttribute('aria-label', slot.dataset.label);
+        if ([winner.background, winner.foreground].every(color => typeof color === 'string' && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(color))) {
+            region.style.setProperty('--pb-bg', winner.background);
+            region.style.setProperty('--pb-fg', winner.foreground);
+        }
+        const barStyles = ['background-color', 'color', 'border-color', 'border-radius', 'border-width',
+            'border-style', 'font-size', 'font-weight', 'letter-spacing', 'text-align', 'text-transform',
+            'padding-block', 'padding-inline'];
+        for (const property of barStyles) {
+            const value = winner.styles?.[property];
+            if (typeof value === 'string' && /^[a-z0-9# -]{1,20}$/i.test(value)) region.style.setProperty(property, value);
+        }
             const inner = document.createElement('div');
             inner.className = 'tickloom-pb-inner';
             const message = document.createElement('div');
@@ -107,6 +118,21 @@
             // The same-origin resolver applies the narrow HTML allowlist to this field.
             message.innerHTML = winner.messageHtml;
             inner.append(message);
+        if (typeof winner.timerUrl === 'string' && /^https?:\/\//i.test(winner.timerUrl) && winner.timerUrl.length < 2048) {
+            const url = new URL(winner.timerUrl);
+            if (url.origin === location.origin) {
+                const timer = document.createElement('iframe');
+                timer.className = 'tickloom-pb-timer';
+                timer.src = url.href;
+                timer.loading = 'lazy';
+                timer.width = 260;
+                timer.height = 160;
+                timer.title = winner.timerLabel;
+                timer.referrerPolicy = 'no-referrer';
+                timer.setAttribute('sandbox', 'allow-scripts');
+                inner.append(timer);
+            }
+        }
             if (winner.ctaLabel && winner.ctaUrl) {
                 const link = document.createElement('a');
                 link.className = 'tickloom-pb-cta';

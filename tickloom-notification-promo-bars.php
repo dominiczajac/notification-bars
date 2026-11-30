@@ -22,6 +22,7 @@ const SLUG = 'tickloom-notification-promo-bars';
 const CAPABILITY = 'manage_tickloom_bars';
 
 require_once __DIR__ . '/includes/campaign.php';
+require_once __DIR__ . '/includes/countdown.php';
 require_once __DIR__ . '/includes/repository.php';
 require_once __DIR__ . '/includes/frontend.php';
 
@@ -36,6 +37,9 @@ register_activation_hook( __FILE__, static function ( bool $network_wide ): void
 } );
 
 add_action( 'init', array( Repository::class, 'register' ) );
+add_action( 'init', static function (): void {
+    load_plugin_textdomain( SLUG, false, dirname( plugin_basename( FILE ) ) . '/languages' );
+}, 0 );
 Frontend::register();
 
 if ( is_admin() ) {

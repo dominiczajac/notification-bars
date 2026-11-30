@@ -41,4 +41,16 @@ list( $winner ) = Campaign::resolve( array( 41 => $always, 16 => $once ), 140000
 check( 41 === $winner['id'], 'The end boundary is exclusive.' );
 list( $winner ) = Campaign::resolve( array( 41 => $always, 16 => array_replace( $once, array( 'paused' => true ) ) ), 122000 );
 check( 41 === $winner['id'], 'Paused campaigns never win.' );
+$night = array( 'schedule' => 'weekly', 'paused' => false, 'priority' => 1, 'start' => 0, 'end' => 0,
+    'timezone' => 'Europe/Warsaw', 'weekly' => array( 'days' => array( 5 ), 'from' => '22:00', 'to' => '02:00' ) );
+check( 'active' === Campaign::state( $night, strtotime( '2026-12-05T00:30Z' ) ), 'Friday can end on Saturday.' );
+check( 'scheduled' === Campaign::state( $night, strtotime( '2026-12-05T01:00Z' ) ), 'The weekly end boundary is exclusive.' );
+$spring = array_replace( $night, array( 'weekly' => array( 'days' => array( 7 ), 'from' => '02:30', 'to' => '04:00' ) ) );
+check( 'active' === Campaign::state( $spring, strtotime( '2026-03-29T01:00Z' ) ), 'A weekly DST gap advances to the first valid instant.' );
+$targeted = $always + array( 'include_paths' => array( array( 'prefix', '/shop' ) ), 'exclude_paths' => array( array( 'exact', '/shop/private' ) ) );
+check( null === Campaign::resolve( array( 1 => $targeted ), 120000, '/shopping' )[0], 'Prefix matching uses path segment boundaries.' );
+check( null === Campaign::resolve( array( 1 => $targeted ), 120000, '/shop/private' )[0], 'Exclusion wins over inclusion.' );
+check( 1 === Campaign::resolve( array( 1 => $targeted ), 120000, '/shop/item' )[0]['id'], 'A child path satisfies a prefix.' );
+check( '/żółć' === Campaign::path( '/%C5%BC%C3%B3%C5%82%C4%87/' ) && null === Campaign::path( '/shop?source=foo' ), 'Paths accept UTF-8 encoding and reject queries.' );
+check( array( 'border-radius' => '12px' ) === Campaign::safe_css( array( 'border-radius' => '12px', 'background-image' => 'url(/anything)', 'position' => 'fixed' ) ), 'Style output is limited to supported scoped declarations.' );
 echo "PASS explicit time, offset, DST, boundaries, paused state and deterministic ranking\n";

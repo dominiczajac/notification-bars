@@ -87,11 +87,19 @@ with sync_playwright() as playwright:
     admin.wait_for_url('**/wp-admin/**')
     admin.goto(screen)
     expect(admin.get_by_role('heading', name='Tickloom Notification & Promo Bars')).to_be_visible()
+    expect(admin.get_by_role('checkbox', name='Show a Tickloom countdown on this bar')).to_be_disabled()
+    check(True, 'The countdown checkbox is disabled without the timer plugin')
     admin.get_by_label('Campaign name').fill('Private marketing fixture')
     admin.locator('#tickloom_pb_message-html').click()
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
     admin.get_by_label('Button label').fill('See offer')
     admin.get_by_label('Button URL').fill('/offer/')
+    admin.locator('#tickloom-pb-css').evaluate("(textarea) => { const editor = textarea.nextElementSibling?.CodeMirror; if (editor) editor.setValue('border-radius: 12px;'); else textarea.value = 'border-radius: 12px;'; }")
+    admin.get_by_role('button', name='Refresh preview').click()
+    preview = admin.frame_locator('iframe[name="tickloom_pb_preview"]').locator('.tickloom-pb-bar')
+    expect(preview).to_be_visible()
+    check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
+          'The unsaved preview uses the same renderer and scoped CSS')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     edit_url = admin.url
@@ -133,6 +141,30 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('region', name='Site announcement')).to_be_visible(timeout=10000)
     expect(page.get_by_role('link', name='See offer')).to_be_visible()
     check(page.evaluate('document.documentElement.scrollWidth') == 320, 'The old HTML loader renders the new campaign at 320 CSS pixels')
+    page.evaluate("""() => {
+        const overlay = document.createElement('div');
+        overlay.id = 'fixture-layer';
+        overlay.style.cssText = 'position:fixed;inset:0;background:white;z-index:2147483647';
+        document.body.append(overlay);
+        document.body.style.minHeight = '240vh';
+        window.scrollTo(0, 500);
+    }""")
+    bar = page.locator('.tickloom-pb-bar')
+    check(bar.evaluate("""bar => {
+        const rect = bar.getBoundingClientRect();
+        return bar.matches(':popover-open') && bar.contains(document.elementFromPoint(rect.x + 20, rect.y + 12))
+            && Math.abs(rect.bottom - window.innerHeight) < 2 && window.scrollY > 0;
+    }"""), 'The bottom bar stays fixed while scrolling and paints above a maximum-z-index element')
+    page.evaluate("""() => {
+        document.getElementById('fixture-layer').remove();
+        const dialog = document.createElement('dialog');
+        dialog.textContent = 'Fixture modal';
+        document.body.append(dialog); dialog.showModal();
+    }""")
+    expect(bar).to_be_hidden()
+    page.evaluate("document.querySelector('dialog').close()")
+    expect(bar).to_be_visible()
+    check(True, 'Native modal dialogs remain above the bar')
     page.get_by_role('button', name='Dismiss announcement').click()
     expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
     with page.expect_response(lambda r: 'resolve' in r.url and r.request.resource_type == 'fetch'):

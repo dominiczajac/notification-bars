@@ -190,8 +190,8 @@ final class Repository {
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous;
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $previous += array( 'new_tab' => false );
-        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab' ) );
+        $previous += array( 'new_tab' => false, 'countdown_id' => '' );
+        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;
         unset( $changed['display_revision'] );

@@ -10,9 +10,9 @@ Display scheduled notification and promotion bars with optional links.
 
 == Description ==
 
-This development preview lets you save draft and published campaigns, pick a fixed top or bottom position, select a color preset, and add an optional button. Display a published campaign all the time or within one date range. The highest priority wins. Equal priorities favor the earliest campaign.
+Create notification and promotion campaigns with a fixed top or bottom position, a shared editor preview, scoped CSS, optional links and weekly or one-time schedules. Target public pages or site paths. Each page shows at most one campaign, with equal priorities favoring the earlier campaign ID. An active Tickloom Countdown Timers installation can supply an optional live countdown.
 
-The bar appears as an overlay, so it can cover a portion of the viewport. Visitors can dismiss it for the current tab session. JavaScript fetches the active campaign from the current site and refreshes the decision during a visible visit. A cached HTML page carries a loader. Keep the resolver outside HTML and API caching.
+The bar appears as an overlay, so it can cover a portion of the viewport. Visitors can dismiss the bar for the current tab session or for the configured number of hours. JavaScript fetches the active campaign from the current site and refreshes the decision during a visible visit. A cached HTML page carries a loader. Keep the resolver outside HTML and API caching.
 
 == Installation ==
 
@@ -22,9 +22,12 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 
 == Privacy ==
 
-The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage for the current tab. The resolver does not require a visitor account or a persistent identifier.
+The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage or expiring browser local storage. The resolver does not require a visitor account or a persistent identifier.
 
 == Changelog ==
+
+= 0.2.0 =
+* Add weekly windows, public targeting, a responsive preview, scoped CSS, lifecycle controls, and optional Countdown Timers integration.
 
 = 0.1.0 =
 * Initial working development preview for editor, saving, schedule evaluation, REST lookup, and browser dismissal.

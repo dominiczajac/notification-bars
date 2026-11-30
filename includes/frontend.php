@@ -22,7 +22,6 @@ final class Frontend {
 
     public static function enqueue(): void {
         if ( self::supported() ) {
-            wp_enqueue_style( SLUG, plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
             wp_enqueue_script( SLUG, plugins_url( 'assets/bar.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
         }
     }
@@ -31,6 +30,7 @@ final class Frontend {
         if ( ! self::supported() ) {
             return;
         }
+        wp_enqueue_style( SLUG, plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
         $post = is_singular() ? get_queried_object() : null;
         $id = Campaign::public_post( $post ) ? $post->ID : 0;
         printf(
@@ -92,6 +92,7 @@ final class Frontend {
     }
 
     public static function presentation( array $winner ): array {
+        $timer = is_string( $winner['countdown_id'] ?? null ) ? Countdown::url( $winner['countdown_id'] ) : '';
         return array(
                 'id' => $winner['id'],
                 'displayRevision' => $winner['display_revision'],
@@ -101,8 +102,13 @@ final class Frontend {
                 'position' => $winner['position'],
                 'preset' => $winner['preset'],
                 'hideSmall' => $winner['hide_small'],
-                'dismissHours' => 'ttl' === ( $winner['dismissal'] ?? '' ) ? max( 1, min( 720, (int) $winner['ttl_hours'] ) ) : 0,
+                'dismissHours' => 'ttl' === ( $winner['dismissal'] ?? '' ) ? max( 1, min( 720, (int) ( $winner['ttl_hours'] ?? 1 ) ) ) : 0,
                 'newTab' => true === ( $winner['new_tab'] ?? false ),
+                'background' => is_string( $winner['background'] ?? null ) ? ( sanitize_hex_color( $winner['background'] ) ?? '' ) : '',
+                'foreground' => is_string( $winner['foreground'] ?? null ) ? ( sanitize_hex_color( $winner['foreground'] ) ?? '' ) : '',
+                'styles' => Campaign::safe_css( is_array( $winner['custom_css'] ?? null ) ? $winner['custom_css'] : array() ),
+                'timerUrl' => $timer,
+                'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );
     }
 }

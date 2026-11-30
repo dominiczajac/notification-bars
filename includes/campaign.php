@@ -43,6 +43,11 @@ final class Campaign {
 
         $position = self::choice( $input, 'position', array( 'top', 'bottom' ) );
         $preset = self::choice( $input, 'preset', self::PRESETS );
+        $background = self::color( $input, 'background' );
+        $foreground = self::color( $input, 'foreground' );
+        if ( ( '' === $background ) !== ( '' === $foreground ) ) {
+            throw new InvalidArgumentException( __( 'Enter both custom colors, or leave both empty to use the preset.', 'tickloom-notification-promo-bars' ) );
+        }
         $mode = self::choice( $input, 'schedule', array( 'always', 'once', 'weekly' ) );
         $priority = filter_var( self::text( $input, 'priority' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => -1000, 'max_range' => 1000 ) ) );
         if ( false === $priority ) {
@@ -98,6 +103,8 @@ final class Campaign {
             'cta_url' => $url,
             'position' => $position,
             'preset' => $preset,
+            'background' => $background,
+            'foreground' => $foreground,
             'schedule' => $mode,
             'priority' => $priority,
             'paused' => '1' === self::text( $input, 'paused' ),
@@ -112,7 +119,90 @@ final class Campaign {
             'dismissal' => $dismissal,
             'ttl_hours' => $ttl,
             'new_tab' => '1' === self::text( $input, 'new_tab' ),
+            'custom_css' => self::parse_css( self::text( $input, 'custom_css' ) ),
+            'countdown_id' => Countdown::validated_id( $input, $previous ),
         );
+    }
+
+    private const CSS_RULES = array(
+        'background-color' => '#(?:[0-9a-f]{3}|[0-9a-f]{6})',
+        'color' => '#(?:[0-9a-f]{3}|[0-9a-f]{6})',
+        'border-color' => '#(?:[0-9a-f]{3}|[0-9a-f]{6})',
+        'border-radius' => '(?:0|(?:[1-9]|[1-3][0-9]|4[0-8])px)',
+        'border-width' => '(?:0|[1-4]px)',
+        'border-style' => '(?:none|solid|dashed|dotted)',
+        'font-size' => '(?:1[2-9]|2[0-9]|3[0-2])px',
+        'font-weight' => '[4-8]00',
+        'letter-spacing' => '(?:0|[1-3]px)',
+        'text-align' => '(?:start|center|end)',
+        'text-transform' => '(?:none|uppercase|lowercase|capitalize)',
+        'padding-block' => '(?:0|(?:[1-9]|1[0-9]|2[0-4])px)',
+        'padding-inline' => '(?:0|(?:[1-9]|1[0-9]|2[0-4])px)',
+    );
+
+    public static function safe_css( array $values ): array {
+        $safe = array();
+        foreach ( self::CSS_RULES as $name => $rule ) {
+            if ( is_string( $values[ $name ] ?? null ) && preg_match( '/^(?:' . $rule . ')$/Di', $values[ $name ] ) ) {
+                $safe[ $name ] = strtolower( $values[ $name ] );
+            }
+        }
+        return $safe;
+    }
+
+    private static function parse_css( string $raw ): array {
+        if ( strlen( $raw ) > 2048 ) {
+            throw new InvalidArgumentException( __( 'Keep custom CSS within 2,048 bytes.', 'tickloom-notification-promo-bars' ) );
+        }
+        $values = array();
+        foreach ( preg_split( '/[;\r\n]+/', $raw ) as $line ) {
+            $line = trim( $line );
+            if ( '' === $line ) {
+                continue;
+            }
+            if ( ! preg_match( '/^([a-z-]+)\s*:\s*([^:]+)$/D', $line, $parts ) || ! self::safe_css( array( $parts[1] => trim( $parts[2] ) ) ) ) {
+                throw new InvalidArgumentException( __( 'Use supported CSS declarations with valid values. Selectors, URLs and positioning rules are unavailable.', 'tickloom-notification-promo-bars' ) );
+            }
+            $values[ $parts[1] ] = trim( $parts[2] );
+        }
+        return self::safe_css( $values );
+    }
+
+    public static function css_text( array $values ): string {
+        $lines = array();
+        foreach ( self::safe_css( $values ) as $name => $value ) {
+            $lines[] = $name . ': ' . $value . ';';
+        }
+        return implode( "\n", $lines );
+    }
+
+    public static function css_properties(): array {
+        return array_keys( self::CSS_RULES );
+    }
+
+    private static function color( array $input, string $key ): string {
+        $value = self::text( $input, $key );
+        $color = sanitize_hex_color( $value );
+        if ( null === $color ) {
+            throw new InvalidArgumentException( __( 'Use hexadecimal colors in the format #123456.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $color;
+    }
+
+    public static function contrast( string $first, string $second ): float {
+        $luminance = static function ( string $color ): float {
+            $hex = substr( $color, 1 );
+            if ( strlen( $hex ) === 3 ) {
+                $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+            }
+            $rgb = array_map( static function ( $part ) {
+                $v = hexdec( $part ) / 255;
+                return $v <= 0.04045 ? $v / 12.92 : ( ( $v + 0.055 ) / 1.055 ) ** 2.4;
+            }, str_split( $hex, 2 ) );
+            return 0.2126 * $rgb[0] + 0.7152 * $rgb[1] + 0.0722 * $rgb[2];
+        };
+        $levels = array( $luminance( $first ), $luminance( $second ) );
+        return ( max( $levels ) + 0.05 ) / ( min( $levels ) + 0.05 );
     }
 
     public static function public_post( $post ): bool {
