@@ -1,0 +1,16 @@
+{
+  "wordpress": "7.1.4",
+  "checks": [
+    "Every installed file matches the 0.4.9 archive",
+    "Changing presets or disabling the bar override updates both controls",
+    "All seven color roles pair a HEX input with a two-way synchronized picker",
+    "Editing each button color activates its own override",
+    "The preview applies the typed bar HEX and both sets of button colors",
+    "All HEX fields and native pickers fit side by side at 320 CSS pixels",
+    "Manual HEX remains usable and saves shorthand without JavaScript",
+    "The public bar renders the exact colors saved from both input methods",
+    "Plugin Check passes for the exact Promo Bars installer"
+  ],
+  "commit": "388bd625ec98ba333f5575dff8b7ee8eb2874ec7",
+  "zip_sha256": "b3d449e8f4a2f89de265282f53b36590710d8099439b002c41c6e8c6b2f283b9"
+}
