@@ -102,7 +102,10 @@ with sync_playwright() as playwright:
     end = publish(ends_after=8)
     scheduled = check_decision(True, 'A campaign with a scheduled end appears on the same cached homepage')
     assert scheduled['validUntil'] == min(scheduled['serverNow'] + 60000, end * 1000)
-    expect(page.locator('#tickloom-pb-slot')).to_be_hidden(timeout=(end * 1000 - scheduled['serverNow']) + 5000)
+    # The frontend expires conservatively, up to one request round trip early.
+    # Wait for the real boundary before checking the resolver and open page together.
+    page.wait_for_function('end => Date.now() >= end', arg=end * 1000 + 100, polling=250,
+                           timeout=end * 1000 - scheduled['serverNow'] + 5000)
     check_decision(False, 'The scheduled end removes the bar from the open page without an HTML purge', reload=False)
     browser.close()
 
