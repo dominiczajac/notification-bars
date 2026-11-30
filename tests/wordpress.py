@@ -1,0 +1,177 @@
+"""Verify the built installer in a disposable, local WordPress fixture."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import secrets
+import subprocess
+import sys
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+lab = Path(sys.argv[1]).resolve()
+state = json.loads((lab / 'state.json').read_text())
+auth = json.loads((lab / 'auth.json').read_text())
+root = Path(__file__).resolve().parents[1]
+report = json.loads((root / 'dist/tickloom-notification-promo-bars.json').read_text())
+slug = report['slug']
+base = state['base']
+assert urlsplit(base).hostname in ('localhost', '127.0.0.1')
+assert hashlib.sha256((lab / f'{slug}.zip').read_bytes()).hexdigest() == report['zip_sha256']
+env = {key: value for key, value in os.environ.items()
+       if key not in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')}
+
+
+def wp(*args):
+    response = subprocess.run(
+        ['docker', '--host=unix:///var/run/docker.sock', 'exec', state['web'],
+         'php', '/opt/bars-lab/wp-cli.phar', '--allow-root', '--path=/var/www/html', *args],
+        env=env, capture_output=True, text=True, timeout=60)
+    if response.returncode:
+        raise RuntimeError(response.stderr.replace(auth['password'], '[REDACTED]')[-1400:])
+    return response.stdout.strip()
+
+
+assert wp('eval', 'echo wp_get_environment_type() . "|" . DB_NAME;') == 'local|bars_lab'
+wp('plugin', 'install', f'/opt/bars-lab/{slug}.zip', '--force', '--activate')
+payload = json.dumps(list(report['files']))
+verified = wp('eval', 'echo wp_json_encode(array_map(static fn($f) => hash_file("sha256", dirname(\\Tickloom\\PromoBars\\FILE)."/".$f), json_decode(' + repr(payload) + ')));')
+assert json.loads(verified) == list(report['files'].values())
+endpoint = wp('eval', f'echo rest_url("{slug}/v1/resolve");')
+screen = f'{base}/wp-admin/admin.php?page={slug}'
+homepage = base + '/'
+route = f'**/*{slug}*v1*resolve*'
+token = 'b' * 32
+checks = []
+suffix = secrets.token_hex(4)
+editor_role = 'bars_editor_' + suffix
+editor = 'bars-editor-' + suffix
+editor_password = secrets.token_hex(20)
+wp('role', 'create', editor_role, 'Fixture promo editor')
+wp('cap', 'add', editor_role, 'read', 'manage_tickloom_bars')
+wp('user', 'create', editor, editor + '@example.invalid', '--role=' + editor_role, '--user_pass=' + editor_password)
+assert wp('eval', 'wp_set_current_user(get_user_by("login",' + repr(editor) + ')->ID); echo current_user_can("manage_tickloom_bars") && !current_user_can("unfiltered_html") ? "yes" : "no";') == 'yes'
+
+
+def check(value, label):
+    assert value, label
+    checks.append(label)
+    print('PASS', label, flush=True)
+
+
+def decision(context):
+    response = context.request.get(endpoint, params={'path': '/', 'token': token})
+    assert response.ok, (response.status, response.text()[:300])
+    return response.json(), response.headers
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    visitor = browser.new_context(viewport={'width': 320, 'height': 800})
+    blank = visitor.request.get(homepage)
+    cached_html = blank.text()
+    empty, headers = decision(visitor)
+    check(empty['winner'] is None and empty['token'] == token and 'tickloom-pb-slot' in cached_html,
+          'Empty site emits a cacheable loader and an empty resolver decision')
+    check('private' in headers['cache-control'] and 'no-store' in headers['cache-control'] and headers['x-content-type-options'] == 'nosniff',
+          'Public resolver disables response caching and sets nosniff')
+    invalid = visitor.request.get(endpoint, params={'path': '/', 'token': 'bad'})
+    check(invalid.status == 400, 'Resolver rejects a malformed correlation token')
+
+    admin = browser.new_context(viewport={'width': 1200, 'height': 1000}).new_page()
+    admin.goto(base + '/wp-login.php')
+    admin.locator('#user_login').fill(editor)
+    admin.locator('#user_pass').fill(editor_password)
+    admin.locator('#wp-submit').click()
+    admin.wait_for_url('**/wp-admin/**')
+    admin.goto(screen)
+    expect(admin.get_by_role('heading', name='Tickloom Notification & Promo Bars')).to_be_visible()
+    admin.get_by_label('Campaign name').fill('Private marketing fixture')
+    admin.locator('#tickloom_pb_message-html').click()
+    admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
+    admin.get_by_label('Button label').fill('See offer')
+    admin.get_by_label('Button URL').fill('/offer/')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    edit_url = admin.url
+    check(decision(visitor)[0]['winner'] is None, 'Unpublished draft stays out of the public resolver')
+    check(admin.locator('input[name="config_revision"]').input_value() == '1', 'Draft configuration has a stable revision')
+
+    admin.get_by_label('Campaign status').select_option('publish')
+    admin.get_by_label('Button URL').fill('mailto:someone@example.invalid')
+    with admin.expect_response(lambda response: 'admin-post.php' in response.url and response.request.method == 'POST') as rejected:
+        admin.get_by_role('button', name='Save campaign').click()
+    check(rejected.value.status == 422 and decision(visitor)[0]['winner'] is None,
+          'Invalid CTA cannot publish the previously saved draft')
+
+    admin.goto(edit_url)
+    admin.get_by_label('Campaign status').select_option('publish')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    public, _ = decision(visitor)
+    winner = public['winner']
+    check(winner['messageHtml'] == '<p>Oferta <strong>na dziś</strong>. <a href="/details/">Szczegóły</a></p>',
+          'Message preserves Unicode and allowed formatting while removing attributes')
+    check('Private marketing fixture' not in json.dumps(public) and 'schedule' not in winner,
+          'Public response contains only a presentation projection')
+    check(winner['ctaUrl'] == base + '/offer/' and winner['displayRevision'] == 1,
+          'CTA is normalized and a status-only update keeps the display revision')
+
+    form = admin.locator('.tickloom-pb-admin-form').evaluate('(form) => Object.fromEntries(new FormData(form))')
+    bad_nonce = dict(form, _wpnonce='invalid')
+    check(admin.request.post(base + '/wp-admin/admin-post.php', form=bad_nonce).status == 403,
+          'A logged-in campaign editor still needs a valid WordPress nonce')
+    old_form = dict(form, config_revision='1', message_html='Old browser form')
+    stale_save = admin.request.post(base + '/wp-admin/admin-post.php', form=old_form)
+    check(stale_save.status == 422 and decision(visitor)[0]['winner']['messageHtml'] == winner['messageHtml'],
+          'A stale admin form cannot replace the published configuration')
+
+    page = visitor.new_page()
+    page.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=cached_html))
+    page.goto(homepage)
+    expect(page.get_by_role('region', name='Site announcement')).to_be_visible(timeout=10000)
+    expect(page.get_by_role('link', name='See offer')).to_be_visible()
+    check(page.evaluate('document.documentElement.scrollWidth') == 320, 'The old HTML loader renders the new campaign at 320 CSS pixels')
+    page.get_by_role('button', name='Dismiss announcement').click()
+    expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
+    with page.expect_response(lambda r: 'resolve' in r.url and r.request.resource_type == 'fetch'):
+        page.reload()
+    expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
+    check(True, 'Dismissal survives a reload in the same browser session')
+
+    stale = browser.new_context().new_page()
+    def stale_response(request):
+        fresh = dict(public)
+        fresh['token'] = 'c' * 32
+        request.fulfill(json=fresh)
+    stale.route(route, stale_response)
+    with stale.expect_response(lambda r: 'resolve' in r.url and r.request.resource_type == 'fetch'):
+        stale.goto(homepage)
+    expect(stale.locator('#tickloom-pb-slot')).to_be_hidden()
+    check(True, 'The browser rejects cached JSON echoed for a different request')
+
+    expiry = browser.new_context().new_page()
+    def expire_response(request):
+        parameters = parse_qs(urlsplit(request.request.url).query)
+        fresh = dict(public, token=parameters['token'][0], serverNow=100000, validUntil=101500, nextCheckAt=101500)
+        request.fulfill(json=fresh) if expire_response.calls == 0 else request.abort()
+        expire_response.calls += 1
+    expire_response.calls = 0
+    expiry.route(route, expire_response)
+    expiry.goto(homepage)
+    expect(expiry.get_by_role('region', name='Site announcement')).to_be_visible()
+    expect(expiry.locator('#tickloom-pb-slot')).to_be_hidden(timeout=4000)
+    check(True, 'A valid decision expires even when the next request fails')
+
+    admin.goto(edit_url)
+    admin.get_by_label('Pause this campaign').check()
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(decision(visitor)[0]['winner'] is None, 'Pausing removes the published campaign from fresh decisions')
+    browser.close()
+
+debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')
+check('/plugins/' + slug + '/' not in debug, 'WP_DEBUG contains no plugin-origin warnings or errors')
+(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'commit': report['commit'],
+    'zip_sha256': report['zip_sha256'], 'checks': checks}, indent=2) + '\n')
