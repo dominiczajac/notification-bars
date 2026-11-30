@@ -406,7 +406,7 @@ final class Admin {
                     }
                     ?>
                 </div>
-                <p class="description"><?php esc_html_e( 'Start and end dates are optional. When a local hour repeats, the first occurrence is used by default.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Start and end dates are optional. Entering a date switches Always to One date range. Clear both dates to run without date limits. When a local hour repeats, the first occurrence is used by default.', 'tickloom-notification-promo-bars' ); ?></p>
                 <fieldset <?php self::field_state( 'weekly_days' ); ?>>
                     <legend><?php esc_html_e( 'Weekdays for a weekly schedule', 'tickloom-notification-promo-bars' ); ?></legend>
                     <?php

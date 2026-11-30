@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -26,6 +26,10 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage or expiring browser local storage. The resolver does not require a visitor account or a persistent identifier.
 
 == Changelog ==
+
+= 0.4.1 =
+* Save date limits entered with the default schedule and switch to a date range in the editor.
+* Resolve bars on the public page's origin when cached markup or a reverse proxy reports a different REST origin.
 
 = 0.4.0 =
 * Publish a new campaign with the selected preset even when its content is blank.

@@ -35,7 +35,7 @@ final class Frontend {
         $id = Campaign::public_post( $post ) ? $post->ID : 0;
         printf(
             '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-site="%s" data-post="%d" data-front-page="%d" data-label="%s" data-close="%s"></div>',
-            esc_url( rest_url( ltrim( self::ROUTE, '/' ) ) ),
+            esc_url( wp_make_link_relative( rest_url( ltrim( self::ROUTE, '/' ) ) ) ),
             esc_attr( substr( hash( 'sha256', home_url( '/' ) . '|' . get_current_blog_id() ), 0, 16 ) ),
             (int) $id,
             (int) is_front_page(),

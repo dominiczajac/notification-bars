@@ -65,13 +65,13 @@ final class Campaign {
         }
 
         $zone = new DateTimeZone( $previous['timezone'] ?? wp_timezone_string() );
-        $start = $end = 0;
-        if ( 'always' !== $mode && '' !== self::text( $input, 'starts_at' ) ) {
-            $start = self::schedule_boundary( $input, 'starts_at', 'start_fold', $zone );
+        $has_start = '' !== self::text( $input, 'starts_at' );
+        $has_end = '' !== self::text( $input, 'ends_at' );
+        if ( 'always' === $mode && ( $has_start || $has_end ) ) {
+            $mode = 'once';
         }
-        if ( 'always' !== $mode && '' !== self::text( $input, 'ends_at' ) ) {
-            $end = self::schedule_boundary( $input, 'ends_at', 'end_fold', $zone );
-        }
+        $start = $has_start ? self::schedule_boundary( $input, 'starts_at', 'start_fold', $zone ) : 0;
+        $end = $has_end ? self::schedule_boundary( $input, 'ends_at', 'end_fold', $zone ) : 0;
         if ( $start && $end && $start >= $end ) {
             throw new Campaign_Field_Error( 'ends_at', esc_html__( 'The end must be after the start.', 'tickloom-notification-promo-bars' ) );
         }

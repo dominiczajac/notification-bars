@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.0\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.1\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -461,11 +461,14 @@ msgstr "Start"
 
 #: includes/admin.php:409
 msgid ""
-"Start and end dates are optional. When a local hour repeats, the first "
-"occurrence is used by default."
+"Start and end dates are optional. Entering a date switches Always to One "
+"date range. Clear both dates to run without date limits. When a local hour "
+"repeats, the first occurrence is used by default."
 msgstr ""
-"Daty rozpoczęcia i zakończenia są opcjonalne. Gdy lokalna godzina występuje "
-"dwukrotnie, domyślnie używana jest pierwsza z nich."
+"Daty rozpoczęcia i zakończenia są opcjonalne. Wpisanie daty przełącza opcję "
+"Zawsze na Jeden zakres dat. Wyczyść obie daty, aby wyświetlać pasek bez "
+"ograniczeń czasowych. Gdy lokalna godzina występuje dwukrotnie, domyślnie "
+"używana jest pierwsza z nich."
 
 #: includes/admin.php:525
 msgid "Start if the hour repeats"

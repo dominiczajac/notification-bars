@@ -1,12 +1,16 @@
 """Verify the built installer in a disposable, local WordPress fixture."""
+from datetime import datetime, timedelta
+from html import escape
 from pathlib import Path
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
 from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -84,6 +88,8 @@ with sync_playwright() as playwright:
     empty, headers = decision(visitor)
     check(empty['winner'] is None and empty['token'] == token and 'tickloom-pb-slot' in cached_html,
           'Empty site emits a cacheable loader and an empty resolver decision')
+    check('data-resolver="/' in cached_html and 'data-resolver="//' not in cached_html,
+          'The frontend markup keeps the REST endpoint relative to the public origin')
     check('private' in headers['cache-control'] and 'no-store' in headers['cache-control'] and headers['x-content-type-options'] == 'nosniff',
           'Public resolver disables response caching and sets nosniff')
     invalid = visitor.request.get(endpoint, params={'path': '/', 'token': 'bad'})
@@ -262,6 +268,19 @@ with sync_playwright() as playwright:
     check(stale_save.status == 422 and decision(visitor)[0]['winner']['messageHtml'] == winner['messageHtml'],
           'A stale admin form cannot replace the published configuration')
 
+    endpoint_parts = urlsplit(endpoint)
+    foreign_origin = endpoint_parts._replace(scheme='http', netloc='wordpress-origin.invalid').geturl()
+    old_markup, count = re.subn(r'data-resolver="[^"]+"', 'data-resolver="' + escape(foreign_origin, quote=True) + '"', cached_html)
+    assert count == 1
+    alternate = visitor.new_page()
+    alternate.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=old_markup))
+    with alternate.expect_response(lambda response: 'resolve' in response.url and response.request.resource_type == 'fetch') as resolver:
+        alternate.goto(homepage)
+    expect(alternate.get_by_role('link', name='See offer')).to_be_visible()
+    check(urlsplit(resolver.value.url).netloc == urlsplit(homepage).netloc,
+          'A cached loader with a different REST origin still shows the bar using a same-origin request')
+    alternate.close()
+
     page = visitor.new_page()
     page.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=cached_html))
     page.goto(homepage)
@@ -356,7 +375,43 @@ with sync_playwright() as playwright:
     admin.get_by_label('Campaign name').fill('Schedule fixture')
     admin.locator('#tickloom_pb_message-html').click()
     admin.locator('#tickloom_pb_message').fill('Scheduled message')
-    admin.locator('select[name=schedule]').select_option('once')
+    schedule = admin.locator('select[name=schedule]')
+    starts_at = admin.locator('input[name=starts_at]')
+    ends_at = admin.locator('input[name=ends_at]')
+    now = datetime.now(ZoneInfo('Europe/Warsaw'))
+    future_start = (now + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+    future_end = (now + timedelta(days=4)).strftime('%Y-%m-%dT%H:%M')
+    starts_at.fill(future_start)
+    ends_at.fill(future_end)
+    expect(schedule).to_have_value('once')
+    # An older form or disabled admin JavaScript can submit dates with the original mode.
+    schedule.evaluate("control => { control.value = 'always'; }")
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    expect(starts_at).to_have_value(future_start)
+    expect(ends_at).to_have_value(future_end)
+    check(schedule.input_value() == 'once' and decision(visitor)[0]['winner'] is None,
+          'Dates entered under Always are saved as a range and a future campaign stays hidden')
+
+    current_start = (now - timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+    starts_at.fill(current_start)
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    expect(starts_at).to_have_value(current_start)
+    active_page = visitor.new_page()
+    active_page.goto(homepage)
+    expect(active_page.get_by_text('Scheduled message', exact=True)).to_be_visible()
+    active_page.close()
+    check(True, 'A campaign appears on the website during its saved local date range')
+
+    schedule.select_option('always')
+    expect(starts_at).to_have_value('')
+    expect(ends_at).to_have_value('')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(schedule.input_value() == 'always' and decision(visitor)[0]['winner'] is not None,
+          'Explicitly switching back to Always clears the date limits')
+    schedule.select_option('once')
     admin.locator('input[name=starts_at]').fill('2030-10-27T02:30')
     admin.locator('input[name=ends_at]').fill('2030-10-27T04:00')
     admin.get_by_role('button', name='Save campaign').click()

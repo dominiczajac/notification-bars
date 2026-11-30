@@ -193,9 +193,18 @@
             return;
         }
 
-        if (!window.crypto?.getRandomValues) return;
-        const endpoint = new URL(slot.dataset.resolver, document.baseURI);
-        if (endpoint.origin !== location.origin) return;
+        if (!window.crypto?.getRandomValues || !slot.dataset.resolver) return;
+        let restEndpoint;
+        try {
+            restEndpoint = new URL(slot.dataset.resolver, location.href);
+        } catch {
+            return;
+        }
+        if (restEndpoint.protocol !== 'http:' && restEndpoint.protocol !== 'https:') return;
+        // Reuse the path from cached markup while resolving on the public page's origin.
+        const endpoint = new URL(location.origin);
+        endpoint.pathname = restEndpoint.pathname;
+        endpoint.search = restEndpoint.search;
 
         async function refresh() {
             if (inFlight || document.hidden || suspended) return;
