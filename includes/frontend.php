@@ -23,7 +23,7 @@ final class Frontend {
     public static function enqueue(): void {
         if ( self::supported() ) {
             wp_enqueue_style( SLUG, plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
-            wp_enqueue_script( SLUG, plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
+            wp_enqueue_script( SLUG, plugins_url( 'assets/bar.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
         }
     }
 
@@ -32,7 +32,7 @@ final class Frontend {
             return;
         }
         $post = is_singular() ? get_queried_object() : null;
-        $id = $post instanceof \WP_Post && is_post_publicly_viewable( $post ) && '' === $post->post_password ? $post->ID : 0;
+        $id = Campaign::public_post( $post ) ? $post->ID : 0;
         printf(
             '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-site="%s" data-post="%d" data-label="%s" data-close="%s"></div>',
             esc_url( rest_url( ltrim( self::ROUTE, '/' ) ) ),
@@ -69,22 +69,15 @@ final class Frontend {
     }
 
     public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
-        $campaigns = Repository::published();
-        $now = (int) floor( microtime( true ) * 1000 );
-        list( $winner, $until ) = Campaign::resolve( $campaigns, $now );
-        $public = null;
-        if ( $winner ) {
-            $public = array(
-                'id' => $winner['id'],
-                'displayRevision' => $winner['display_revision'],
-                'messageHtml' => Campaign::message_html( $winner['message_html'] ),
-                'ctaLabel' => sanitize_text_field( $winner['cta_label'] ),
-                'ctaUrl' => esc_url_raw( $winner['cta_url'], array( 'http', 'https' ) ),
-                'position' => $winner['position'],
-                'preset' => $winner['preset'],
-                'hideSmall' => $winner['hide_small'],
-            );
+        $path = Campaign::path( $request['path'] );
+        $campaigns = null === $path ? array() : Repository::published();
+        $id = 0;
+        if ( $request['postId'] ) {
+            $post = get_post( $request['postId'] );
+            $id = Campaign::public_post( $post ) ? $post->ID : 0;
         }
+        $now = (int) floor( microtime( true ) * 1000 );
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id );
         return rest_ensure_response(
             array(
                 'schemaVersion' => Campaign::SCHEMA,
@@ -93,8 +86,23 @@ final class Frontend {
                 'validUntil' => $until,
                 'nextCheckAt' => min( $until, $now + 52000 ),
                 'configRevision' => $winner['config_revision'] ?? 0,
-                'winner' => $public,
+                'winner' => $winner ? self::presentation( $winner ) : null,
             )
+        );
+    }
+
+    public static function presentation( array $winner ): array {
+        return array(
+                'id' => $winner['id'],
+                'displayRevision' => $winner['display_revision'],
+                'messageHtml' => Campaign::message_html( $winner['message_html'] ),
+                'ctaLabel' => sanitize_text_field( $winner['cta_label'] ),
+                'ctaUrl' => esc_url_raw( $winner['cta_url'], array( 'http', 'https' ) ),
+                'position' => $winner['position'],
+                'preset' => $winner['preset'],
+                'hideSmall' => $winner['hide_small'],
+                'dismissHours' => 'ttl' === ( $winner['dismissal'] ?? '' ) ? max( 1, min( 720, (int) $winner['ttl_hours'] ) ) : 0,
+                'newTab' => true === ( $winner['new_tab'] ?? false ),
         );
     }
 }

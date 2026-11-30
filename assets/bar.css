@@ -1,12 +1,15 @@
 #tickloom-pb-slot[hidden] { display: none !important; }
 .tickloom-pb-bar {
     --pb-bg: #142841; --pb-fg: #f4f8fe; --pb-cta-bg: #b8e7ff; --pb-cta-fg: #10263c;
-    position: fixed; z-index: 9900; inset-inline: 0; color: var(--pb-fg); background: var(--pb-bg);
+    position: fixed; z-index: 2147483647; inset-inline: 0; color: var(--pb-fg); background: var(--pb-bg);
     font: 400 1rem / 1.45 system-ui, sans-serif; box-shadow: 0 0 18px #0b1d3333; box-sizing: border-box;
     max-height: 45vh; overflow: auto; overflow-wrap: anywhere;
+    margin: 0; border: 0; padding: 0; width: auto; inset-block: auto;
 }
 .tickloom-pb-top { top: var(--tickloom-pb-top, 0); padding-top: env(safe-area-inset-top, 0px); }
 .tickloom-pb-bottom { bottom: var(--tickloom-pb-bottom, 0); padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Leave native modal dialogs and their focus handling unobstructed. */
+html:has(dialog:modal) .tickloom-pb-bar { visibility: hidden; }
 .tickloom-pb-mist { --pb-bg: #e1f1ed; --pb-fg: #123d35; --pb-cta-bg: #17483d; --pb-cta-fg: #fff; }
 .tickloom-pb-coral { --pb-bg: #fce7e3; --pb-fg: #49202b; --pb-cta-bg: #853547; --pb-cta-fg: #fff; }
 .tickloom-pb-inner {

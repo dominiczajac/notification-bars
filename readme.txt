@@ -2,7 +2,7 @@
 Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 

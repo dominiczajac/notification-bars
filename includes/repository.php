@@ -87,27 +87,54 @@ final class Repository {
                 return false;
             }
         }
+        if ( ! is_array( $config['target_posts'] ?? array() ) ) {
+            return false;
+        }
+        foreach ( array( 'include_paths', 'exclude_paths' ) as $field ) {
+            $rules = $config[ $field ] ?? array();
+            if ( ! is_array( $rules ) ) {
+                return false;
+            }
+            foreach ( $rules as $rule ) {
+                if ( ! is_array( $rule ) || ! is_string( $rule[1] ?? null ) || ! in_array( $rule[0] ?? null, array( 'exact', 'prefix' ), true ) ) {
+                    return false;
+                }
+            }
+        }
         return is_bool( $config['paused'] ?? null ) && is_bool( $config['hide_small'] ?? null )
             && strlen( $config['message_html'] ) <= 4096 && '' !== trim( wp_strip_all_tags( $config['message_html'] ) )
             && strlen( $config['cta_label'] ) <= 120 && strlen( $config['cta_url'] ) <= 2048
             && $config['config_revision'] > 0 && $config['display_revision'] > 0
             && in_array( $config['preset'], Campaign::PRESETS, true ) && in_array( $config['position'], array( 'top', 'bottom' ), true )
-            && ( 'always' === $config['schedule'] || ( 'once' === $config['schedule'] && $config['end'] > $config['start'] ) );
+            && Campaign::valid_schedule( $config );
     }
 
     public static function save( int $id, int $revision, string $name, string $status, array $input ): int {
-        global $wpdb;
-
         if ( 0 === $id ) {
             $config = Campaign::validate( $input, array() );
-            $id = wp_insert_post( array( 'post_type' => self::TYPE, 'post_title' => wp_slash( $name ), 'post_status' => 'draft' ), true );
-            if ( is_wp_error( $id ) || ! $id ) {
-                throw new RuntimeException( __( 'The campaign draft could not be created.', 'tickloom-notification-promo-bars' ) );
-            }
-            self::write( $id, $name, $status, $config, array() );
-            return $id;
+            return self::create( $name, $status, $config );
         }
+        return self::locked( $id, static function () use ( $id, $revision, $name, $status, $input ): int {
+            $previous = self::config( $id );
+            if ( ! self::get( $id ) || $revision !== ( $previous['config_revision'] ?? 0 ) ) {
+                throw new RuntimeException( __( 'The campaign changed since you opened it. Reload the editor before saving.', 'tickloom-notification-promo-bars' ) );
+            }
+            self::write( $id, $name, $status, Campaign::validate( $input, $previous ), $previous );
+            return $id;
+        } );
+    }
 
+    private static function create( string $name, string $status, array $config ): int {
+        $id = wp_insert_post( array( 'post_type' => self::TYPE, 'post_title' => wp_slash( $name ), 'post_status' => 'draft' ), true );
+        if ( is_wp_error( $id ) || ! $id ) {
+            throw new RuntimeException( __( 'The campaign draft could not be created.', 'tickloom-notification-promo-bars' ) );
+        }
+        self::write( $id, $name, $status, $config, array() );
+        return $id;
+    }
+
+    private static function locked( int $id, callable $callback ): int {
+        global $wpdb;
         $lock = 'tickloom_pb_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $id );
         if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
             throw new RuntimeException( __( 'Another request is saving this campaign. Reload the editor and try again.', 'tickloom-notification-promo-bars' ) );
@@ -115,15 +142,43 @@ final class Repository {
         try {
             wp_cache_delete( $id, 'posts' );
             wp_cache_delete( $id, 'post_meta' );
-            $previous = self::config( $id );
-            if ( ! self::get( $id ) || $revision !== ( $previous['config_revision'] ?? 0 ) ) {
-                throw new RuntimeException( __( 'The campaign changed since you opened it. Reload the editor before saving.', 'tickloom-notification-promo-bars' ) );
-            }
-            self::write( $id, $name, $status, Campaign::validate( $input, $previous ), $previous );
-            return $id;
+            return $callback();
         } finally {
             $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
         }
+    }
+
+    public static function manage( int $id, string $operation ): int {
+        return self::locked( $id, static function () use ( $id, $operation ): int {
+            $post = get_post( $id );
+            $allowed_statuses = 'restore' === $operation ? array( 'trash' ) : array( 'draft', 'publish' );
+            if ( ! $post || self::TYPE !== $post->post_type || ! in_array( $post->post_status, $allowed_statuses, true ) ) {
+                throw new RuntimeException( __( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
+            }
+            $config = self::config( $id );
+            if ( 'duplicate' === $operation ) {
+                if ( ! self::valid_public_config( $config ) ) {
+                    throw new RuntimeException( __( 'The configuration could not be duplicated.', 'tickloom-notification-promo-bars' ) );
+                }
+                return self::create( $post->post_title, 'draft', $config );
+            }
+            if ( 'trash' === $operation ) {
+                self::update_post( $id, $post->post_title, 'trash' );
+            }
+            if ( $config ) {
+                $config['config_revision']++;
+                if ( 'reset' === $operation ) {
+                    $config['display_revision']++;
+                }
+                if ( ! update_post_meta( $id, self::META, wp_slash( $config ) ) ) {
+                    throw new RuntimeException( __( 'The configuration could not be saved.', 'tickloom-notification-promo-bars' ) );
+                }
+            }
+            if ( 'restore' === $operation ) {
+                self::update_post( $id, $post->post_title, 'draft' );
+            }
+            return 'trash' === $operation ? 0 : $id;
+        } );
     }
 
     private static function write( int $id, string $name, string $status, array $config, array $previous ): void {
@@ -135,7 +190,8 @@ final class Repository {
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous;
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url' ) );
+        $previous += array( 'new_tab' => false );
+        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;
         unset( $changed['display_revision'] );

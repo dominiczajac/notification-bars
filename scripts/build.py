@@ -12,7 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-notification-promo-bars'
 FILES = (
-    'LICENSE', 'readme.txt', f'{SLUG}.php',
+    'LICENSE', 'readme.txt', 'uninstall.php', f'{SLUG}.php',
     'includes/admin.php', 'includes/campaign.php', 'includes/frontend.php', 'includes/repository.php',
     'assets/admin.css', 'assets/bar.css', 'assets/bar.js',
 )

@@ -43,7 +43,7 @@ final class Campaign {
 
         $position = self::choice( $input, 'position', array( 'top', 'bottom' ) );
         $preset = self::choice( $input, 'preset', self::PRESETS );
-        $mode = self::choice( $input, 'schedule', array( 'always', 'once' ) );
+        $mode = self::choice( $input, 'schedule', array( 'always', 'once', 'weekly' ) );
         $priority = filter_var( self::text( $input, 'priority' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => -1000, 'max_range' => 1000 ) ) );
         if ( false === $priority ) {
             throw new InvalidArgumentException( __( 'Enter a priority between −1000 and 1000.', 'tickloom-notification-promo-bars' ) );
@@ -51,12 +51,44 @@ final class Campaign {
 
         $zone = new DateTimeZone( $previous['timezone'] ?? wp_timezone_string() );
         $start = $end = 0;
-        if ( 'once' === $mode ) {
+        if ( 'once' === $mode || ( 'weekly' === $mode && '' !== self::text( $input, 'starts_at' ) ) ) {
             $start = self::local_timestamp( self::text( $input, 'starts_at' ), $zone, self::choice( $input, 'start_fold', array( 'earlier', 'later' ) ) );
+        }
+        if ( 'once' === $mode || ( 'weekly' === $mode && '' !== self::text( $input, 'ends_at' ) ) ) {
             $end = self::local_timestamp( self::text( $input, 'ends_at' ), $zone, self::choice( $input, 'end_fold', array( 'earlier', 'later' ) ) );
-            if ( $start >= $end ) {
-                throw new InvalidArgumentException( __( 'The end must be after the start.', 'tickloom-notification-promo-bars' ) );
+        }
+        if ( ( 'once' === $mode || ( $start && $end ) ) && $start >= $end ) {
+            throw new InvalidArgumentException( __( 'The end must be after the start.', 'tickloom-notification-promo-bars' ) );
+        }
+
+        $hours = array();
+        if ( 'weekly' === $mode ) {
+            $days = array_filter( range( 1, 7 ), static fn( $day ) => '1' === self::text( $input, 'day_' . $day ) );
+            $from = self::text( $input, 'weekly_from' );
+            $to = self::text( $input, 'weekly_to' );
+            if ( ! $days || $from === $to || ! self::clock_time( $from ) || ! self::clock_time( $to ) ) {
+                throw new InvalidArgumentException( __( 'Select a weekday and enter two different weekly times.', 'tickloom-notification-promo-bars' ) );
             }
+            $hours = array( 'days' => array_values( $days ), 'from' => $from, 'to' => $to );
+        }
+        $posts = array();
+        $ids = trim( self::text( $input, 'target_posts' ) );
+        if ( '' !== $ids ) {
+            if ( strlen( $ids ) > 2048 || ! preg_match( '/^[1-9][0-9]*(?:\s*,\s*[1-9][0-9]*)*$/D', $ids ) ) {
+                throw new InvalidArgumentException( __( 'Enter public post or page IDs separated by commas.', 'tickloom-notification-promo-bars' ) );
+            }
+            foreach ( array_unique( array_map( 'trim', explode( ',', $ids ) ) ) as $id ) {
+                $post = get_post( (int) $id );
+                if ( ! self::public_post( $post ) ) {
+                    throw new InvalidArgumentException( __( 'Every selected post or page must be public and have no password.', 'tickloom-notification-promo-bars' ) );
+                }
+                $posts[] = $post->ID;
+            }
+        }
+        $dismissal = self::choice( $input + array( 'dismissal' => 'session' ), 'dismissal', array( 'session', 'ttl' ) );
+        $ttl = 'ttl' === $dismissal ? filter_var( self::text( $input, 'ttl_hours' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1, 'max_range' => 720 ) ) ) : 0;
+        if ( false === $ttl ) {
+            throw new InvalidArgumentException( __( 'Enter a dismissal period between 1 and 720 hours.', 'tickloom-notification-promo-bars' ) );
         }
 
         return array(
@@ -73,7 +105,78 @@ final class Campaign {
             'timezone' => $zone->getName(),
             'start' => $start,
             'end' => $end,
+            'weekly' => $hours,
+            'target_posts' => $posts,
+            'include_paths' => self::path_rules( self::text( $input, 'include_paths' ) ),
+            'exclude_paths' => self::path_rules( self::text( $input, 'exclude_paths' ) ),
+            'dismissal' => $dismissal,
+            'ttl_hours' => $ttl,
+            'new_tab' => '1' === self::text( $input, 'new_tab' ),
         );
+    }
+
+    public static function public_post( $post ): bool {
+        return $post instanceof \WP_Post && in_array( $post->post_type, array( 'post', 'page' ), true )
+            && 'publish' === $post->post_status && '' === $post->post_password && is_post_publicly_viewable( $post );
+    }
+
+    public static function path( string $value ): ?string {
+        $decoded = rawurldecode( $value );
+        if ( ! str_starts_with( $decoded, '/' ) || str_starts_with( $decoded, '//' )
+            || str_contains( $decoded, '\\' ) || preg_match( '/[?#\x00-\x1f\x7f]|(?:^|\/)\.{1,2}(?:\/|$)/', $decoded )
+            || preg_match( '//u', $decoded ) !== 1 ) {
+            return null;
+        }
+        return rtrim( preg_replace( '~/+~', '/', $decoded ), '/' ) ?: '/';
+    }
+
+    private static function path_rules( string $value ): array {
+        if ( strlen( $value ) > 4096 ) {
+            throw new InvalidArgumentException( __( 'The path rules exceed the 4,096-byte limit.', 'tickloom-notification-promo-bars' ) );
+        }
+        $rules = array();
+        foreach ( preg_split( '/\R/', $value ) as $line ) {
+            if ( '' === trim( $line ) ) {
+                continue;
+            }
+            if ( ! preg_match( '/^(exact|prefix)\s+(.+)$/D', trim( $line ), $match ) || null === ( $path = self::path( trim( $match[2] ) ) ) ) {
+                throw new InvalidArgumentException( __( 'Start each path rule with exact or prefix, followed by a path beginning with /.', 'tickloom-notification-promo-bars' ) );
+            }
+            $rules[] = array( $match[1], $path );
+        }
+        return $rules;
+    }
+
+    private static function matches( array $rules, string $path ): bool {
+        foreach ( $rules as $rule ) {
+            if ( $rule[1] === $path || ( 'prefix' === $rule[0] && ( '/' === $rule[1] || str_starts_with( $path, $rule[1] . '/' ) ) ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function clock_time( string $value ): bool {
+        return (bool) preg_match( '/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $value );
+    }
+
+    public static function valid_schedule( array $config ): bool {
+        if ( 'weekly' !== $config['schedule'] ) {
+            return 'always' === $config['schedule'] || ( 'once' === $config['schedule'] && $config['end'] > $config['start'] );
+        }
+        $rule = $config['weekly'] ?? array();
+        if ( ! is_array( $rule ) || ! is_array( $rule['days'] ?? null ) || ! $rule['days']
+            || array_diff( $rule['days'], range( 1, 7 ) ) || ! is_string( $rule['from'] ?? null ) || ! is_string( $rule['to'] ?? null )
+            || $rule['from'] === $rule['to'] || ! self::clock_time( $rule['from'] ) || ! self::clock_time( $rule['to'] )
+            || ! is_string( $config['timezone'] ?? null ) ) {
+            return false;
+        }
+        try {
+            new DateTimeZone( $config['timezone'] );
+        } catch ( \Exception $error ) {
+            return false;
+        }
+        return ! $config['start'] || ! $config['end'] || $config['end'] > $config['start'];
     }
 
     public static function text( array $input, string $key ): string {
@@ -104,7 +207,7 @@ final class Campaign {
         return $safe;
     }
 
-    public static function local_timestamp( string $local, DateTimeZone $zone, string $fold ): int {
+    public static function local_timestamp( string $local, DateTimeZone $zone, string $fold, bool $advance_gap = false ): int {
         $utc = new DateTimeZone( 'UTC' );
         $wall = DateTimeImmutable::createFromFormat( '!Y-m-d\TH:i', $local, $utc );
         if ( ! $wall || $wall->format( 'Y-m-d\TH:i' ) !== $local ) {
@@ -121,39 +224,81 @@ final class Campaign {
             }
         }
         if ( ! $candidates ) {
+            if ( $advance_gap && $transitions ) {
+                $before = $transitions[0]['offset'];
+                foreach ( array_slice( $transitions, 1 ) as $transition ) {
+                    if ( $timestamp >= $transition['ts'] + $before && $timestamp < $transition['ts'] + $transition['offset'] ) {
+                        return $transition['ts'];
+                    }
+                    $before = $transition['offset'];
+                }
+            }
             throw new InvalidArgumentException( __( 'This local time does not exist in the selected time zone. Choose another time.', 'tickloom-notification-promo-bars' ) );
         }
         return 'later' === $fold ? max( $candidates ) : min( $candidates );
     }
 
     public static function state( array $campaign, int $now ): string {
+        return self::window( $campaign, $now )[0];
+    }
+
+    private static function window( array $campaign, int $now ): array {
         if ( $campaign['paused'] ) {
-            return 'paused';
+            return array( 'paused', null );
         }
         if ( 'always' === $campaign['schedule'] ) {
-            return 'active';
+            return array( 'active', null );
         }
-        if ( $now < $campaign['start'] ) {
-            return 'scheduled';
+        if ( $campaign['end'] && $now >= $campaign['end'] ) {
+            return array( 'ended', null );
         }
-        return $now < $campaign['end'] ? 'active' : 'ended';
+        if ( $campaign['start'] && $now < $campaign['start'] ) {
+            return array( 'scheduled', $campaign['start'] );
+        }
+        if ( 'once' === $campaign['schedule'] ) {
+            return array( 'active', $campaign['end'] );
+        }
+        $zone = new DateTimeZone( $campaign['timezone'] );
+        $rule = $campaign['weekly'];
+        $today = ( new DateTimeImmutable( '@' . $now ) )->setTimezone( $zone )->format( 'Y-m-d' );
+        $date = new DateTimeImmutable( $today, new DateTimeZone( 'UTC' ) );
+        $overnight = $rule['from'] > $rule['to'];
+        // Only yesterday, today and tomorrow can change a decision within 60 seconds.
+        foreach ( array( -1, 0, 1 ) as $offset ) {
+            $day = $date->modify( $offset . ' days' );
+            if ( ! in_array( (int) $day->format( 'N' ), $rule['days'], true ) ) {
+                continue;
+            }
+            $closing = $overnight ? $day->modify( '+1 day' ) : $day;
+            $start = max( $campaign['start'], self::local_timestamp( $day->format( 'Y-m-d' ) . 'T' . $rule['from'], $zone, 'earlier', true ) );
+            $end = self::local_timestamp( $closing->format( 'Y-m-d' ) . 'T' . $rule['to'], $zone, 'later', true );
+            $end = $campaign['end'] ? min( $end, $campaign['end'] ) : $end;
+            if ( $end <= $start || $now >= $end ) {
+                continue;
+            }
+            return $now >= $start ? array( 'active', $end ) : array( 'scheduled', $start );
+        }
+        return array( 'scheduled', null );
     }
 
     /** Evaluate stable data against explicit time, including the next change of winner. */
-    public static function resolve( array $published, int $now_ms ): array {
+    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0 ): array {
         $until = $now_ms + 60000;
         $winner = null;
         $now = intdiv( $now_ms, 1000 );
         foreach ( $published as $id => $campaign ) {
-            $state = self::state( $campaign, $now );
-            if ( 'scheduled' === $state ) {
-                $until = min( $until, $campaign['start'] * 1000 );
+            $posts = $campaign['target_posts'] ?? array();
+            $includes = $campaign['include_paths'] ?? array();
+            if ( self::matches( $campaign['exclude_paths'] ?? array(), $path )
+                || ( ( $posts || $includes ) && ! in_array( $post_id, $posts, true ) && ! self::matches( $includes, $path ) ) ) {
+                continue;
+            }
+            list( $state, $boundary ) = self::window( $campaign, $now );
+            if ( $boundary ) {
+                $until = min( $until, $boundary * 1000 );
             }
             if ( 'active' !== $state ) {
                 continue;
-            }
-            if ( 'once' === $campaign['schedule'] ) {
-                $until = min( $until, $campaign['end'] * 1000 );
             }
             if ( null === $winner || $campaign['priority'] > $winner['priority'] || ( $campaign['priority'] === $winner['priority'] && $id < $winner['id'] ) ) {
                 $winner = array( 'id' => $id ) + $campaign;
