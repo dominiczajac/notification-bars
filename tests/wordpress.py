@@ -51,6 +51,7 @@ editor_password = secrets.token_hex(20)
 wp('role', 'create', editor_role, 'Fixture promo editor')
 wp('cap', 'add', editor_role, 'read', 'manage_tickloom_bars')
 wp('user', 'create', editor, editor + '@example.invalid', '--role=' + editor_role, '--user_pass=' + editor_password)
+wp('option', 'update', 'timezone_string', 'Europe/Warsaw')
 assert wp('eval', 'wp_set_current_user(get_user_by("login",' + repr(editor) + ')->ID); echo current_user_can("manage_tickloom_bars") && !current_user_can("unfiltered_html") ? "yes" : "no";') == 'yes'
 
 
@@ -67,7 +68,13 @@ def decision(context):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    engine = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
+    assert engine in ('chromium', 'firefox', 'webkit')
+    browser_type = getattr(playwright, engine)
+    chromium = Path('/usr/bin/chromium')
+    options = {'executable_path': str(chromium)} if engine == 'chromium' and chromium.is_file() else {}
+    browser = browser_type.launch(**options)
+    browser_version = browser.version
     visitor = browser.new_context(viewport={'width': 320, 'height': 800})
     blank = visitor.request.get(homepage)
     cached_html = blank.text()
@@ -107,14 +114,19 @@ with sync_playwright() as playwright:
     check(admin.locator('input[name="config_revision"]').input_value() == '1', 'Draft configuration has a stable revision')
 
     admin.get_by_label('Campaign status').select_option('publish')
-    admin.get_by_label('Button URL').fill('mailto:someone@example.invalid')
-    with admin.expect_response(lambda response: 'admin-post.php' in response.url and response.request.method == 'POST') as rejected:
+    bad_url = 'mailto:someone@example.invalid'
+    admin.get_by_label('Button URL').fill(bad_url)
+    with admin.expect_response(lambda response: 'admin.php?page=' in response.url and response.request.method == 'POST') as rejected:
         admin.get_by_role('button', name='Save campaign').click()
     check(rejected.value.status == 422 and decision(visitor)[0]['winner'] is None,
           'Invalid CTA cannot publish the previously saved draft')
+    expect(admin.get_by_label('Button URL')).to_have_attribute('aria-invalid', 'true')
+    expect(admin.locator('#tickloom-pb-error-cta_url')).to_be_visible()
+    check(admin.get_by_label('Button URL').input_value() == bad_url
+          and admin.get_by_label('Campaign status').input_value() == 'publish',
+          'The inline error keeps both the rejected value and the requested status')
 
-    admin.goto(edit_url)
-    admin.get_by_label('Campaign status').select_option('publish')
+    admin.get_by_label('Button URL').fill('/offer/')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     public, _ = decision(visitor)
@@ -165,8 +177,12 @@ with sync_playwright() as playwright:
     page.evaluate("document.querySelector('dialog').close()")
     expect(bar).to_be_visible()
     check(True, 'Native modal dialogs remain above the bar')
-    page.get_by_role('button', name='Dismiss announcement').click()
+    page.get_by_role('link', name='See offer').focus()
+    page.keyboard.press('Tab')
+    expect(page.get_by_role('button', name='Dismiss announcement')).to_be_focused()
+    page.keyboard.press('Enter')
     expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
+    check(page.evaluate('document.activeElement === document.body'), 'Keyboard dismissal returns focus to the document')
     with page.expect_response(lambda r: 'resolve' in r.url and r.request.resource_type == 'fetch'):
         page.reload()
     expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
@@ -196,14 +212,64 @@ with sync_playwright() as playwright:
     expect(expiry.locator('#tickloom-pb-slot')).to_be_hidden(timeout=4000)
     check(True, 'A valid decision expires even when the next request fails')
 
+    responsive = browser.new_page(viewport={'width': 767, 'height': 800}, reduced_motion='reduce')
+    layout_winner = dict(winner, hideSmall=True, messageHtml='<p>Oferta ważna przez ograniczony czas w naszym sklepie internetowym</p>')
+    def responsive_decision(request):
+        parameters = parse_qs(urlsplit(request.request.url).query)
+        request.fulfill(json=dict(public, token=parameters['token'][0], winner=layout_winner))
+    responsive.route(route, responsive_decision)
+    with responsive.expect_response(lambda response: 'resolve' in response.url):
+        responsive.goto(homepage)
+    responsive.evaluate("document.documentElement.dir = 'rtl'")
+    expect(responsive.locator('#tickloom-pb-slot')).to_be_hidden()
+    responsive.set_viewport_size({'width': 768, 'height': 800})
+    expect(responsive.get_by_role('region', name='Site announcement')).to_be_visible()
+    check(responsive.evaluate('document.documentElement.scrollWidth === innerWidth'),
+          'A long RTL message fits at the 768 px breakpoint with reduced motion')
+    responsive.set_viewport_size({'width': 767, 'height': 800})
+    expect(responsive.locator('#tickloom-pb-slot')).to_be_hidden()
+    check(True, 'A valid decision honors hide-on-mobile while resizing across 768 CSS pixels')
+
     admin.goto(edit_url)
     admin.get_by_label('Pause this campaign').check()
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     check(decision(visitor)[0]['winner'] is None, 'Pausing removes the published campaign from fresh decisions')
+
+    admin.goto(screen)
+    admin.get_by_label('Campaign name').fill('Schedule fixture')
+    admin.locator('#tickloom_pb_message-html').click()
+    admin.locator('#tickloom_pb_message').fill('Scheduled message')
+    admin.locator('select[name=schedule]').select_option('once')
+    admin.locator('input[name=starts_at]').fill('2030-10-27T02:30')
+    admin.locator('input[name=ends_at]').fill('2030-10-27T04:00')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.locator('#tickloom-pb-error-start_fold')).to_be_visible()
+    occurrences = admin.locator('select[name=start_fold]')
+    options = occurrences.locator('option').all_text_contents()
+    check(any('UTC+02:00' in value for value in options) and any('UTC+01:00' in value for value in options),
+          'An ambiguous date requires a choice and displays both UTC offsets')
+    occurrences.select_option('later')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    expect(occurrences).to_have_value('later')
+    admin.locator('select[name=schedule]').select_option('weekly')
+    admin.locator('input[name=starts_at]').fill('')
+    admin.locator('input[name=ends_at]').fill('')
+    admin.get_by_role('checkbox', name='Friday').check()
+    admin.get_by_label('Weekly start').fill('22:00')
+    admin.get_by_label('Weekly end').fill('02:00')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    heading = admin.get_by_role('heading', name='Upcoming windows in the saved schedule')
+    expect(heading).to_be_visible()
+    windows = admin.locator('h3 + .ul-disc li')
+    expect(windows).to_have_count(3)
+    check(all('22:00' in text and '02:00' in text for text in windows.all_text_contents()),
+          'The saved weekly schedule lists three overnight windows in local time')
     browser.close()
 
 debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')
 check('/plugins/' + slug + '/' not in debug, 'WP_DEBUG contains no plugin-origin warnings or errors')
-(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'commit': report['commit'],
+(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'browser': {'engine': engine, 'version': browser_version}, 'commit': report['commit'],
     'zip_sha256': report['zip_sha256'], 'checks': checks}, indent=2) + '\n')

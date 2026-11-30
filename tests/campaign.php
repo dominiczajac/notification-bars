@@ -47,6 +47,12 @@ check( 'active' === Campaign::state( $night, strtotime( '2026-12-05T00:30Z' ) ),
 check( 'scheduled' === Campaign::state( $night, strtotime( '2026-12-05T01:00Z' ) ), 'The weekly end boundary is exclusive.' );
 $spring = array_replace( $night, array( 'weekly' => array( 'days' => array( 7 ), 'from' => '02:30', 'to' => '04:00' ) ) );
 check( 'active' === Campaign::state( $spring, strtotime( '2026-03-29T01:00Z' ) ), 'A weekly DST gap advances to the first valid instant.' );
+$upcoming = Campaign::upcoming_weekly_windows( $spring, strtotime( '2026-03-28T08:00Z' ) );
+check( count( $upcoming ) === 3 && array( strtotime( '2026-03-29T01:00Z' ), strtotime( '2026-03-29T02:00Z' ) ) === $upcoming[0],
+    'The panel uses the same DST adjustment and lists up to three windows.' );
+$bounded = array_replace( $night, array( 'start' => strtotime( '2026-12-05T00:00Z' ), 'end' => strtotime( '2026-12-05T00:45Z' ) ) );
+check( array( array( $bounded['start'], $bounded['end'] ) ) === Campaign::upcoming_weekly_windows( $bounded, strtotime( '2026-10-01T00:00Z' ) ),
+    'A future campaign can begin and end inside an overnight window.' );
 $targeted = $always + array( 'include_paths' => array( array( 'prefix', '/shop' ) ), 'exclude_paths' => array( array( 'exact', '/shop/private' ) ) );
 check( null === Campaign::resolve( array( 1 => $targeted ), 120000, '/shopping' )[0], 'Prefix matching uses path segment boundaries.' );
 check( null === Campaign::resolve( array( 1 => $targeted ), 120000, '/shop/private' )[0], 'Exclusion wins over inclusion.' );

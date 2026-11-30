@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Install the built ZIP in throwaway WordPress sites and verify it."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+SLUG = 'tickloom-notification-promo-bars'
+DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
+MYSQL_IMAGE = 'mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902'
+WORDPRESS_IMAGE = 'wordpress@sha256:63dbbdf2c9ea29a2e4f417c0d4e7c4b821725d115127f70838dbbc5051ee4db0'
+TOOLS = (
+    ('wp-cli.phar', 'https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar',
+     'ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c'),
+    ('plugin-check.zip', 'https://downloads.wordpress.org/plugin/plugin-check.2.1.0.zip',
+     '6ff4bd2145f3befcf907df158cc466b1649dafed5686de8369907403c3013fc4'),
+)
+
+
+def docker(*args, check=True):
+    result = subprocess.run(DOCKER + list(args), capture_output=True, text=True, timeout=180)
+    if check and result.returncode != 0:
+        raise RuntimeError('Docker operation failed: ' + result.stderr[-1200:])
+    return result
+
+
+def await_ready(callback, target):
+    for _ in range(60):
+        if callback().returncode == 0:
+            return
+        time.sleep(1)
+    raise RuntimeError(f'{target} did not become ready')
+
+
+def prepare_downloads(lab, supplied):
+    for filename, url, digest in TOOLS:
+        target = lab / filename
+        if supplied:
+            shutil.copyfile(supplied / filename, target)
+        else:
+            with urlopen(url, timeout=45) as response, target.open('wb') as handle:
+                shutil.copyfileobj(response, handle)
+        if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
+            raise RuntimeError(f'Unexpected checksum for {filename}')
+
+
+def verify_one(lab, engine, run_plugin_check):
+    prefix = 'tickloom-bars-' + secrets.token_hex(5)
+    db = prefix + '-db'
+    web = prefix + '-wp'
+    labels = ('--label', 'tickloom.lab=promo-bars')
+    password = secrets.token_hex(24)
+    auth = {'username': 'fixture-admin', 'password': secrets.token_hex(24)}
+
+    def cli(*args, check=True):
+        return docker('exec', web, 'php', '/opt/bars-lab/wp-cli.phar', '--allow-root',
+                      '--path=/var/www/html', *args, check=check)
+
+    docker('network', 'create', *labels, prefix)
+    try:
+        docker('run', '-d', '--name', db, *labels, '--network', prefix, '--network-alias', 'bars-db',
+               '--memory', '640m', '-e', 'MYSQL_DATABASE=bars_lab', '-e', 'MYSQL_USER=bars_lab',
+               '-e', 'MYSQL_PASSWORD=' + password, '-e', 'MYSQL_ROOT_PASSWORD=' + password, MYSQL_IMAGE)
+        await_ready(lambda: docker('exec', db, 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent',
+                                  check=False), 'MySQL')
+        config = ("define('WP_ENVIRONMENT_TYPE','local'); define('DISABLE_WP_CRON',true); "
+                  "define('WP_DEBUG_LOG',true); define('WP_DEBUG_DISPLAY',false);")
+        docker('run', '-d', '--name', web, *labels, '--network', prefix, '--memory', '950m',
+               '-p', '127.0.0.1::80', '--mount', f'type=bind,src={lab},dst=/opt/bars-lab,readonly',
+               '-e', 'WORDPRESS_DB_HOST=bars-db:3306', '-e', 'WORDPRESS_DB_USER=bars_lab',
+               '-e', 'WORDPRESS_DB_PASSWORD=' + password, '-e', 'WORDPRESS_DB_NAME=bars_lab',
+               '-e', 'WORDPRESS_DEBUG=1', '-e', 'WORDPRESS_CONFIG_EXTRA=' + config, WORDPRESS_IMAGE)
+        await_ready(lambda: docker('exec', web, 'test', '-f', '/var/www/html/wp-config.php', check=False),
+                    'WordPress')
+        address = docker('port', web, '80/tcp').stdout.strip()
+        if not address.startswith('127.0.0.1:'):
+            raise RuntimeError('Expected the WordPress fixture to be bound to the loopback interface')
+        base = 'http://' + address
+        cli('core', 'install', '--url=' + base, '--title=Tickloom fixture', '--admin_user=' + auth['username'],
+            '--admin_password=' + auth['password'], '--admin_email=fixture@example.invalid', '--skip-email')
+        cli('option', 'update', 'show_avatars', '0')
+        state = {'web': web, 'base': base, 'version': cli('core', 'version').stdout.strip()}
+        (lab / 'state.json').write_text(json.dumps(state))
+        (lab / 'auth.json').touch(mode=0o600)
+        (lab / 'auth.json').write_text(json.dumps(auth))
+
+        subprocess.run([sys.executable, '-u', str(ROOT / 'tests/wordpress.py'), str(lab), engine],
+                       cwd=ROOT, check=True, timeout=180)
+        evidence = ROOT / 'dist' / f'wordpress-{engine}.json'
+        shutil.copyfile(lab / 'verification.json', evidence)
+        if run_plugin_check:
+            cli('plugin', 'install', '/opt/bars-lab/plugin-check.zip', '--activate')
+            cli('plugin', 'deactivate', SLUG)
+            check = cli('--require=/var/www/html/wp-content/plugins/plugin-check/cli.php', '--no-color',
+                        'plugin', 'check', SLUG, '--format=strict-json', check=False)
+            (ROOT / 'dist' / 'plugin-check.txt').write_text(check.stdout + check.stderr)
+            if check.returncode or check.stderr or check.stdout.strip() not in ('Success: Checks complete. No errors found.', '[]'):
+                raise RuntimeError('Plugin Check did not return an empty report. See dist/plugin-check.txt.')
+            print('PASS Plugin Check 2.1.0 on the verified installer', flush=True)
+    finally:
+        docker('rm', '-f', '-v', web, db, check=False)
+        docker('network', 'rm', prefix, check=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--engine', action='append', choices=('chromium', 'firefox', 'webkit'))
+    parser.add_argument('--tool-directory', type=Path, help='Reuse downloads with the expected checksums')
+    args = parser.parse_args()
+    engines = args.engine or ['chromium']
+    for index, engine in enumerate(engines):
+        with tempfile.TemporaryDirectory(prefix='tickloom-bars-site-') as folder:
+            lab = Path(folder)
+            prepare_downloads(lab, args.tool_directory)
+            shutil.copyfile(ROOT / 'dist' / f'{SLUG}.zip', lab / f'{SLUG}.zip')
+            verify_one(lab, engine, index == 0)
+
+
+if __name__ == '__main__':
+    main()

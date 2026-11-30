@@ -12,6 +12,8 @@
 .tickloom-pb-countdown-fields { border-block-start: 1px solid #dcdcde; margin-block-start: 1rem; padding-block-start: .7rem; }
 .tickloom-pb-countdown-fields legend { font-weight: 600; }
 .tickloom-pb-admin-card .description { margin: 7px 0 12px; }
+.tickloom-pb-admin-form [aria-invalid="true"] { border-color: #b32d2e; }
+.tickloom-pb-field-error { color: #8a2424; margin: .4em 0 0; }
 .tickloom-pb-campaign-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid #dcdcde; }
 .tickloom-pb-campaign-list li span { color: #50575e; }
 .tickloom-pb-admin-card nav { display: flex; gap: 12px; flex-wrap: wrap; }

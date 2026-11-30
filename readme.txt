@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -26,6 +26,10 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 The plugin makes same-origin requests to select a public bar. It does not record visits, impressions or clicks. Clicking dismiss writes a campaign-specific key to session storage or expiring browser local storage. The resolver does not require a visitor account or a persistent identifier.
 
 == Changelog ==
+
+= 0.3.0 =
+* Keep campaign form values after validation errors and identify the field to correct.
+* List three upcoming weekly windows using the saved time zone and display both UTC offsets when a date falls in a repeated hour.
 
 = 0.2.0 =
 * Add weekly windows, public targeting, a responsive preview, scoped CSS, lifecycle controls, and optional Countdown Timers integration.

@@ -1,0 +1,49 @@
+name: Verify plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Installer and WordPress checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check PHP and JavaScript
+        run: |
+          find includes -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l tickloom-notification-promo-bars.php
+          php -l uninstall.php
+          php tests/campaign.php
+          node --check assets/bar.js
+      - name: Build and check repeated archive
+        run: |
+          python3 scripts/build.py
+          python3 scripts/build.py --output "${RUNNER_TEMP}/tickloom-bars-rebuild.zip"
+          cmp dist/tickloom-notification-promo-bars.zip "${RUNNER_TEMP}/tickloom-bars-rebuild.zip"
+      - name: Install test browsers
+        run: |
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium firefox
+      - name: Verify actual installer
+        run: python3 scripts/verify-wordpress.py --engine chromium --engine firefox
+      - name: Save verified installer and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-tickloom-notification-promo-bars
+          path: |
+            dist/tickloom-notification-promo-bars.zip
+            dist/tickloom-notification-promo-bars.json
+            dist/wordpress-*.json
+            dist/plugin-check.txt
+          if-no-files-found: error
