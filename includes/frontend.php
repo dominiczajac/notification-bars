@@ -57,6 +57,7 @@ final class Frontend {
                     'path' => array( 'required' => true, 'type' => 'string', 'pattern' => '^/[^?#\\s]*$', 'maxLength' => 1024 ),
                     'postId' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
                     'frontPage' => array( 'type' => 'string', 'enum' => array( '0', '1' ) ),
+                    'deviceTargeting' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 ),
             )
         );
@@ -83,14 +84,21 @@ final class Frontend {
             }
         }
         $front_page = false;
-        if ( $campaigns && '0' !== $request['frontPage'] ) {
+        if ( $campaigns && '1' === $request['frontPage'] ) {
             $home_path = wp_parse_url( home_url( '/' ), PHP_URL_PATH );
             $front_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
             $front_page = $path === Campaign::path( is_string( $home_path ) ? $home_path : '/' )
-                && ( $id === $front_id || ( null === $request['frontPage'] && 0 === $id ) );
+                && $id === $front_id;
         }
         $now = (int) floor( microtime( true ) * 1000 );
         list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page );
+        if ( $winner && '1' !== $request['deviceTargeting'] ) {
+            $devices = Campaign::devices( $winner );
+            // Legacy loaders can show all widths or both tablet and desktop.
+            if ( ! in_array( 'tablet', $devices, true ) || ! in_array( 'desktop', $devices, true ) ) {
+                $winner = null;
+            }
+        }
         return rest_ensure_response(
             array(
                 'schemaVersion' => Campaign::SCHEMA,

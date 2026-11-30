@@ -61,8 +61,11 @@ def check(value, label):
     print('PASS', label, flush=True)
 
 
-def decision(context, **target):
-    response = context.request.get(endpoint, params={'path': '/', 'token': token, **target})
+def decision(context, modern=True, **target):
+    parameters = {'path': '/', 'token': token, **target}
+    if modern:
+        parameters['deviceTargeting'] = '1'
+    response = context.request.get(endpoint, params=parameters)
     assert response.ok, (response.status, response.text()[:300])
     return response.json(), response.headers
 
@@ -125,6 +128,8 @@ with sync_playwright() as playwright:
     tablet_winner, _ = decision(visitor)
     check(tablet_winner['winner']['devices'] == ['tablet'] and tablet_winner['winner']['background'] == '#234567',
           'Native color pickers and device checkboxes save even with a blank priority and partial button')
+    check(decision(visitor, modern=False)[0]['winner'] is None,
+          'Old frontend scripts receive no winner when they cannot enforce the selected devices')
     auto.reload()
     expect(empty_bar).to_be_hidden()
     for width, shown in ((767, False), (768, True), (1023, True), (1024, False)):
@@ -173,8 +178,9 @@ with sync_playwright() as playwright:
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     check(decision(visitor, frontPage='1')[0]['winner'] is not None
-          and decision(visitor, frontPage='0')[0]['winner'] is None,
-          'Homepage scope distinguishes the home view from other views at the same path')
+          and decision(visitor, frontPage='0')[0]['winner'] is None
+          and decision(visitor, modern=False)[0]['winner'] is None,
+          'Homepage scope requires affirmative homepage context even with old cached loaders')
     wp('option', 'update', 'show_on_front', 'page')
     wp('option', 'update', 'page_on_front', str(included_page))
     auto.goto(homepage)
@@ -184,9 +190,24 @@ with sync_playwright() as playwright:
     wp('option', 'update', 'page_on_front', '0')
     auto.close()
     admin.goto(blank_campaign_url)
+    campaign_id = int(admin.locator('input[name=campaign_id]').input_value())
+    wp('eval', f'''
+        $settings = get_post_meta({campaign_id}, "_tickloom_pb_config", true);
+        unset($settings["display_scope"], $settings["devices"]);
+        $settings["hide_small"] = true;
+        $settings["target_posts"] = range(100, 140);
+        $settings["include_paths"] = array_map(static fn($n) => ["exact", "/" . str_repeat("$n", 1014)], range(1, 4));
+        update_post_meta({campaign_id}, "_tickloom_pb_config", wp_slash($settings));
+    ''')
+    admin.reload()
+    legacy_rules = admin.get_by_label('Include rules').input_value()
+    check(len(legacy_rules.encode()) > 4096 and not admin.get_by_role('checkbox', name='Mobile', exact=True).is_checked(),
+          'The editor combines long legacy ID and path rules and retains legacy device selections')
     admin.get_by_label('Pause this campaign').check()
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(admin.get_by_label('Include rules').input_value() == legacy_rules,
+          'Saving an older campaign retains all of its combined include rules')
 
     admin.goto(screen)
     admin.get_by_label('Campaign name').fill('Private marketing fixture')

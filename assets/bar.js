@@ -209,6 +209,7 @@
             url.searchParams.set('path', location.pathname.replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/');
             if (Number(slot.dataset.post) > 0) url.searchParams.set('postId', slot.dataset.post);
             if (slot.dataset.frontPage !== undefined) url.searchParams.set('frontPage', slot.dataset.frontPage);
+            url.searchParams.set('deviceTargeting', '1');
             const timeout = setTimeout(() => controller.abort(), 8000);
             try {
                 const response = await fetch(url, {

@@ -158,8 +158,10 @@ final class Admin {
         $input = array();
         foreach ( array_merge( $fields, array_map( static fn( $day ) => 'day_' . $day, range( 1, 7 ) ) ) as $key ) {
             if ( isset( $_POST[ $key ] ) ) {
+                // WordPress slashes form input. Allow for escaping before enforcing the canonical limit.
+                $limit = in_array( $key, array( 'include_paths', 'exclude_paths' ), true ) ? 2 * Campaign::DISPLAY_RULE_LIMIT : 8192;
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Reject arrays and bound raw bytes before processing.
-                if ( ! is_string( $_POST[ $key ] ) || strlen( $_POST[ $key ] ) > 8192 ) {
+                if ( ! is_string( $_POST[ $key ] ) || strlen( $_POST[ $key ] ) > $limit ) {
                     throw new InvalidArgumentException( esc_html__( 'A campaign field has an invalid type or is too long.', 'tickloom-notification-promo-bars' ) );
                 }
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Campaign validates per type (HTML, URL, color, date or exact enum) before use.
@@ -380,13 +382,11 @@ final class Admin {
                     'homepage' => __( 'Homepage', 'tickloom-notification-promo-bars' ),
                 ) ); ?>
                 <?php foreach ( array( 'include_paths' => __( 'Include rules', 'tickloom-notification-promo-bars' ), 'exclude_paths' => __( 'Exclude rules', 'tickloom-notification-promo-bars' ) ) as $rule_field => $label ) :
-                    $rules = 'include_paths' === $rule_field ? ( $config['target_posts'] ?? array() ) : array();
-                    foreach ( $config[ $rule_field ] ?? array() as list( $kind, $value ) ) {
-                        $rules[] = 'id' === $kind ? $value : $kind . ' ' . str_replace( '%', '%25', $value );
-                    }
+                    $legacy_ids = 'include_paths' === $rule_field ? ( $config['target_posts'] ?? array() ) : array();
+                    $rules = array_merge( array_map( static fn( $id ) => array( 'id', $id ), $legacy_ids ), $config[ $rule_field ] ?? array() );
                     ?>
-                    <p><label><span><?php echo esc_html( $label ); ?></span><textarea name="<?php echo esc_attr( $rule_field ); ?>" rows="3" class="large-text" maxlength="4096" <?php self::field_state( $rule_field ); ?>><?php
-                        echo esc_textarea( self::value( $rule_field, implode( "\n", $rules ) ) );
+                    <p><label><span><?php echo esc_html( $label ); ?></span><textarea name="<?php echo esc_attr( $rule_field ); ?>" rows="3" class="large-text" maxlength="<?php echo esc_attr( (string) Campaign::DISPLAY_RULE_LIMIT ); ?>" <?php self::field_state( $rule_field ); ?>><?php
+                        echo esc_textarea( self::value( $rule_field, Campaign::display_rules_text( $rules ) ) );
                     ?></textarea></label></p>
                     <?php self::field_error( $rule_field ); ?>
                 <?php endforeach; ?>

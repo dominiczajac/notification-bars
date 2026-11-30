@@ -25,6 +25,7 @@ final class Campaign {
     );
     public const DEVICES = array( 'mobile', 'tablet', 'desktop' );
     public const SCOPES = array( 'site', 'posts', 'pages', 'homepage' );
+    public const DISPLAY_RULE_LIMIT = 16384;
 
     public static function message_html( string $value ): string {
         return wp_kses(
@@ -98,7 +99,7 @@ final class Campaign {
                 if ( ! self::public_post( $post ) ) {
                     throw new Campaign_Field_Error( 'target_posts', esc_html__( 'Every selected post or page must be public and have no password.', 'tickloom-notification-promo-bars' ) );
                 }
-                $posts[] = $post->ID;
+                $posts[] = array( 'id', $post->ID );
             }
         }
         $dismissal = self::choice( $input, 'dismissal', array( 'session', 'ttl' ), 'session' );
@@ -129,9 +130,8 @@ final class Campaign {
             'start' => $start,
             'end' => $end,
             'weekly' => $hours,
-            'target_posts' => $posts,
             'display_scope' => self::choice( $input, 'display_scope', self::SCOPES, 'site' ),
-            'include_paths' => self::display_rules( $input, 'include_paths' ),
+            'include_paths' => self::display_rules( $input, 'include_paths', $posts ),
             'exclude_paths' => self::display_rules( $input, 'exclude_paths' ),
             'dismissal' => $dismissal,
             'ttl_hours' => $ttl,
@@ -242,13 +242,19 @@ final class Campaign {
         return rtrim( preg_replace( '~/+~', '/', $decoded ), '/' ) ?: '/';
     }
 
-    private static function display_rules( array $input, string $key ): array {
+    public static function display_rules_text( array $rules ): string {
+        return implode( "\n", array_map(
+            static fn( $rule ) => 'id' === $rule[0] ? (string) $rule[1] : $rule[0] . ' ' . str_replace( '%', '%25', $rule[1] ),
+            $rules
+        ) );
+    }
+
+    private static function display_rules( array $input, string $key, array $rules = array() ): array {
         $value = self::text( $input, $key );
-        if ( strlen( $value ) > 4096 ) {
+        if ( strlen( $value ) > self::DISPLAY_RULE_LIMIT ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-            throw new Campaign_Field_Error( $key, esc_html__( 'The path rules exceed the 4,096-byte limit.', 'tickloom-notification-promo-bars' ) );
+            throw new Campaign_Field_Error( $key, esc_html__( 'Keep each set of display rules within 16,384 bytes.', 'tickloom-notification-promo-bars' ) );
         }
-        $rules = array();
         foreach ( preg_split( '/\R/', $value ) as $line ) {
             $line = trim( $line );
             if ( '' === $line ) {
@@ -264,6 +270,10 @@ final class Campaign {
                 throw new Campaign_Field_Error( $key, esc_html__( 'Enter a post or page ID, or use exact or prefix followed by a path beginning with /.', 'tickloom-notification-promo-bars' ) );
             }
             $rules[] = array( $match[1], $path );
+        }
+        if ( strlen( self::display_rules_text( $rules ) ) > self::DISPLAY_RULE_LIMIT ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
+            throw new Campaign_Field_Error( $key, esc_html__( 'Keep each set of display rules within 16,384 bytes.', 'tickloom-notification-promo-bars' ) );
         }
         return $rules;
     }
