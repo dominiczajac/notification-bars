@@ -45,7 +45,7 @@ img.tickloom-pb-timer { object-fit: contain; }
 .tickloom-pb-bar .tickloom-pb-close {
     grid-area: 1 / 1; align-self: start; justify-self: right; position: sticky; top: .6rem;
     z-index: 1; margin: .6rem var(--pb-inset); width: var(--pb-close-size); min-width: var(--pb-close-size);
-    display: grid; place-items: center; padding: 0; border: 1px solid currentColor;
+    display: grid; place-items: center; padding: 0; border: 0;
     background: transparent; color: inherit; border-radius: .45rem; font-size: 1.45rem; cursor: pointer;
 }
 .tickloom-pb-bar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

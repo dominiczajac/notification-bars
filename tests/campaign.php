@@ -18,6 +18,8 @@ function check( bool $value, string $description ): void {
 $zone = new DateTimeZone( 'Europe/Warsaw' );
 check( '↗' === Campaign::close_symbol( '↗' ) && '👩‍💻' === Campaign::close_symbol( '👩‍💻' ), 'Symbols and joined emoji can be used as one close character.' );
 check( '0' === Campaign::close_symbol( '0' ) && null === Campaign::close_symbol( 'AB' ) && null === Campaign::close_symbol( "\n" ), 'The close character retains zero and rejects several characters or invisible controls.' );
+check( array( 'padding_block' => '0', 'radius' => '48' ) === Campaign::button_style( array( 'padding_block' => '0', 'padding_inline' => '49', 'radius' => '48' ) ),
+    'CTA dimensions preserve zero and discard values outside the supported range.' );
 $first = Campaign::local_timestamp( '2026-10-25T02:30', $zone, 'earlier' );
 $second = Campaign::local_timestamp( '2026-10-25T02:30', $zone, 'later' );
 check( 3600 === $second - $first, 'The repeated Warsaw hour has two separate UTC instants.' );

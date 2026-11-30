@@ -156,6 +156,9 @@ final class Admin {
             'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'cta_border_width', 'cta_border_color' );
+        foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
+            $fields[] = 'cta_' . $key;
+        }
         foreach ( Campaign::BUTTONS as $button ) {
             foreach ( Campaign::BUTTON_COLORS as $name ) {
                 $fields[] = $button . '_' . $name;
@@ -530,6 +533,11 @@ final class Admin {
         foreach ( Campaign::CTA_BORDER_WIDTHS as $width ) {
             $borders[ $width ] = $width . ' px';
         }
+        $spacing = array(
+            'padding_block' => __( 'Vertical padding (px)', 'tickloom-notification-promo-bars' ),
+            'padding_inline' => __( 'Horizontal padding (px)', 'tickloom-notification-promo-bars' ),
+            'radius' => __( 'Corner radius (px)', 'tickloom-notification-promo-bars' ),
+        );
         $headings = array(
             'cta' => __( 'CTA button', 'tickloom-notification-promo-bars' ),
             'close' => __( 'Close button', 'tickloom-notification-promo-bars' ),
@@ -558,6 +566,9 @@ final class Admin {
                     if ( 'cta' === $button ) {
                         self::select( 'cta_border_width', __( 'Border thickness', 'tickloom-notification-promo-bars' ), $style['border_width'] ?? '0', $borders );
                         self::color_picker( 'cta_border_color', __( 'Border color', 'tickloom-notification-promo-bars' ), $style['border_color'] ?? '', $style['color'] ?? $ink );
+                        foreach ( $spacing as $key => $label ) {
+                            self::field( 'cta_' . $key, $label, $style[ $key ] ?? '', 'number', 0, Campaign::CTA_SPACING[ $key ] );
+                        }
                     } else {
                         self::field( 'close_symbol', __( 'Close character', 'tickloom-notification-promo-bars' ),
                             Campaign::close_symbol( $config['close_symbol'] ?? '' ) ?? Campaign::DEFAULT_CLOSE_SYMBOL, 'text', 32 );
@@ -703,11 +714,14 @@ final class Admin {
         }
     }
 
-    private static function field( string $key, string $label, string $value, string $type, int $limit = 0 ): void {
+    private static function field( string $key, string $label, string $value, string $type, int $limit = 0, ?int $maximum = null ): void {
         ?>
         <div><label>
             <span><?php echo esc_html( $label ); ?></span>
-            <input name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( self::value( $key, $value ) ); ?>" type="<?php echo esc_attr( $type ); ?>" <?php self::field_state( $key ); ?> <?php if ( $limit ) : ?>maxlength="<?php echo esc_attr( (string) $limit ); ?>"<?php endif; ?>>
+            <input name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( self::value( $key, $value ) ); ?>" type="<?php echo esc_attr( $type ); ?>"
+                <?php self::field_state( $key ); ?>
+                <?php if ( $limit ) : ?>maxlength="<?php echo esc_attr( (string) $limit ); ?>"<?php endif; ?>
+                <?php if ( null !== $maximum ) : ?>min="0" max="<?php echo esc_attr( (string) $maximum ); ?>" step="1"<?php endif; ?>>
         </label><?php self::field_error( $key ); ?></div>
         <?php
     }

@@ -237,6 +237,9 @@ with sync_playwright() as playwright:
     admin.get_by_label('Button URL').fill('/offer/')
     admin.get_by_label('Border thickness').select_option('3')
     admin.get_by_label('Border color').fill('#123abc')
+    admin.get_by_label('Vertical padding (px)', exact=True).fill('9')
+    admin.get_by_label('Horizontal padding (px)', exact=True).fill('18')
+    admin.get_by_label('Corner radius (px)', exact=True).fill('14')
     admin.get_by_label('Close character').fill('↗')
     alignment = admin.get_by_role('group', name='Align text, timer and CTA')
     alignment.get_by_role('radio', name='Right', exact=True).check()
@@ -261,8 +264,10 @@ with sync_playwright() as playwright:
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_text('↗')
     check(preview.locator('.tickloom-pb-cta').evaluate("""cta => {
         const style = getComputedStyle(cta);
-        return style.borderTopWidth === '3px' && style.borderTopColor === 'rgb(18, 58, 188)';
-    }"""), 'The preview displays the custom CTA border and close character')
+        return style.borderTopWidth === '3px' && style.borderTopColor === 'rgb(18, 58, 188)'
+            && style.paddingTop === '9px' && style.paddingLeft === '18px' && style.borderTopLeftRadius === '14px';
+    }"""), 'The preview displays the custom CTA border, padding and radius')
+    expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
     hide_close = admin.get_by_role('checkbox', name='Hide close button')
     hide_close.check()
     admin.get_by_role('button', name='Refresh preview').click()
@@ -295,8 +300,10 @@ with sync_playwright() as playwright:
     public, _ = decision(visitor)
     winner = public['winner']
     check(winner['closeSymbol'] == '↗' and not winner['hideClose']
-          and winner['ctaStyle']['border_width'] == '3' and winner['ctaStyle']['border_color'] == '#123abc',
-          'The published campaign stores the close character and CTA border')
+          and winner['ctaStyle']['border_width'] == '3' and winner['ctaStyle']['border_color'] == '#123abc'
+          and winner['ctaStyle']['padding_block'] == '9' and winner['ctaStyle']['padding_inline'] == '18'
+          and winner['ctaStyle']['radius'] == '14',
+          'The published campaign stores the close character and CTA dimensions')
     check(winner['alignment'] == 'right' and alignment.get_by_role('radio', name='Right', exact=True).is_checked(),
           'Alignment is retained in the editor and projected to the winning bar')
     check(winner['messageHtml'] == '<p>Oferta <strong>na dziś</strong>. <a href="/details/">Szczegóły</a></p>',
@@ -333,6 +340,10 @@ with sync_playwright() as playwright:
     page.goto(homepage)
     expect(page.get_by_role('region', name='Site announcement')).to_be_visible(timeout=10000)
     expect(page.get_by_role('link', name='See offer')).to_be_visible()
+    expect(page.get_by_role('link', name='See offer')).to_have_css('padding-inline-start', '18px')
+    expect(page.get_by_role('link', name='See offer')).to_have_css('padding-block-start', '9px')
+    expect(page.get_by_role('link', name='See offer')).to_have_css('border-top-left-radius', '14px')
+    expect(page.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
     check(page.locator('.tickloom-pb-bar').evaluate("""bar => {
         const box = bar.getBoundingClientRect();
         const close = bar.querySelector('.tickloom-pb-close').getBoundingClientRect();

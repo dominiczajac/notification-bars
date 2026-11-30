@@ -14,7 +14,7 @@
         initialize();
     }
 
-    function styleButton(button, style) {
+    function styleButton(button, style, cta = false) {
         if (!style) return;
         const isColor = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
         if (isColor(style.color)) button.style.color = style.color;
@@ -28,10 +28,20 @@
         if (typeof style.weight === 'string' && /^[4-9]00$/.test(style.weight)) {
             button.style.fontWeight = style.weight;
         }
+        if (!cta) return;
         if (typeof style.border_width === 'string' && /^[0-8]$/.test(style.border_width)) {
             button.style.borderStyle = 'solid';
             button.style.borderWidth = style.border_width + 'px';
             if (isColor(style.border_color)) button.style.borderColor = style.border_color;
+        }
+        for (const [value, property, maximum] of [
+            [style.padding_block, 'padding-block', 24],
+            [style.padding_inline, 'padding-inline', 48],
+            [style.radius, 'border-radius', 48],
+        ]) {
+            if (typeof value === 'string' && /^(?:0|[1-9][0-9]?)$/.test(value) && Number(value) <= maximum) {
+                button.style.setProperty(property, value + 'px');
+            }
         }
     }
 
@@ -190,7 +200,7 @@
                 link.className = 'tickloom-pb-cta';
                 link.href = winner.ctaUrl;
                 link.textContent = winner.ctaLabel;
-                styleButton(link, winner.ctaStyle);
+                styleButton(link, winner.ctaStyle, true);
                 if (winner.newTab) {
                     link.target = '_blank';
                     link.rel = 'noopener noreferrer';

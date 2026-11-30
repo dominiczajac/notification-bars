@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.7\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.8\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -774,3 +774,15 @@ msgstr "Kolor obramowania"
 
 msgid "Enter one visible character for the close button."
 msgstr "Wpisz jeden widoczny znak przycisku zamykania."
+
+msgid "Vertical padding (px)"
+msgstr "Odstęp pionowy (px)"
+
+msgid "Horizontal padding (px)"
+msgstr "Odstęp poziomy (px)"
+
+msgid "Corner radius (px)"
+msgstr "Promień zaokrąglenia (px)"
+
+msgid "Enter a whole number from 0 to %d pixels."
+msgstr "Wpisz liczbę całkowitą od 0 do %d pikseli."

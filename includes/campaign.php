@@ -31,6 +31,7 @@ final class Campaign {
     public const BUTTONS = array( 'cta', 'close' );
     public const ALIGNMENTS = array( 'left', 'center', 'right' );
     public const CTA_BORDER_WIDTHS = array( '0', '1', '2', '3', '4', '5', '6', '7', '8' );
+    public const CTA_SPACING = array( 'padding_block' => 24, 'padding_inline' => 48, 'radius' => 48 );
     public const DEFAULT_CLOSE_SYMBOL = 'X';
     public const BUTTON_COLORS = array( 'color', 'background' );
     public const BUTTON_TYPOGRAPHY = array(
@@ -221,6 +222,17 @@ final class Campaign {
             $saved = self::button_style( $previous['cta_style'] ?? array() );
             $style['border_width'] = self::choice( $input, 'cta_border_width', self::CTA_BORDER_WIDTHS, $saved['border_width'] ?? '0' );
             $style['border_color'] = isset( $input['cta_border_color'] ) ? self::color( $input, 'cta_border_color' ) : ( $saved['border_color'] ?? '' );
+            foreach ( self::CTA_SPACING as $key => $maximum ) {
+                $field = 'cta_' . $key;
+                $value = isset( $input[ $field ] ) ? self::text( $input, $field ) : ( $saved[ $key ] ?? '' );
+                if ( '' !== $value && ! self::valid_cta_spacing( $value, $maximum ) ) {
+                    /* translators: %d: maximum pixel value. */
+                    $message = sprintf( esc_html__( 'Enter a whole number from 0 to %d pixels.', 'tickloom-notification-promo-bars' ), $maximum );
+                    // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Fixed field name and escaped translated message.
+                    throw new Campaign_Field_Error( $field, $message );
+                }
+                $style[ $key ] = $value;
+            }
         }
         return self::button_style( $style );
     }
@@ -249,7 +261,16 @@ final class Campaign {
         if ( is_string( $border ) && sanitize_hex_color( $border ) ) {
             $style['border_color'] = $border;
         }
+        foreach ( self::CTA_SPACING as $key => $maximum ) {
+            if ( self::valid_cta_spacing( $values[ $key ] ?? null, $maximum ) ) {
+                $style[ $key ] = $values[ $key ];
+            }
+        }
         return $style;
+    }
+
+    private static function valid_cta_spacing( $value, int $maximum ): bool {
+        return is_string( $value ) && preg_match( '/^(?:0|[1-9][0-9]?)$/D', $value ) && (int) $value <= $maximum;
     }
 
     public static function devices( array $campaign ): array {
