@@ -28,6 +28,11 @@
         if (typeof style.weight === 'string' && /^[4-9]00$/.test(style.weight)) {
             button.style.fontWeight = style.weight;
         }
+        if (typeof style.border_width === 'string' && /^[0-8]$/.test(style.border_width)) {
+            button.style.borderStyle = 'solid';
+            button.style.borderWidth = style.border_width + 'px';
+            if (isColor(style.border_color)) button.style.borderColor = style.border_color;
+        }
     }
 
     function initialize() {
@@ -192,24 +197,30 @@
                 }
                 inner.append(link);
             }
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'tickloom-pb-close';
-            close.setAttribute('aria-label', slot.dataset.close);
-            close.textContent = '×';
-            styleButton(close, winner.closeStyle);
-            close.addEventListener('click', () => {
-                const id = key(winner);
-                closedHere.add(id);
-                try {
-                    if (!slot.dataset.preview) {
-                        if (winner.dismissHours) localStorage.setItem(id, String(Date.now() + winner.dismissHours * 3600000));
-                        else sessionStorage.setItem(id, '1');
-                    }
-                } catch { /* Page memory still applies. */ }
-                removeBar();
-            });
-            region.append(inner, close);
+            region.append(inner);
+            if (winner.hideClose === true) {
+                region.classList.add('tickloom-pb-no-close');
+            } else {
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'tickloom-pb-close';
+                close.setAttribute('aria-label', slot.dataset.close);
+                const symbol = winner.closeSymbol;
+                close.textContent = typeof symbol === 'string' && symbol.length > 0 && symbol.length <= 32 ? symbol : 'X';
+                styleButton(close, winner.closeStyle);
+                close.addEventListener('click', () => {
+                    const id = key(winner);
+                    closedHere.add(id);
+                    try {
+                        if (!slot.dataset.preview) {
+                            if (winner.dismissHours) localStorage.setItem(id, String(Date.now() + winner.dismissHours * 3600000));
+                            else sessionStorage.setItem(id, '1');
+                        }
+                    } catch { /* Page memory still applies. */ }
+                    removeBar();
+                });
+                region.append(close);
+            }
             slot.replaceChildren(region);
             slot.hidden = false;
             positionBar();

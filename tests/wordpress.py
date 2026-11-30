@@ -114,7 +114,8 @@ with sync_playwright() as playwright:
     admin.locator('#wp-submit').click()
     admin.wait_for_url('**/wp-admin/**')
     admin.goto(screen)
-    expect(admin.get_by_role('heading', name='Tickloom Notification & Promo Bars')).to_be_visible()
+    expect(admin.get_by_role('heading', name='Tickloom bars', exact=True)).to_be_visible()
+    expect(admin.locator('#adminmenu').get_by_role('link', name='Tickloom bars', exact=True)).to_be_visible()
     expect(admin.get_by_role('checkbox', name='Show a Tickloom countdown on this bar')).to_be_disabled()
     check(True, 'The countdown checkbox is disabled without the timer plugin')
 
@@ -131,6 +132,7 @@ with sync_playwright() as playwright:
     auto.goto(homepage)
     empty_bar = auto.locator('.tickloom-pb-coral')
     expect(empty_bar).to_be_visible()
+    expect(empty_bar.get_by_role('button', name='Dismiss announcement')).to_have_text('X')
     check(empty_bar.locator('.tickloom-pb-message').inner_text().strip() == ''
           and admin.get_by_label('Campaign name').input_value() == 'Untitled campaign',
           'A new campaign publishes a visible empty bar with its selected preset and an automatic name')
@@ -233,6 +235,9 @@ with sync_playwright() as playwright:
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
     admin.get_by_label('Button label').fill('See offer')
     admin.get_by_label('Button URL').fill('/offer/')
+    admin.get_by_label('Border thickness').select_option('3')
+    admin.get_by_label('Border color').fill('#123abc')
+    admin.get_by_label('Close character').fill('↗')
     alignment = admin.get_by_role('group', name='Align text, timer and CTA')
     alignment.get_by_role('radio', name='Right', exact=True).check()
     for name, color, fill, font, size, weight in (
@@ -253,6 +258,17 @@ with sync_playwright() as playwright:
     check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
           'The unsaved preview uses the same renderer and scoped CSS')
     check_button_styles(preview)
+    expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_text('↗')
+    check(preview.locator('.tickloom-pb-cta').evaluate("""cta => {
+        const style = getComputedStyle(cta);
+        return style.borderTopWidth === '3px' && style.borderTopColor === 'rgb(18, 58, 188)';
+    }"""), 'The preview displays the custom CTA border and close character')
+    hide_close = admin.get_by_role('checkbox', name='Hide close button')
+    hide_close.check()
+    admin.get_by_role('button', name='Refresh preview').click()
+    expect(preview).to_have_class(re.compile('tickloom-pb-no-close'))
+    expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
+    hide_close.uncheck()
     admin.get_by_label('Campaign status').select_option('draft')
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
@@ -278,6 +294,9 @@ with sync_playwright() as playwright:
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     public, _ = decision(visitor)
     winner = public['winner']
+    check(winner['closeSymbol'] == '↗' and not winner['hideClose']
+          and winner['ctaStyle']['border_width'] == '3' and winner['ctaStyle']['border_color'] == '#123abc',
+          'The published campaign stores the close character and CTA border')
     check(winner['alignment'] == 'right' and alignment.get_by_role('radio', name='Right', exact=True).is_checked(),
           'Alignment is retained in the editor and projected to the winning bar')
     check(winner['messageHtml'] == '<p>Oferta <strong>na dziś</strong>. <a href="/details/">Szczegóły</a></p>',
@@ -420,6 +439,16 @@ with sync_playwright() as playwright:
     compact.close()
 
     admin.goto(edit_url)
+    admin.get_by_role('checkbox', name='Hide close button').check()
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(decision(visitor)[0]['winner']['hideClose'] is True, 'The saved hide option reaches the public resolver')
+    hidden_close = browser.new_page()
+    hidden_close.goto(homepage)
+    hidden_bar = hidden_close.get_by_role('region', name='Site announcement')
+    expect(hidden_bar).to_have_class(re.compile('tickloom-pb-no-close'))
+    expect(hidden_bar.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
+    hidden_close.close()
     admin.get_by_label('Pause this campaign').check()
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()

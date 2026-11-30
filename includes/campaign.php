@@ -30,6 +30,8 @@ final class Campaign {
     );
     public const BUTTONS = array( 'cta', 'close' );
     public const ALIGNMENTS = array( 'left', 'center', 'right' );
+    public const CTA_BORDER_WIDTHS = array( '0', '1', '2', '3', '4', '5', '6', '7', '8' );
+    public const DEFAULT_CLOSE_SYMBOL = 'X';
     public const BUTTON_COLORS = array( 'color', 'background' );
     public const BUTTON_TYPOGRAPHY = array(
         'font' => array( 'system', 'arial', 'georgia', 'mono' ),
@@ -165,7 +167,31 @@ final class Campaign {
             'close_style' => self::button_input( 'close', $input, $previous ),
             'alignment' => self::choice( $input, 'alignment', self::ALIGNMENTS,
                 in_array( $previous['alignment'] ?? '', self::ALIGNMENTS, true ) ? $previous['alignment'] : '' ),
+            'close_symbol' => self::close_symbol_input( $input, $previous ),
+            'hide_close' => isset( $input['close_controls'] )
+                ? '1' === self::text( $input, 'hide_close' )
+                : true === ( $previous['hide_close'] ?? false ),
         );
+    }
+
+    public static function close_symbol( $value ): ?string {
+        return is_string( $value ) && strlen( $value ) <= 32 && preg_match( '/\A(?=[^\p{C}\p{Z}])\X\z/u', $value )
+            ? $value
+            : null;
+    }
+
+    private static function close_symbol_input( array $input, array $previous ): string {
+        if ( ! isset( $input['close_controls'] ) ) {
+            return self::close_symbol( $previous['close_symbol'] ?? '' ) ?? self::DEFAULT_CLOSE_SYMBOL;
+        }
+        $value = trim( self::text( $input, 'close_symbol' ) );
+        if ( '' === $value ) {
+            return self::DEFAULT_CLOSE_SYMBOL;
+        }
+        if ( null === self::close_symbol( $value ) ) {
+            throw new Campaign_Field_Error( 'close_symbol', esc_html__( 'Enter one visible character for the close button.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $value;
     }
 
     public static function alignment( array $campaign ): string {
@@ -191,6 +217,11 @@ final class Campaign {
         foreach ( self::BUTTON_TYPOGRAPHY as $name => $choices ) {
             $style[ $name ] = self::text( $input, $button . '_' . $name );
         }
+        if ( 'cta' === $button ) {
+            $saved = self::button_style( $previous['cta_style'] ?? array() );
+            $style['border_width'] = self::choice( $input, 'cta_border_width', self::CTA_BORDER_WIDTHS, $saved['border_width'] ?? '0' );
+            $style['border_color'] = isset( $input['cta_border_color'] ) ? self::color( $input, 'cta_border_color' ) : ( $saved['border_color'] ?? '' );
+        }
         return self::button_style( $style );
     }
 
@@ -210,6 +241,13 @@ final class Campaign {
             if ( in_array( $values[ $name ] ?? null, $choices, true ) ) {
                 $style[ $name ] = $values[ $name ];
             }
+        }
+        if ( in_array( $values['border_width'] ?? null, self::CTA_BORDER_WIDTHS, true ) ) {
+            $style['border_width'] = $values['border_width'];
+        }
+        $border = $values['border_color'] ?? null;
+        if ( is_string( $border ) && sanitize_hex_color( $border ) ) {
+            $style['border_color'] = $border;
         }
         return $style;
     }

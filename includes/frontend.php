@@ -137,6 +137,8 @@ final class Frontend {
                 'styles' => Campaign::safe_css( is_array( $winner['custom_css'] ?? null ) ? $winner['custom_css'] : array() ),
                 'ctaStyle' => Campaign::button_style( $winner['cta_style'] ?? array() ),
                 'closeStyle' => Campaign::button_style( $winner['close_style'] ?? array() ),
+                'closeSymbol' => Campaign::close_symbol( $winner['close_symbol'] ?? '' ) ?? Campaign::DEFAULT_CLOSE_SYMBOL,
+                'hideClose' => true === ( $winner['hide_close'] ?? false ),
                 'alignment' => Campaign::alignment( $winner ),
                 'timerUrl' => $timer,
                 'timerSize' => $embed['size'] ?? null,

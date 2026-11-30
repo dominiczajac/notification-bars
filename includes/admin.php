@@ -25,8 +25,8 @@ final class Admin {
 
     public static function menu(): void {
         $screen = add_menu_page(
-            __( 'Tickloom Notification & Promo Bars', 'tickloom-notification-promo-bars' ),
-            __( 'Tickloom Bars', 'tickloom-notification-promo-bars' ),
+            __( 'Tickloom bars', 'tickloom-notification-promo-bars' ),
+            __( 'Tickloom bars', 'tickloom-notification-promo-bars' ),
             CAPABILITY,
             SLUG,
             array( self::class, 'render' ),
@@ -154,7 +154,8 @@ final class Admin {
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
-            'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment' );
+            'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
+            'close_controls', 'close_symbol', 'hide_close', 'cta_border_width', 'cta_border_color' );
         foreach ( Campaign::BUTTONS as $button ) {
             foreach ( Campaign::BUTTON_COLORS as $name ) {
                 $fields[] = $button . '_' . $name;
@@ -211,7 +212,7 @@ final class Admin {
         ?>
         <div class="wrap tickloom-pb-admin">
             <header class="tickloom-pb-header">
-                <div><h1><?php esc_html_e( 'Tickloom Notification & Promo Bars', 'tickloom-notification-promo-bars' ); ?></h1>
+                <div><h1><?php esc_html_e( 'Tickloom bars', 'tickloom-notification-promo-bars' ); ?></h1>
                     <p><?php esc_html_e( 'Manage scheduled announcements and offers for your website.', 'tickloom-notification-promo-bars' ); ?></p></div>
                 <nav aria-label="<?php esc_attr_e( 'Campaign navigation', 'tickloom-notification-promo-bars' ); ?>">
                     <a href="<?php echo esc_url( self::url( array() ) . '#tickloom-pb-campaigns' ); ?>"><?php esc_html_e( 'Campaigns', 'tickloom-notification-promo-bars' ); ?></a>
@@ -525,6 +526,10 @@ final class Admin {
         foreach ( Campaign::BUTTON_TYPOGRAPHY['weight'] as $weight ) {
             $weights[ $weight ] = $weight;
         }
+        $borders = array();
+        foreach ( Campaign::CTA_BORDER_WIDTHS as $width ) {
+            $borders[ $width ] = $width . ' px';
+        }
         $headings = array(
             'cta' => __( 'CTA button', 'tickloom-notification-promo-bars' ),
             'close' => __( 'Close button', 'tickloom-notification-promo-bars' ),
@@ -550,6 +555,17 @@ final class Admin {
                     self::select( $button . '_font', __( 'Font family', 'tickloom-notification-promo-bars' ), $style['font'] ?? '', $fonts );
                     self::select( $button . '_size', __( 'Font size', 'tickloom-notification-promo-bars' ), $style['size'] ?? '', $sizes );
                     self::select( $button . '_weight', __( 'Font weight', 'tickloom-notification-promo-bars' ), $style['weight'] ?? '', $weights );
+                    if ( 'cta' === $button ) {
+                        self::select( 'cta_border_width', __( 'Border thickness', 'tickloom-notification-promo-bars' ), $style['border_width'] ?? '0', $borders );
+                        self::color_picker( 'cta_border_color', __( 'Border color', 'tickloom-notification-promo-bars' ), $style['border_color'] ?? '', $style['color'] ?? $ink );
+                    } else {
+                        self::field( 'close_symbol', __( 'Close character', 'tickloom-notification-promo-bars' ),
+                            Campaign::close_symbol( $config['close_symbol'] ?? '' ) ?? Campaign::DEFAULT_CLOSE_SYMBOL, 'text', 32 );
+                        ?>
+                        <input type="hidden" name="close_controls" value="1">
+                        <label><input type="checkbox" name="hide_close" value="1" <?php checked( '1', self::value( 'hide_close', ! empty( $config['hide_close'] ) ? '1' : '' ) ); ?>> <?php esc_html_e( 'Hide close button', 'tickloom-notification-promo-bars' ); ?></label>
+                        <?php
+                    }
                     ?>
                 </div>
             </fieldset>

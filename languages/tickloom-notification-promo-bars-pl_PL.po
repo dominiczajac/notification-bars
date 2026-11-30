@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.6\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.7\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -577,8 +577,8 @@ msgid "Thursday"
 msgstr "Czwartek"
 
 #: includes/admin.php:29
-msgid "Tickloom Bars"
-msgstr "Paski Tickloom"
+msgid "Tickloom bars"
+msgstr "Tickloom paski"
 
 #: includes/admin.php:565
 msgid "Tickloom Countdown Timers"
@@ -759,3 +759,18 @@ msgstr "Do środka"
 #: includes/admin.php
 msgid "Right"
 msgstr "Do prawej"
+
+msgid "Close character"
+msgstr "Znak zamykania"
+
+msgid "Hide close button"
+msgstr "Ukryj przycisk"
+
+msgid "Border thickness"
+msgstr "Grubość obramowania"
+
+msgid "Border color"
+msgstr "Kolor obramowania"
+
+msgid "Enter one visible character for the close button."
+msgstr "Wpisz jeden widoczny znak przycisku zamykania."

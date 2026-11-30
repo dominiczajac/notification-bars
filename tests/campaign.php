@@ -16,6 +16,8 @@ function check( bool $value, string $description ): void {
 }
 
 $zone = new DateTimeZone( 'Europe/Warsaw' );
+check( '↗' === Campaign::close_symbol( '↗' ) && '👩‍💻' === Campaign::close_symbol( '👩‍💻' ), 'Symbols and joined emoji can be used as one close character.' );
+check( '0' === Campaign::close_symbol( '0' ) && null === Campaign::close_symbol( 'AB' ) && null === Campaign::close_symbol( "\n" ), 'The close character retains zero and rejects several characters or invisible controls.' );
 $first = Campaign::local_timestamp( '2026-10-25T02:30', $zone, 'earlier' );
 $second = Campaign::local_timestamp( '2026-10-25T02:30', $zone, 'later' );
 check( 3600 === $second - $first, 'The repeated Warsaw hour has two separate UTC instants.' );

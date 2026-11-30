@@ -29,6 +29,7 @@ html:has(dialog:modal) .tickloom-pb-bar { visibility: hidden; }
     min-height: calc(var(--pb-close-size) + 1.2rem);
 }
 .tickloom-pb-bar[data-alignment="center"] .tickloom-pb-inner { padding-left: var(--pb-close-clearance); }
+.tickloom-pb-no-close { --pb-close-size: 0px; --pb-close-clearance: var(--pb-inset); }
 .tickloom-pb-message { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .tickloom-pb-message:empty { display: none; }
 .tickloom-pb-message p { margin: 0; }
