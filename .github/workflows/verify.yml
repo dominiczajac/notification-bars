@@ -34,9 +34,9 @@ jobs:
       - name: Install test browsers
         run: |
           python3 -m pip install playwright==1.62.0
-          python3 -m playwright install --with-deps chromium firefox
+          python3 -m playwright install --with-deps chromium webkit
       - name: Verify actual installer
-        run: python3 scripts/verify-wordpress.py --engine chromium --engine firefox
+        run: python3 scripts/verify-wordpress.py --engine chromium --engine webkit
       - name: Save verified installer and evidence
         uses: actions/upload-artifact@v4
         with:
