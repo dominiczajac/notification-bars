@@ -133,12 +133,16 @@ def verify_one(lab, engine, run_plugin_check):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine', action='append', choices=('chromium', 'firefox', 'webkit'))
+    parser.add_argument('--installer', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip',
+                        help='Verify this installer and its adjacent JSON build manifest')
     parser.add_argument('--tool-directory', type=Path, help='Reuse downloads with the expected checksums')
     parser.add_argument('--countdown-zip', type=Path, help='Also test quick creation with an installed Tickloom Countdown Timers ZIP')
     parser.add_argument('--minimum', action='store_true', help='Verify WordPress 6.4.0 with PHP 8.1')
     parser.add_argument('--page-cache', action='store_true', help='Verify with WP Super Cache on the first fixture')
     args = parser.parse_args()
     engines = args.engine or ['chromium']
+    manifest = args.installer.with_suffix('.json')
+    profile = json.loads(manifest.read_text()).get('profile')
     for index, engine in enumerate(engines):
         with tempfile.TemporaryDirectory(prefix='tickloom-bars-site-') as folder:
             lab = Path(folder)
@@ -148,7 +152,10 @@ def main():
             if args.page_cache and index == 0:
                 extras.append(PAGE_CACHE)
             prepare_downloads(lab, args.tool_directory, *extras)
-            shutil.copyfile(ROOT / 'dist' / f'{SLUG}.zip', lab / f'{SLUG}.zip')
+            shutil.copyfile(args.installer, lab / f'{SLUG}.zip')
+            shutil.copyfile(manifest, lab / f'{SLUG}.json')
+            if profile == 'directory':
+                shutil.copyfile(ROOT / 'languages' / f'{SLUG}-pl_PL.mo', lab / f'{SLUG}-pl_PL.mo')
             if args.countdown_zip:
                 shutil.copyfile(args.countdown_zip, lab / 'tickloom-countdown-timers.zip')
             verify_one(lab, engine, index == 0)

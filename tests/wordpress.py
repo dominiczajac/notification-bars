@@ -18,7 +18,10 @@ lab = Path(sys.argv[1]).resolve()
 state = json.loads((lab / 'state.json').read_text())
 auth = json.loads((lab / 'auth.json').read_text())
 root = Path(__file__).resolve().parents[1]
-report = json.loads((root / 'dist/tickloom-notification-promo-bars.json').read_text())
+manifest = lab / 'tickloom-notification-promo-bars.json'
+if not manifest.is_file():
+    manifest = root / 'dist/tickloom-notification-promo-bars.json'
+report = json.loads(manifest.read_text())
 slug = report['slug']
 base = state['base']
 assert urlsplit(base).hostname in ('localhost', '127.0.0.1')
@@ -63,6 +66,17 @@ def check(value, label):
     assert value, label
     checks.append(label)
     print('PASS', label, flush=True)
+
+
+if report.get('profile') == 'directory':
+    check(wp('eval', 'echo is_dir(dirname(\\Tickloom\\PromoBars\\FILE) . "/languages") ? "yes" : "no";') == 'no',
+          'The directory installer has no bundled translation directory')
+    wp('eval', f'wp_mkdir_p(WP_LANG_DIR . "/plugins"); if (!copy("/opt/bars-lab/{slug}-pl_PL.mo", '
+               f'WP_LANG_DIR . "/plugins/{slug}-pl_PL.mo")) WP_CLI::error("Could not install fixture translation");')
+    # The plugin loads its post type labels at init, before the CLI eval runs.
+    locale_lookup = f'add_filter("pre_determine_locale", static fn() => "pl_PL"); unload_textdomain("{slug}", true); echo __("Tickloom bars", "{slug}");'
+    check(wp('eval', locale_lookup) == 'Tickloom paski',
+          'WordPress loads the Polish catalog from its standard plugin language directory')
 
 
 def check_button_styles(bar):

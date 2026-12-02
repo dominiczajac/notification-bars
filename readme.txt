@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.11
+Stable tag: 0.4.12
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -38,6 +38,9 @@ Activate Tickloom Countdown Timers on the same site and create a timer. Select i
 To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. The plugin does not record visits, impressions or clicks. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
 
 == Changelog ==
+
+= 0.4.12 =
+* Use WordPress language packs for installs from the plugin directory.
 
 = 0.4.11 =
 * Show eligible bars again after a timed dismissal and remove expired browser entries when checked.

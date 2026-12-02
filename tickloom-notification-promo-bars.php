@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Notification & Promo Bars
  * Description: Show scheduled notification and promotion bars with optional links.
- * Version: 0.4.11
+ * Version: 0.4.12
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.4.11';
+const VERSION = '0.4.12';
 const FILE = __FILE__;
 const SLUG = 'tickloom-notification-promo-bars';
 const CAPABILITY = 'manage_tickloom_bars';
@@ -37,10 +37,12 @@ register_activation_hook( __FILE__, static function ( bool $network_wide ): void
 } );
 
 add_action( 'init', array( Repository::class, 'register' ) );
-add_action( 'init', static function (): void {
-    // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Register the bundled locale for ZIP installs before directory translations exist.
-    load_plugin_textdomain( SLUG, false, dirname( plugin_basename( FILE ) ) . '/languages' );
-}, 0 );
+if ( is_dir( __DIR__ . '/languages' ) ) {
+    add_action( 'init', static function (): void {
+        // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Standalone ZIPs have bundled translations; the directory ZIP uses the standard WordPress language path.
+        load_plugin_textdomain( SLUG, false, dirname( plugin_basename( FILE ) ) . '/languages' );
+    }, 0 );
+}
 Frontend::register();
 
 if ( is_admin() ) {

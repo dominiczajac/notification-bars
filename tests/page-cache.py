@@ -10,7 +10,11 @@ from playwright.sync_api import expect, sync_playwright
 
 lab = Path(sys.argv[1])
 state = json.loads((lab / 'state.json').read_text())
-report = json.loads((Path(__file__).resolve().parents[1] / 'dist/tickloom-notification-promo-bars.json').read_text())
+manifest = lab / 'tickloom-notification-promo-bars.json'
+if not manifest.is_file():
+    manifest = Path(__file__).resolve().parents[1] / 'dist/tickloom-notification-promo-bars.json'
+report = json.loads(manifest.read_text())
+assert hashlib.sha256((lab / f'{report["slug"]}.zip').read_bytes()).hexdigest() == report['zip_sha256']
 base = state['base']
 assert urlsplit(base).hostname == '127.0.0.1'
 docker = ['docker', '--host=unix:///var/run/docker.sock', 'exec', state['web']]
