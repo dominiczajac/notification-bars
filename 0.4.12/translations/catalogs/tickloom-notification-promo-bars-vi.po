@@ -1,0 +1,846 @@
+# Copyright (C) 2026
+# This file is distributed under the GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.12\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-notification-promo-bars\n"
+"POT-Creation-Date: 2026-12-03T08:00:13+00:00\n"
+"PO-Revision-Date: 2026-12-03 09:18+0100\n"
+"Language-Team: vi\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: tickloom-notification-promo-bars\n"
+"X-Generator: WP-CLI 2.12.0\n"
+
+#. Plugin Name of the plugin
+#: tickloom-notification-promo-bars.php
+msgid "Tickloom Notification & Promo Bars"
+msgstr "Tickloom Notification & Promo Bars"
+
+#. Description of the plugin
+#: tickloom-notification-promo-bars.php
+msgid "Show scheduled notification and promotion bars with optional links."
+msgstr ""
+"Hiển thị thanh thông báo và khuyến mãi theo lịch, có thể kèm liên kết."
+
+#: includes/admin.php:31 includes/admin.php:69 includes/admin.php:70
+#: includes/admin.php:259
+msgid "Tickloom bars"
+msgstr "Thanh Tickloom"
+
+#: includes/admin.php:47
+msgid "Campaign name (optional)"
+msgstr "Tên chiến dịch (không bắt buộc)"
+
+#: includes/admin.php:50 includes/admin.php:412
+msgid "Color preset"
+msgstr "Bảng màu có sẵn"
+
+#: includes/admin.php:53 includes/admin.php:735
+msgid "Countdown timer"
+msgstr "Đồng hồ đếm ngược"
+
+#: includes/admin.php:53
+msgid "No timer"
+msgstr "Không dùng bộ đếm"
+
+#: includes/admin.php:55 includes/admin.php:740
+msgid "Create an active timer in Tickloom Countdown Timers first."
+msgstr ""
+"Trước tiên, hãy tạo bộ đếm đang hoạt động trong Tickloom Countdown Timers."
+
+#: includes/admin.php:57 includes/admin.php:738
+msgid ""
+"Install and activate Tickloom Countdown Timers to use a countdown on this "
+"bar."
+msgstr ""
+"Cài đặt và kích hoạt Tickloom Countdown Timers để thêm bộ đếm vào thanh này."
+
+#: includes/admin.php:60
+msgid "Create and publish bar"
+msgstr "Tạo và đăng thanh"
+
+#: includes/admin.php:61
+msgid "Manage bars"
+msgstr "Quản lý thanh"
+
+#: includes/admin.php:96
+msgid "You are not allowed to manage promo bars."
+msgstr "Bạn không có quyền quản lý thanh khuyến mãi."
+
+#: includes/admin.php:104
+msgid "Use the campaign form to save changes."
+msgstr "Dùng biểu mẫu chiến dịch để lưu thay đổi."
+
+#: includes/admin.php:111
+msgid ""
+"The browser requests the active promo bar from this site using the page path"
+" and, where available, the public page or post ID. The plugin does not "
+"record impressions or clicks. Dismissing a bar stores a campaign-specific "
+"entry in browser session storage for the current tab or an expiry time in "
+"local storage. The plugin removes expired local entries when it checks them "
+"on an open page or when a visitor opens another public page that loads the "
+"plugin."
+msgstr ""
+"Trình duyệt yêu cầu thanh khuyến mãi đang chạy từ trang web này bằng đường "
+"dẫn trang và ID của trang hoặc bài viết công khai nếu có. Plugin không ghi "
+"lại lượt hiển thị hay lượt nhấp. Khi người dùng đóng thanh, trình duyệt lưu "
+"bản ghi của chiến dịch trong bộ nhớ phiên của thẻ hiện tại hoặc lưu thời "
+"điểm hết hạn trong bộ nhớ cục bộ. Plugin xóa các bản ghi cục bộ đã hết hạn "
+"khi kiểm tra trên trang đang mở hoặc khi khách mở một trang công khai khác "
+"có tải plugin."
+
+#: includes/admin.php:163 includes/admin.php:254 includes/repository.php:172
+#: includes/repository.php:203
+msgid "The campaign is unavailable."
+msgstr "Chiến dịch không khả dụng."
+
+#: includes/admin.php:166
+msgid "Enter a campaign name of up to 160 bytes."
+msgstr "Nhập tên chiến dịch không quá 160 byte."
+
+#: includes/admin.php:168
+msgid "Untitled campaign"
+msgstr "Chiến dịch chưa đặt tên"
+
+#: includes/admin.php:171
+msgid "Choose Draft or Published."
+msgstr "Chọn “Bản nháp” hoặc “Đã đăng”."
+
+#: includes/admin.php:219
+msgid "A campaign field has an invalid type or is too long."
+msgstr "Một trường chiến dịch có kiểu không hợp lệ hoặc quá dài."
+
+#: includes/admin.php:237 includes/admin.php:239 includes/admin.php:490
+#: includes/admin.php:495
+msgid "Unsaved preview"
+msgstr "Xem trước thay đổi chưa lưu"
+
+#: includes/admin.php:240 includes/frontend.php:43
+msgid "Dismiss announcement"
+msgstr "Đóng thông báo"
+
+#: includes/admin.php:260
+msgid "Manage scheduled announcements and offers for your website."
+msgstr "Quản lý thông báo và ưu đãi theo lịch cho trang web của bạn."
+
+#: includes/admin.php:261
+msgid "Campaign navigation"
+msgstr "Điều hướng chiến dịch"
+
+#: includes/admin.php:262 includes/admin.php:304
+msgid "Campaigns"
+msgstr "Chiến dịch"
+
+#: includes/admin.php:263 includes/admin.php:340 includes/admin.php:373
+msgid "New campaign"
+msgstr "Chiến dịch mới"
+
+#: includes/admin.php:280
+msgid "Clean uninstall"
+msgstr "Gỡ cài đặt hoàn toàn"
+
+#: includes/admin.php:284
+msgid "Delete this site’s campaigns when the plugin is uninstalled"
+msgstr "Xóa các chiến dịch của trang này khi gỡ cài đặt plugin"
+
+#: includes/admin.php:285
+msgid "Save uninstall setting"
+msgstr "Lưu cài đặt gỡ bỏ"
+
+#: includes/admin.php:295 includes/admin.php:455
+msgid "Draft"
+msgstr "Bản nháp"
+
+#: includes/admin.php:296
+msgid "Active"
+msgstr "Đang hoạt động"
+
+#: includes/admin.php:297
+msgid "Paused"
+msgstr "Đã tạm dừng"
+
+#: includes/admin.php:298
+msgid "Scheduled"
+msgstr "Đã lên lịch"
+
+#: includes/admin.php:299
+msgid "Ended"
+msgstr "Đã kết thúc"
+
+#: includes/admin.php:300
+msgid "Trash"
+msgstr "Thùng rác"
+
+#: includes/admin.php:323
+msgid "Restore as draft"
+msgstr "Khôi phục dưới dạng bản nháp"
+
+#: includes/admin.php:325
+msgid "Duplicate"
+msgstr "Nhân bản"
+
+#: includes/admin.php:326
+msgid "Move to trash"
+msgstr "Chuyển vào thùng rác"
+
+#: includes/admin.php:327
+msgid "Reset dismissals"
+msgstr "Đặt lại trạng thái đã đóng"
+
+#: includes/admin.php:333
+msgid "Campaign pages"
+msgstr "Các trang danh sách chiến dịch"
+
+#: includes/admin.php:334
+msgid "Previous page"
+msgstr "Trang trước"
+
+#: includes/admin.php:335
+msgid "Next page"
+msgstr "Trang sau"
+
+#: includes/admin.php:338
+msgid "Create your first campaign to see it here."
+msgstr "Tạo chiến dịch đầu tiên để xem tại đây."
+
+#: includes/admin.php:358
+msgid "Review the highlighted field before saving."
+msgstr "Kiểm tra trường được đánh dấu trước khi lưu."
+
+#: includes/admin.php:366
+msgid "Campaign saved."
+msgstr "Đã lưu chiến dịch."
+
+#: includes/admin.php:368
+msgid "View website"
+msgstr "Xem trang web"
+
+#: includes/admin.php:373
+msgid "Edit campaign"
+msgstr "Sửa chiến dịch"
+
+#: includes/admin.php:374
+msgid "Campaign name"
+msgstr "Tên chiến dịch"
+
+#: includes/admin.php:375
+msgid "The name appears only in the administration area."
+msgstr "Tên chỉ hiển thị trong khu vực quản trị."
+
+#: includes/admin.php:377
+msgid ""
+"Save to show a bar with the selected preset. You can add a message later."
+msgstr "Lưu để hiển thị thanh theo mẫu đã chọn. Bạn có thể thêm nội dung sau."
+
+#: includes/admin.php:380
+msgid "Bar message"
+msgstr "Nội dung thanh"
+
+#: includes/admin.php:401
+msgid "Button label"
+msgstr "Nhãn nút"
+
+#: includes/admin.php:402
+msgid "Button URL"
+msgstr "URL của nút"
+
+#: includes/admin.php:404
+msgid ""
+"The optional button accepts an HTTP or HTTPS URL, a site-relative path "
+"beginning with /, or a fragment."
+msgstr ""
+"Nút không bắt buộc và chấp nhận URL HTTP hoặc HTTPS, đường dẫn tương đối của"
+" trang web bắt đầu bằng / hoặc một đoạn neo."
+
+#: includes/admin.php:405
+msgid "Open the button link in a new tab"
+msgstr "Mở liên kết của nút trong thẻ mới"
+
+#: includes/admin.php:409
+msgid "Appearance and order"
+msgstr "Giao diện và thứ tự"
+
+#: includes/admin.php:411
+msgid "Position"
+msgstr "Vị trí"
+
+#: includes/admin.php:411
+msgid "Bottom"
+msgstr "Dưới cùng"
+
+#: includes/admin.php:411
+msgid "Top"
+msgstr "Trên cùng"
+
+#: includes/admin.php:413
+msgid "Priority"
+msgstr "Mức ưu tiên"
+
+#: includes/admin.php:415
+msgid ""
+"The highest priority wins. If priorities match, the earliest campaign wins."
+msgstr ""
+"Chiến dịch có độ ưu tiên cao nhất sẽ hiển thị. Nếu bằng nhau, chiến dịch "
+"được tạo sớm nhất sẽ hiển thị."
+
+#: includes/admin.php:420
+msgid "Remember dismissal"
+msgstr "Ghi nhớ thao tác đóng"
+
+#: includes/admin.php:420
+msgid "This tab session"
+msgstr "Trong phiên của thẻ này"
+
+#: includes/admin.php:420
+msgid "For a set number of hours"
+msgstr "Trong số giờ đã đặt"
+
+#: includes/admin.php:421
+msgid "Hours remembered in this browser"
+msgstr "Số giờ ghi nhớ trong trình duyệt này"
+
+#: includes/admin.php:423
+msgid "Custom CSS"
+msgstr "CSS tùy chỉnh"
+
+#: includes/admin.php:424
+msgid "Bar style declarations"
+msgstr "Khai báo kiểu của thanh"
+
+#: includes/admin.php:429
+msgid ""
+"Enter declarations for this bar, such as border-radius: 12px; or font-"
+"weight: 700;. Use one per line."
+msgstr ""
+"Nhập một khai báo cho thanh này trên mỗi dòng, chẳng hạn border-radius: "
+"12px; hoặc font-weight: 700;."
+
+#: includes/admin.php:433
+msgid "Display rules"
+msgstr "Quy tắc hiển thị"
+
+#: includes/admin.php:434
+msgid "Display on"
+msgstr "Hiển thị trên"
+
+#: includes/admin.php:435
+msgid "Entire site"
+msgstr "Toàn bộ trang web"
+
+#: includes/admin.php:436
+msgid "All posts"
+msgstr "Tất cả bài viết"
+
+#: includes/admin.php:437
+msgid "All pages"
+msgstr "Tất cả trang"
+
+#: includes/admin.php:438
+msgid "Homepage"
+msgstr "Trang chủ"
+
+#: includes/admin.php:440
+msgid "Include rules"
+msgstr "Quy tắc bao gồm"
+
+#: includes/admin.php:440
+msgid "Exclude rules"
+msgstr "Quy tắc loại trừ"
+
+#: includes/admin.php:449
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions always take "
+"precedence."
+msgstr ""
+"Nhập mỗi dòng một quy tắc, ví dụ 123, exact /offers hoặc prefix /shop. Quy "
+"tắc bao gồm mở rộng phạm vi đã chọn. Khi chọn Toàn bộ trang web, chỉ hiển "
+"thị ở nơi khớp quy tắc. Quy tắc loại trừ được ưu tiên."
+
+#: includes/admin.php:452
+msgid "Schedule and status"
+msgstr "Lịch và trạng thái"
+
+#: includes/admin.php:454
+msgid "Schedule"
+msgstr "Lịch"
+
+#: includes/admin.php:454
+msgid "Always"
+msgstr "Luôn luôn"
+
+#: includes/admin.php:454
+msgid "One date range"
+msgstr "Một khoảng ngày"
+
+#: includes/admin.php:454
+msgid "Weekly"
+msgstr "Hằng tuần"
+
+#: includes/admin.php:455
+msgid "Campaign status"
+msgstr "Trạng thái chiến dịch"
+
+#: includes/admin.php:455
+msgid "Published"
+msgstr "Đã đăng"
+
+#. translators: %s: the saved time zone.
+#: includes/admin.php:457
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "Múi giờ của khoảng ngày: %s"
+
+#: includes/admin.php:460
+msgid "Start"
+msgstr "Bắt đầu"
+
+#: includes/admin.php:460
+msgid "End"
+msgstr "Kết thúc"
+
+#: includes/admin.php:465
+msgid ""
+"Start and end dates are optional. Entering a date switches Always to One "
+"date range. Clear both dates to run without date limits. When a local hour "
+"repeats, the first occurrence is used by default."
+msgstr ""
+"Ngày bắt đầu và kết thúc không bắt buộc. Nhập một ngày sẽ chuyển “Luôn luôn”"
+" thành “Một khoảng ngày”. Xóa cả hai ngày để hiển thị mà không giới hạn "
+"ngày. Khi một giờ địa phương lặp lại, mặc định sẽ dùng lần xuất hiện đầu "
+"tiên."
+
+#: includes/admin.php:467
+msgid "Weekdays for a weekly schedule"
+msgstr "Các ngày trong tuần dùng cho lịch hằng tuần"
+
+#: includes/admin.php:469
+msgid "Monday"
+msgstr "Thứ Hai"
+
+#: includes/admin.php:469
+msgid "Tuesday"
+msgstr "Thứ Ba"
+
+#: includes/admin.php:469
+msgid "Wednesday"
+msgstr "Thứ Tư"
+
+#: includes/admin.php:469
+msgid "Thursday"
+msgstr "Thứ Năm"
+
+#: includes/admin.php:469
+msgid "Friday"
+msgstr "Thứ Sáu"
+
+#: includes/admin.php:469
+msgid "Saturday"
+msgstr "Thứ Bảy"
+
+#: includes/admin.php:469
+msgid "Sunday"
+msgstr "Chủ Nhật"
+
+#: includes/admin.php:479
+msgid "Weekly start"
+msgstr "Giờ bắt đầu hằng tuần"
+
+#: includes/admin.php:480
+msgid "Weekly end"
+msgstr "Giờ kết thúc hằng tuần"
+
+#: includes/admin.php:482
+msgid ""
+"Selecting a weekday or entering a time switches the schedule to Weekly. "
+"Start and end dates still apply. Without selected weekdays, the weekly "
+"schedule applies every day. Blank times use midnight. An end time at or "
+"before the start ends on the following day. Fixed UTC offsets do not follow "
+"daylight saving time."
+msgstr ""
+"Khi chọn một ngày trong tuần hoặc nhập giờ, lịch sẽ chuyển sang “Hằng tuần”."
+" Ngày bắt đầu và ngày kết thúc vẫn được áp dụng. Nếu không chọn ngày nào "
+"trong tuần, lịch hằng tuần áp dụng mỗi ngày. Ô giờ để trống được tính là nửa"
+" đêm. Nếu giờ kết thúc trùng hoặc sớm hơn giờ bắt đầu, thanh sẽ ngừng hiển "
+"thị vào ngày hôm sau. Độ lệch UTC cố định không thay đổi theo giờ mùa hè."
+
+#: includes/admin.php:483
+msgid "Pause this campaign"
+msgstr "Tạm dừng chiến dịch này"
+
+#: includes/admin.php:488
+msgid "Save campaign"
+msgstr "Lưu chiến dịch"
+
+#: includes/admin.php:491
+msgid "Refresh preview"
+msgstr "Cập nhật bản xem trước"
+
+#: includes/admin.php:507
+msgid "Left"
+msgstr "Trái"
+
+#: includes/admin.php:508
+msgid "Center"
+msgstr "Giữa"
+
+#: includes/admin.php:509
+msgid "Right"
+msgstr "Phải"
+
+#: includes/admin.php:513
+msgid "Align text, timer and CTA"
+msgstr "Căn chỉnh văn bản, đồng hồ đếm ngược và CTA"
+
+#: includes/admin.php:528
+msgid "Colors"
+msgstr "Màu sắc"
+
+#: includes/admin.php:530
+msgid "Use custom colors"
+msgstr "Dùng màu tùy chỉnh"
+
+#: includes/admin.php:532
+msgid "Background color"
+msgstr "Màu nền"
+
+#: includes/admin.php:533
+msgid "Text color"
+msgstr "Màu chữ"
+
+#: includes/admin.php:539
+msgid ""
+"Text contrast is below 4.5:1. Choose a darker or lighter color for easier "
+"reading."
+msgstr ""
+"Độ tương phản của văn bản thấp hơn 4.5:1. Chọn màu đậm hơn hoặc nhạt hơn để "
+"dễ đọc."
+
+#. translators: %s: color role, such as Background color.
+#: includes/admin.php:551
+#, php-format
+msgid "%s HEX"
+msgstr "Mã HEX của %s"
+
+#. translators: %s: color role, such as Background color.
+#: includes/admin.php:557
+#, php-format
+msgid "Choose %s"
+msgstr "Chọn %s"
+
+#: includes/admin.php:569
+msgid "Use bar font"
+msgstr "Dùng phông chữ của thanh"
+
+#: includes/admin.php:570
+msgid "System font"
+msgstr "Phông chữ hệ thống"
+
+#: includes/admin.php:573
+msgid "Monospace"
+msgstr "Đơn cách"
+
+#: includes/admin.php:575 includes/admin.php:579
+msgid "Default"
+msgstr "Mặc định"
+
+#: includes/admin.php:588
+msgid "Vertical padding (px)"
+msgstr "Khoảng đệm dọc (px)"
+
+#: includes/admin.php:589
+msgid "Horizontal padding (px)"
+msgstr "Khoảng đệm ngang (px)"
+
+#: includes/admin.php:590
+msgid "Corner radius (px)"
+msgstr "Bán kính góc (px)"
+
+#: includes/admin.php:593
+msgid "CTA button"
+msgstr "Nút kêu gọi hành động"
+
+#: includes/admin.php:594
+msgid "Close button"
+msgstr "Nút đóng"
+
+#: includes/admin.php:612
+msgid "Label color"
+msgstr "Màu nhãn"
+
+#: includes/admin.php:613
+msgid "Fill color"
+msgstr "Màu tô"
+
+#: includes/admin.php:614
+msgid "Font family"
+msgstr "Họ phông chữ"
+
+#: includes/admin.php:615
+msgid "Font size"
+msgstr "Cỡ chữ"
+
+#: includes/admin.php:616
+msgid "Font weight"
+msgstr "Độ đậm của chữ"
+
+#: includes/admin.php:618
+msgid "Border thickness"
+msgstr "Độ dày viền"
+
+#: includes/admin.php:619
+msgid "Border color"
+msgstr "Màu viền"
+
+#: includes/admin.php:624
+msgid "Close character"
+msgstr "Ký tự đóng"
+
+#: includes/admin.php:628
+msgid "Hide close button"
+msgstr "Ẩn nút đóng"
+
+#: includes/admin.php:642
+msgid "Use this color"
+msgstr "Dùng màu này"
+
+#: includes/admin.php:650
+msgid "Mobile"
+msgstr "Điện thoại"
+
+#: includes/admin.php:651
+msgid "Tablet"
+msgstr "Máy tính bảng"
+
+#: includes/admin.php:652
+msgid "Desktop"
+msgstr "Máy tính"
+
+#: includes/admin.php:656
+msgid "Devices"
+msgstr "Thiết bị"
+
+#: includes/admin.php:661
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the bar "
+"on all devices."
+msgstr ""
+"Loại thiết bị được xác định theo chiều rộng vùng hiển thị. Nếu không chọn ô "
+"nào, thanh sẽ hiển thị trên mọi thiết bị."
+
+#: includes/admin.php:673
+msgid "Use the first occurrence by default"
+msgstr "Mặc định dùng lần xuất hiện thứ nhất"
+
+#: includes/admin.php:674
+msgid "First occurrence"
+msgstr "Lần xuất hiện thứ nhất"
+
+#: includes/admin.php:675
+msgid "Second occurrence"
+msgstr "Lần xuất hiện thứ hai"
+
+#: includes/admin.php:693
+msgid "Start if the hour repeats"
+msgstr "Bắt đầu nếu giờ lặp lại"
+
+#: includes/admin.php:693
+msgid "End if the hour repeats"
+msgstr "Kết thúc nếu giờ lặp lại"
+
+#: includes/admin.php:702
+msgid "Upcoming windows in the saved schedule"
+msgstr "Các khoảng thời gian sắp tới trong lịch đã lưu"
+
+#. translators: 1: local start date and time, 2: local end date and time.
+#: includes/admin.php:709
+#, php-format
+msgid "%1$s to %2$s"
+msgstr "Từ %1$s đến %2$s"
+
+#: includes/admin.php:717
+msgid "There are no more windows in this schedule."
+msgstr "Lịch này không còn khoảng thời gian hiển thị nào."
+
+#: includes/admin.php:729
+msgid "Previously selected timer is unavailable"
+msgstr "Bộ đếm đã chọn trước đó không khả dụng"
+
+#: includes/admin.php:733
+msgid "Tickloom Countdown Timers"
+msgstr "Tickloom Countdown Timers"
+
+#: includes/admin.php:734
+msgid "Show a Tickloom countdown on this bar"
+msgstr "Hiển thị bộ đếm Tickloom trên thanh này"
+
+#: includes/admin.php:735
+msgid "Select a timer"
+msgstr "Chọn bộ đếm"
+
+#: includes/admin.php:782
+msgid "Midnight"
+msgstr "Nửa đêm"
+
+#: includes/admin.php:783
+msgid "Mist"
+msgstr "Sương mù"
+
+#: includes/admin.php:784
+msgid "Coral"
+msgstr "San hô"
+
+#: includes/campaign.php:57
+msgid "Keep the campaign message within 4,096 bytes."
+msgstr "Nội dung chiến dịch không được vượt quá 4.096 byte."
+
+#: includes/campaign.php:66
+msgid "Use a button label of up to 120 bytes and a URL of up to 2,048 bytes."
+msgstr ""
+"Nhãn nút không được vượt quá 120 byte và URL không được vượt quá 2.048 byte."
+
+#: includes/campaign.php:80
+msgid "Enter a priority between −1000 and 1000."
+msgstr "Nhập độ ưu tiên từ −1000 đến 1000."
+
+#: includes/campaign.php:100
+msgid "Choose a valid time for the weekly schedule."
+msgstr "Chọn giờ hợp lệ cho lịch hằng tuần."
+
+#: includes/campaign.php:114
+msgid "The end must be after the start."
+msgstr "Thời điểm kết thúc phải sau thời điểm bắt đầu."
+
+#: includes/campaign.php:121
+msgid "Enter public post or page IDs separated by commas."
+msgstr ""
+"Nhập ID của các bài viết hoặc trang công khai, phân tách bằng dấu phẩy."
+
+#: includes/campaign.php:126
+msgid "Every selected post or page must be public and have no password."
+msgstr ""
+"Mọi bài viết hoặc trang được chọn phải công khai và không được bảo vệ bằng "
+"mật khẩu."
+
+#: includes/campaign.php:134
+msgid "Enter a dismissal period between 1 and 720 hours."
+msgstr "Nhập thời gian ẩn thanh sau khi đóng, từ 1 đến 720 giờ."
+
+#: includes/campaign.php:193
+msgid "Enter one visible character for the close button."
+msgstr "Nhập một ký tự hiển thị cho nút đóng."
+
+#. translators: %d: maximum pixel value.
+#: includes/campaign.php:230
+#, php-format
+msgid "Enter a whole number from 0 to %d pixels."
+msgstr "Nhập số nguyên từ 0 đến %d pixel."
+
+#: includes/campaign.php:308
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "CSS tùy chỉnh không được vượt quá 2.048 byte."
+
+#: includes/campaign.php:317
+msgid ""
+"Use supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr ""
+"Dùng khai báo CSS được hỗ trợ với giá trị hợp lệ. Không thể dùng bộ chọn, "
+"URL hoặc quy tắc định vị."
+
+#: includes/campaign.php:344
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "Dùng màu hệ thập lục phân theo định dạng #123456."
+
+#: includes/campaign.php:391 includes/campaign.php:411
+msgid "Keep each set of display rules within 16,384 bytes."
+msgstr "Mỗi nhóm quy tắc hiển thị không được vượt quá 16.384 byte."
+
+#: includes/campaign.php:405
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr ""
+"Nhập ID bài viết hoặc trang, hoặc dùng exact hay prefix theo sau bằng đường "
+"dẫn bắt đầu với / ."
+
+#: includes/campaign.php:459
+msgid "Each campaign field must contain a single value."
+msgstr "Mỗi trường chiến dịch chỉ được chứa một giá trị."
+
+#: includes/campaign.php:471
+msgid "One of the campaign selections is invalid."
+msgstr "Một trong các tùy chọn đã chọn cho chiến dịch không hợp lệ."
+
+#: includes/campaign.php:483
+msgid "Use an HTTP or HTTPS button URL, a site-relative path, or a fragment."
+msgstr ""
+"Dùng URL HTTP hoặc HTTPS, đường dẫn tương đối của trang web hoặc đoạn neo "
+"cho nút."
+
+#: includes/campaign.php:503
+msgid "Enter a valid date and time for both schedule boundaries."
+msgstr "Nhập ngày và giờ hợp lệ cho cả thời điểm bắt đầu và kết thúc lịch."
+
+#: includes/campaign.php:525
+msgid ""
+"This local time does not exist in the selected time zone. Choose another "
+"time."
+msgstr ""
+"Giờ địa phương này không tồn tại trong múi giờ đã chọn. Hãy chọn giờ khác."
+
+#: includes/countdown.php:84
+msgid "Choose an available Tickloom timer for the bar."
+msgstr "Chọn bộ đếm Tickloom khả dụng cho thanh này."
+
+#: includes/frontend.php:42
+msgid "Site announcement"
+msgstr "Thông báo trang web"
+
+#: includes/frontend.php:145
+msgid "Tickloom countdown timer"
+msgstr "Đồng hồ đếm ngược Tickloom"
+
+#: includes/repository.php:19
+msgid "Promo bars"
+msgstr "Thanh khuyến mãi"
+
+#: includes/repository.php:134
+msgid ""
+"The campaign changed since you opened it. Reload the editor before saving."
+msgstr ""
+"Chiến dịch đã thay đổi kể từ khi bạn mở. Hãy tải lại trình soạn thảo trước "
+"khi lưu."
+
+#: includes/repository.php:144
+msgid "The campaign draft could not be created."
+msgstr "Không thể tạo bản nháp chiến dịch."
+
+#: includes/repository.php:155
+msgid ""
+"Another request is saving this campaign. Reload the editor and try again."
+msgstr ""
+"Một yêu cầu khác đang lưu chiến dịch này. Hãy tải lại trình soạn thảo và thử"
+" lại."
+
+#: includes/repository.php:177
+msgid "The configuration could not be duplicated."
+msgstr "Không thể sao chép cấu hình."
+
+#: includes/repository.php:190 includes/repository.php:227
+msgid "The configuration could not be saved."
+msgstr "Không thể lưu cấu hình."
+
+#: includes/repository.php:237
+msgid "WordPress could not change the campaign status."
+msgstr "WordPress không thể thay đổi trạng thái chiến dịch."
+
+#: tickloom-notification-promo-bars.php:31
+msgid "Activate Tickloom Notification & Promo Bars separately on each site."
+msgstr ""
+"Kích hoạt Tickloom Notification & Promo Bars riêng trên từng trang web."

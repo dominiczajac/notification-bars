@@ -1,0 +1,853 @@
+# Copyright (C) 2026
+# This file is distributed under the GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.12\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-notification-promo-bars\n"
+"POT-Creation-Date: 2026-12-03T08:00:13+00:00\n"
+"PO-Revision-Date: 2026-12-03 09:18+0100\n"
+"Language-Team: pl_PL\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"X-Domain: tickloom-notification-promo-bars\n"
+"X-Generator: WP-CLI 2.12.0\n"
+
+#. Plugin Name of the plugin
+#: tickloom-notification-promo-bars.php
+msgid "Tickloom Notification & Promo Bars"
+msgstr "Tickloom Notification & Promo Bars"
+
+#. Description of the plugin
+#: tickloom-notification-promo-bars.php
+msgid "Show scheduled notification and promotion bars with optional links."
+msgstr ""
+"Wyświetlaj zaplanowane paski powiadomień i promocji z opcjonalnymi "
+"odnośnikami."
+
+#: includes/admin.php:31 includes/admin.php:69 includes/admin.php:70
+#: includes/admin.php:259
+msgid "Tickloom bars"
+msgstr "Tickloom paski"
+
+#: includes/admin.php:47
+msgid "Campaign name (optional)"
+msgstr "Nazwa kampanii (opcjonalnie)"
+
+#: includes/admin.php:50 includes/admin.php:412
+msgid "Color preset"
+msgstr "Wstępnie ustawiony kolor"
+
+#: includes/admin.php:53 includes/admin.php:735
+msgid "Countdown timer"
+msgstr "Minutnik"
+
+#: includes/admin.php:53
+msgid "No timer"
+msgstr "Bez timera"
+
+#: includes/admin.php:55 includes/admin.php:740
+msgid "Create an active timer in Tickloom Countdown Timers first."
+msgstr "Najpierw utwórz aktywny timer w licznikach odliczających Tickloom."
+
+#: includes/admin.php:57 includes/admin.php:738
+msgid ""
+"Install and activate Tickloom Countdown Timers to use a countdown on this "
+"bar."
+msgstr ""
+"Zainstaluj i aktywuj liczniki odliczania Tickloom, aby korzystać z "
+"odliczania na tym pasku."
+
+#: includes/admin.php:60
+msgid "Create and publish bar"
+msgstr "Utwórz i opublikuj pasek"
+
+#: includes/admin.php:61
+msgid "Manage bars"
+msgstr "Zarządzaj paskami"
+
+#: includes/admin.php:96
+msgid "You are not allowed to manage promo bars."
+msgstr "Nie masz uprawnień do zarządzania paskami promocyjnymi."
+
+#: includes/admin.php:104
+msgid "Use the campaign form to save changes."
+msgstr "Skorzystaj z formularza kampanii, aby zapisać zmiany."
+
+#: includes/admin.php:111
+msgid ""
+"The browser requests the active promo bar from this site using the page path"
+" and, where available, the public page or post ID. The plugin does not "
+"record impressions or clicks. Dismissing a bar stores a campaign-specific "
+"entry in browser session storage for the current tab or an expiry time in "
+"local storage. The plugin removes expired local entries when it checks them "
+"on an open page or when a visitor opens another public page that loads the "
+"plugin."
+msgstr ""
+"Przeglądarka pobiera aktywny pasek z tej samej witryny, przesyłając ścieżkę "
+"strony i, jeśli jest dostępny, identyfikator publicznej strony lub wpisu. "
+"Wtyczka nie rejestruje wyświetleń ani kliknięć. Po zamknięciu paska "
+"przeglądarka przechowuje wpis kampanii w pamięci sesji bieżącej karty lub "
+"zapisuje czas wygaśnięcia w pamięci lokalnej. Wtyczka usuwa wygasłe wpisy z "
+"pamięci lokalnej przy ich sprawdzaniu w otwartej karcie albo po otwarciu "
+"kolejnej publicznej strony, która ładuje wtyczkę."
+
+#: includes/admin.php:163 includes/admin.php:254 includes/repository.php:172
+#: includes/repository.php:203
+msgid "The campaign is unavailable."
+msgstr "Kampania jest niedostępna."
+
+#: includes/admin.php:166
+msgid "Enter a campaign name of up to 160 bytes."
+msgstr "Wpisz nazwę kampanii o długości do 160 bajtów."
+
+#: includes/admin.php:168
+msgid "Untitled campaign"
+msgstr "Kampania bez nazwy"
+
+#: includes/admin.php:171
+msgid "Choose Draft or Published."
+msgstr "Wybierz status Szkic lub Opublikowana."
+
+#: includes/admin.php:219
+msgid "A campaign field has an invalid type or is too long."
+msgstr "Pole kampanii ma nieprawidłowy typ lub jest za długie."
+
+#: includes/admin.php:237 includes/admin.php:239 includes/admin.php:490
+#: includes/admin.php:495
+msgid "Unsaved preview"
+msgstr "Podgląd niezapisanych zmian"
+
+#: includes/admin.php:240 includes/frontend.php:43
+msgid "Dismiss announcement"
+msgstr "Zamknij komunikat"
+
+#: includes/admin.php:260
+msgid "Manage scheduled announcements and offers for your website."
+msgstr "Zarządzaj zaplanowanymi ogłoszeniami i ofertami dla swojej witryny."
+
+#: includes/admin.php:261
+msgid "Campaign navigation"
+msgstr "Nawigacja w kampanii"
+
+#: includes/admin.php:262 includes/admin.php:304
+msgid "Campaigns"
+msgstr "Kampanie"
+
+#: includes/admin.php:263 includes/admin.php:340 includes/admin.php:373
+msgid "New campaign"
+msgstr "Nowa kampania"
+
+#: includes/admin.php:280
+msgid "Clean uninstall"
+msgstr "Czyste odinstalowanie"
+
+#: includes/admin.php:284
+msgid "Delete this site’s campaigns when the plugin is uninstalled"
+msgstr "Usuń kampanie tej witryny po odinstalowaniu wtyczki"
+
+#: includes/admin.php:285
+msgid "Save uninstall setting"
+msgstr "Zapisz ustawienia dezinstalacji"
+
+#: includes/admin.php:295 includes/admin.php:455
+msgid "Draft"
+msgstr "Szkic"
+
+#: includes/admin.php:296
+msgid "Active"
+msgstr "Aktywna"
+
+#: includes/admin.php:297
+msgid "Paused"
+msgstr "Wstrzymana"
+
+#: includes/admin.php:298
+msgid "Scheduled"
+msgstr "Zaplanowana"
+
+#: includes/admin.php:299
+msgid "Ended"
+msgstr "Zakończona"
+
+#: includes/admin.php:300
+msgid "Trash"
+msgstr "Kosz"
+
+#: includes/admin.php:323
+msgid "Restore as draft"
+msgstr "Przywróć jako szkic"
+
+#: includes/admin.php:325
+msgid "Duplicate"
+msgstr "Duplikat"
+
+#: includes/admin.php:326
+msgid "Move to trash"
+msgstr "Przenieś do kosza"
+
+#: includes/admin.php:327
+msgid "Reset dismissals"
+msgstr "Zresetuj zapamiętane zamknięcia"
+
+#: includes/admin.php:333
+msgid "Campaign pages"
+msgstr "Strony kampanii"
+
+#: includes/admin.php:334
+msgid "Previous page"
+msgstr "Poprzednia strona"
+
+#: includes/admin.php:335
+msgid "Next page"
+msgstr "Następna strona"
+
+#: includes/admin.php:338
+msgid "Create your first campaign to see it here."
+msgstr "Utwórz swoją pierwszą kampanię, aby zobaczyć ją tutaj."
+
+#: includes/admin.php:358
+msgid "Review the highlighted field before saving."
+msgstr "Przed zapisaniem popraw wyróżnione pole."
+
+#: includes/admin.php:366
+msgid "Campaign saved."
+msgstr "Zapisano kampanię."
+
+#: includes/admin.php:368
+msgid "View website"
+msgstr "Zobacz witrynę"
+
+#: includes/admin.php:373
+msgid "Edit campaign"
+msgstr "Edytuj kampanię"
+
+#: includes/admin.php:374
+msgid "Campaign name"
+msgstr "Nazwa kampanii"
+
+#: includes/admin.php:375
+msgid "The name appears only in the administration area."
+msgstr "Nazwa pojawia się tylko w obszarze administracyjnym."
+
+#: includes/admin.php:377
+msgid ""
+"Save to show a bar with the selected preset. You can add a message later."
+msgstr ""
+"Zapisz, aby wyświetlić pasek w wybranym szablonie. Treść możesz dodać "
+"później."
+
+#: includes/admin.php:380
+msgid "Bar message"
+msgstr "Treść paska"
+
+#: includes/admin.php:401
+msgid "Button label"
+msgstr "Etykieta przycisku"
+
+#: includes/admin.php:402
+msgid "Button URL"
+msgstr "Przycisk URL"
+
+#: includes/admin.php:404
+msgid ""
+"The optional button accepts an HTTP or HTTPS URL, a site-relative path "
+"beginning with /, or a fragment."
+msgstr ""
+"Opcjonalny przycisk może prowadzić do adresu URL HTTP lub HTTPS, ścieżki "
+"względnej zaczynającej się od / albo do fragmentu strony."
+
+#: includes/admin.php:405
+msgid "Open the button link in a new tab"
+msgstr "Otwórz link do przycisku w nowej karcie"
+
+#: includes/admin.php:409
+msgid "Appearance and order"
+msgstr "Wygląd i porządek"
+
+#: includes/admin.php:411
+msgid "Position"
+msgstr "Pozycja"
+
+#: includes/admin.php:411
+msgid "Bottom"
+msgstr "U dołu"
+
+#: includes/admin.php:411
+msgid "Top"
+msgstr "U góry"
+
+#: includes/admin.php:413
+msgid "Priority"
+msgstr "Priorytet"
+
+#: includes/admin.php:415
+msgid ""
+"The highest priority wins. If priorities match, the earliest campaign wins."
+msgstr ""
+"Wygrywa najwyższy priorytet. Jeśli priorytety są zgodne, wygrywa kampania "
+"najwcześniejsza."
+
+#: includes/admin.php:420
+msgid "Remember dismissal"
+msgstr "Zapamiętywanie zamknięcia"
+
+#: includes/admin.php:420
+msgid "This tab session"
+msgstr "Ta sesja karty"
+
+#: includes/admin.php:420
+msgid "For a set number of hours"
+msgstr "Na określoną liczbę godzin"
+
+#: includes/admin.php:421
+msgid "Hours remembered in this browser"
+msgstr "Godziny zapamiętane w tej przeglądarce"
+
+#: includes/admin.php:423
+msgid "Custom CSS"
+msgstr "Niestandardowy CSS"
+
+#: includes/admin.php:424
+msgid "Bar style declarations"
+msgstr "Deklaracje stylu barowego"
+
+#: includes/admin.php:429
+msgid ""
+"Enter declarations for this bar, such as border-radius: 12px; or font-"
+"weight: 700;. Use one per line."
+msgstr ""
+"Wpisz deklaracje CSS tego paska, np. border-radius: 12px; lub font-weight: "
+"700;. Wpisuj jedną deklarację w wierszu."
+
+#: includes/admin.php:433
+msgid "Display rules"
+msgstr "Reguły wyświetlania"
+
+#: includes/admin.php:434
+msgid "Display on"
+msgstr "Wyświetlaj na"
+
+#: includes/admin.php:435
+msgid "Entire site"
+msgstr "Cała witryna"
+
+#: includes/admin.php:436
+msgid "All posts"
+msgstr "Wszystkie wpisy"
+
+#: includes/admin.php:437
+msgid "All pages"
+msgstr "Wszystkie strony"
+
+#: includes/admin.php:438
+msgid "Homepage"
+msgstr "Strona główna"
+
+#: includes/admin.php:440
+msgid "Include rules"
+msgstr "Reguły uwzględniania"
+
+#: includes/admin.php:440
+msgid "Exclude rules"
+msgstr "Reguły wykluczania"
+
+#: includes/admin.php:449
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions always take "
+"precedence."
+msgstr ""
+"Użyj jednej reguły w wierszu, np. 123, exact /oferty lub prefix /sklep. "
+"Reguły uwzględniania rozszerzają wybrany zakres. Przy opcji Cała witryna "
+"ograniczają wyświetlanie do pasujących pozycji. Wykluczenia zawsze mają "
+"pierwszeństwo."
+
+#: includes/admin.php:452
+msgid "Schedule and status"
+msgstr "Harmonogram i stan"
+
+#: includes/admin.php:454
+msgid "Schedule"
+msgstr "Harmonogram"
+
+#: includes/admin.php:454
+msgid "Always"
+msgstr "Zawsze"
+
+#: includes/admin.php:454
+msgid "One date range"
+msgstr "Jeden zakres dat"
+
+#: includes/admin.php:454
+msgid "Weekly"
+msgstr "Co tydzień"
+
+#: includes/admin.php:455
+msgid "Campaign status"
+msgstr "Stan kampanii"
+
+#: includes/admin.php:455
+msgid "Published"
+msgstr "Opublikowana"
+
+#. translators: %s: the saved time zone.
+#: includes/admin.php:457
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "Strefa czasowa zakresu dat: %s"
+
+#: includes/admin.php:460
+msgid "Start"
+msgstr "Start"
+
+#: includes/admin.php:460
+msgid "End"
+msgstr "Koniec"
+
+#: includes/admin.php:465
+msgid ""
+"Start and end dates are optional. Entering a date switches Always to One "
+"date range. Clear both dates to run without date limits. When a local hour "
+"repeats, the first occurrence is used by default."
+msgstr ""
+"Daty rozpoczęcia i zakończenia są opcjonalne. Wpisanie daty przełącza opcję "
+"Zawsze na Jeden zakres dat. Wyczyść obie daty, aby wyświetlać pasek bez "
+"ograniczeń czasowych. Gdy lokalna godzina występuje dwukrotnie, domyślnie "
+"używana jest pierwsza z nich."
+
+#: includes/admin.php:467
+msgid "Weekdays for a weekly schedule"
+msgstr "Dni tygodnia dla harmonogramu tygodniowego"
+
+#: includes/admin.php:469
+msgid "Monday"
+msgstr "Poniedziałek"
+
+#: includes/admin.php:469
+msgid "Tuesday"
+msgstr "Wtorek"
+
+#: includes/admin.php:469
+msgid "Wednesday"
+msgstr "Środa"
+
+#: includes/admin.php:469
+msgid "Thursday"
+msgstr "Czwartek"
+
+#: includes/admin.php:469
+msgid "Friday"
+msgstr "Piątek"
+
+#: includes/admin.php:469
+msgid "Saturday"
+msgstr "Sobota"
+
+#: includes/admin.php:469
+msgid "Sunday"
+msgstr "Niedziela"
+
+#: includes/admin.php:479
+msgid "Weekly start"
+msgstr "Godzina rozpoczęcia"
+
+#: includes/admin.php:480
+msgid "Weekly end"
+msgstr "Godzina zakończenia"
+
+#: includes/admin.php:482
+msgid ""
+"Selecting a weekday or entering a time switches the schedule to Weekly. "
+"Start and end dates still apply. Without selected weekdays, the weekly "
+"schedule applies every day. Blank times use midnight. An end time at or "
+"before the start ends on the following day. Fixed UTC offsets do not follow "
+"daylight saving time."
+msgstr ""
+"Wybranie dnia lub wpisanie godziny przełącza harmonogram na tryb tygodniowy."
+" Daty rozpoczęcia i zakończenia nadal obowiązują. Jeśli nie wybierzesz dni, "
+"harmonogram będzie obowiązywał codziennie. Puste godziny oznaczają północ. "
+"Jeśli godzina zakończenia jest równa godzinie rozpoczęcia lub wcześniejsza, "
+"przedział kończy się następnego dnia. Stałe przesunięcia względem UTC nie "
+"uwzględniają zmiany czasu."
+
+#: includes/admin.php:483
+msgid "Pause this campaign"
+msgstr "Wstrzymaj tę kampanię"
+
+#: includes/admin.php:488
+msgid "Save campaign"
+msgstr "Zapisz kampanię"
+
+#: includes/admin.php:491
+msgid "Refresh preview"
+msgstr "Odśwież podgląd"
+
+#: includes/admin.php:507
+msgid "Left"
+msgstr "Do lewej"
+
+#: includes/admin.php:508
+msgid "Center"
+msgstr "Do środka"
+
+#: includes/admin.php:509
+msgid "Right"
+msgstr "Do prawej"
+
+#: includes/admin.php:513
+msgid "Align text, timer and CTA"
+msgstr "Wyrównanie tekstu, licznika i CTA"
+
+#: includes/admin.php:528
+msgid "Colors"
+msgstr "Kolory"
+
+#: includes/admin.php:530
+msgid "Use custom colors"
+msgstr "Użyj własnych kolorów"
+
+#: includes/admin.php:532
+msgid "Background color"
+msgstr "Kolor tła"
+
+#: includes/admin.php:533
+msgid "Text color"
+msgstr "Kolor tekstu"
+
+#: includes/admin.php:539
+msgid ""
+"Text contrast is below 4.5:1. Choose a darker or lighter color for easier "
+"reading."
+msgstr ""
+"Kontrast tekstu jest poniżej 4,5:1. Wybierz ciemniejszy lub jaśniejszy "
+"kolor, aby ułatwić czytanie."
+
+#. translators: %s: color role, such as Background color.
+#: includes/admin.php:551
+#, php-format
+msgid "%s HEX"
+msgstr "%s HEX"
+
+#. translators: %s: color role, such as Background color.
+#: includes/admin.php:557
+#, php-format
+msgid "Choose %s"
+msgstr "Wybierz kolor (%s)"
+
+#: includes/admin.php:569
+msgid "Use bar font"
+msgstr "Użyj czcionki paska"
+
+#: includes/admin.php:570
+msgid "System font"
+msgstr "Czcionka systemowa"
+
+#: includes/admin.php:573
+msgid "Monospace"
+msgstr "Stała szerokość znaków"
+
+#: includes/admin.php:575 includes/admin.php:579
+msgid "Default"
+msgstr "Domyślnie"
+
+#: includes/admin.php:588
+msgid "Vertical padding (px)"
+msgstr "Odstęp pionowy (px)"
+
+#: includes/admin.php:589
+msgid "Horizontal padding (px)"
+msgstr "Odstęp poziomy (px)"
+
+#: includes/admin.php:590
+msgid "Corner radius (px)"
+msgstr "Promień zaokrąglenia (px)"
+
+#: includes/admin.php:593
+msgid "CTA button"
+msgstr "Przycisk CTA"
+
+#: includes/admin.php:594
+msgid "Close button"
+msgstr "Przycisk zamykania"
+
+#: includes/admin.php:612
+msgid "Label color"
+msgstr "Kolor napisu lub ikony"
+
+#: includes/admin.php:613
+msgid "Fill color"
+msgstr "Kolor tła przycisku"
+
+#: includes/admin.php:614
+msgid "Font family"
+msgstr "Krój pisma"
+
+#: includes/admin.php:615
+msgid "Font size"
+msgstr "Rozmiar pisma"
+
+#: includes/admin.php:616
+msgid "Font weight"
+msgstr "Grubość pisma"
+
+#: includes/admin.php:618
+msgid "Border thickness"
+msgstr "Grubość obramowania"
+
+#: includes/admin.php:619
+msgid "Border color"
+msgstr "Kolor obramowania"
+
+#: includes/admin.php:624
+msgid "Close character"
+msgstr "Znak zamykania"
+
+#: includes/admin.php:628
+msgid "Hide close button"
+msgstr "Ukryj przycisk"
+
+#: includes/admin.php:642
+msgid "Use this color"
+msgstr "Użyj tego koloru"
+
+#: includes/admin.php:650
+msgid "Mobile"
+msgstr "Telefon"
+
+#: includes/admin.php:651
+msgid "Tablet"
+msgstr "Tablet"
+
+#: includes/admin.php:652
+msgid "Desktop"
+msgstr "Komputer"
+
+#: includes/admin.php:656
+msgid "Devices"
+msgstr "Urządzenia"
+
+#: includes/admin.php:661
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the bar "
+"on all devices."
+msgstr ""
+"Typ urządzenia zależy od szerokości widoku. Jeśli nic nie zaznaczysz, pasek "
+"będzie widoczny na wszystkich urządzeniach."
+
+#: includes/admin.php:673
+msgid "Use the first occurrence by default"
+msgstr "Domyślnie użyj pierwszego wystąpienia"
+
+#: includes/admin.php:674
+msgid "First occurrence"
+msgstr "Pierwsze wystąpienie"
+
+#: includes/admin.php:675
+msgid "Second occurrence"
+msgstr "Drugie wystąpienie"
+
+#: includes/admin.php:693
+msgid "Start if the hour repeats"
+msgstr "Rozpocznij, jeśli godzina się powtórzy"
+
+#: includes/admin.php:693
+msgid "End if the hour repeats"
+msgstr "Zakończ, jeśli godzina się powtórzy"
+
+#: includes/admin.php:702
+msgid "Upcoming windows in the saved schedule"
+msgstr "Najbliższe okresy w zapisanym harmonogramie"
+
+#. translators: 1: local start date and time, 2: local end date and time.
+#: includes/admin.php:709
+#, php-format
+msgid "%1$s to %2$s"
+msgstr "Od %1$s do %2$s"
+
+#: includes/admin.php:717
+msgid "There are no more windows in this schedule."
+msgstr "W tym harmonogramie nie ma już kolejnych okresów."
+
+#: includes/admin.php:729
+msgid "Previously selected timer is unavailable"
+msgstr "Poprzednio wybrany timer jest niedostępny"
+
+#: includes/admin.php:733
+msgid "Tickloom Countdown Timers"
+msgstr "Tickloom Timery odliczające"
+
+#: includes/admin.php:734
+msgid "Show a Tickloom countdown on this bar"
+msgstr "Pokaż odliczanie Tickloom na tym pasku"
+
+#: includes/admin.php:735
+msgid "Select a timer"
+msgstr "Wybierz minutnik"
+
+#: includes/admin.php:782
+msgid "Midnight"
+msgstr "Północ"
+
+#: includes/admin.php:783
+msgid "Mist"
+msgstr "Mgła"
+
+#: includes/admin.php:784
+msgid "Coral"
+msgstr "Koral"
+
+#: includes/campaign.php:57
+msgid "Keep the campaign message within 4,096 bytes."
+msgstr "Przekaz kampanii nie powinien przekraczać 4096 bajtów."
+
+#: includes/campaign.php:66
+msgid "Use a button label of up to 120 bytes and a URL of up to 2,048 bytes."
+msgstr ""
+"Etykieta przycisku może mieć do 120 bajtów, a adres URL do 2048 bajtów."
+
+#: includes/campaign.php:80
+msgid "Enter a priority between −1000 and 1000."
+msgstr "Wprowadź priorytet z zakresu od –1000 do 1000."
+
+#: includes/campaign.php:100
+msgid "Choose a valid time for the weekly schedule."
+msgstr "Wybierz prawidłową godzinę w harmonogramie tygodniowym."
+
+#: includes/campaign.php:114
+msgid "The end must be after the start."
+msgstr "Koniec musi nastąpić po rozpoczęciu."
+
+#: includes/campaign.php:121
+msgid "Enter public post or page IDs separated by commas."
+msgstr ""
+"Wpisz identyfikatory publicznych postów lub stron, oddzielając je "
+"przecinkami."
+
+#: includes/campaign.php:126
+msgid "Every selected post or page must be public and have no password."
+msgstr "Każdy wybrany post lub strona musi być publiczna i nie mieć hasła."
+
+#: includes/campaign.php:134
+msgid "Enter a dismissal period between 1 and 720 hours."
+msgstr ""
+"Podaj, przez ile godzin pasek ma pozostać ukryty po zamknięciu. Wpisz od 1 "
+"do 720 godzin."
+
+#: includes/campaign.php:193
+msgid "Enter one visible character for the close button."
+msgstr "Wpisz jeden widoczny znak przycisku zamykania."
+
+#. translators: %d: maximum pixel value.
+#: includes/campaign.php:230
+#, php-format
+msgid "Enter a whole number from 0 to %d pixels."
+msgstr "Wpisz liczbę całkowitą od 0 do %d pikseli."
+
+#: includes/campaign.php:308
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "Zachowaj niestandardowy CSS w granicach 2048 bajtów."
+
+#: includes/campaign.php:317
+msgid ""
+"Use supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr ""
+"Użyj obsługiwanych deklaracji CSS z prawidłowymi wartościami. Selektory, "
+"adresy URL i reguły pozycjonowania są niedostępne."
+
+#: includes/campaign.php:344
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "Użyj kolorów szesnastkowych w formacie #123456."
+
+#: includes/campaign.php:391 includes/campaign.php:411
+msgid "Keep each set of display rules within 16,384 bytes."
+msgstr "Każdy zestaw reguł wyświetlania może mieć do 16 384 bajtów."
+
+#: includes/campaign.php:405
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr ""
+"Wpisz identyfikator wpisu lub strony albo użyj exact lub prefix, a następnie"
+" ścieżki zaczynającej się od /."
+
+#: includes/campaign.php:459
+msgid "Each campaign field must contain a single value."
+msgstr "Każde pole kampanii musi zawierać jedną wartość."
+
+#: includes/campaign.php:471
+msgid "One of the campaign selections is invalid."
+msgstr "Jeden z wyborów kampanii jest nieprawidłowy."
+
+#: includes/campaign.php:483
+msgid "Use an HTTP or HTTPS button URL, a site-relative path, or a fragment."
+msgstr ""
+"Użyj adresu URL HTTP lub HTTPS, ścieżki względnej wobec witryny albo "
+"fragmentu strony."
+
+#: includes/campaign.php:503
+msgid "Enter a valid date and time for both schedule boundaries."
+msgstr "Wprowadź prawidłową datę i godzinę dla obu granic harmonogramu."
+
+#: includes/campaign.php:525
+msgid ""
+"This local time does not exist in the selected time zone. Choose another "
+"time."
+msgstr ""
+"Ten czas lokalny nie istnieje w wybranej strefie czasowej. Wybierz inny "
+"termin."
+
+#: includes/countdown.php:84
+msgid "Choose an available Tickloom timer for the bar."
+msgstr "Wybierz dostępny timer Tickloom dla paska."
+
+#: includes/frontend.php:42
+msgid "Site announcement"
+msgstr "Komunikat witryny"
+
+#: includes/frontend.php:145
+msgid "Tickloom countdown timer"
+msgstr "Minutnik Tickloom"
+
+#: includes/repository.php:19
+msgid "Promo bars"
+msgstr "Paski promocyjne"
+
+#: includes/repository.php:134
+msgid ""
+"The campaign changed since you opened it. Reload the editor before saving."
+msgstr ""
+"Kampania uległa zmianie od czasu jej otwarcia. Załaduj ponownie edytor przed"
+" zapisaniem."
+
+#: includes/repository.php:144
+msgid "The campaign draft could not be created."
+msgstr "Nie można utworzyć wersji roboczej kampanii."
+
+#: includes/repository.php:155
+msgid ""
+"Another request is saving this campaign. Reload the editor and try again."
+msgstr ""
+"Kolejną prośbą jest zapisanie tej kampanii. Załaduj ponownie edytor i "
+"spróbuj ponownie."
+
+#: includes/repository.php:177
+msgid "The configuration could not be duplicated."
+msgstr "Nie można powielić konfiguracji."
+
+#: includes/repository.php:190 includes/repository.php:227
+msgid "The configuration could not be saved."
+msgstr "Nie można zapisać konfiguracji."
+
+#: includes/repository.php:237
+msgid "WordPress could not change the campaign status."
+msgstr "WordPress nie mógł zmienić statusu kampanii."
+
+#: tickloom-notification-promo-bars.php:31
+msgid "Activate Tickloom Notification & Promo Bars separately on each site."
+msgstr ""
+"Aktywuj paski powiadomień i promocji Tickloom osobno w każdej witrynie."

@@ -1,0 +1,227 @@
+{
+  "plugin": "Tickloom Notification & Promo Bars",
+  "version": "0.4.12",
+  "source": {
+    "url": "https://downloads.wordpress.org/plugin/tickloom-notification-promo-bars.0.4.12.zip",
+    "svn_revision": 3841259,
+    "sha256": "197901cd0a477fafbf5bf10afac863fa4dd8093c656911d343661a94712f36ab",
+    "catalog_generator": "WP-CLI i18n make-pot 2.12.0"
+  },
+  "checks": {
+    "message_ids_per_locale": 182,
+    "catalog_pairs": 12,
+    "format_strings_per_locale": 5,
+    "catalog_checks": [
+      "Matched all gettext message IDs to the exact published source",
+      "Checked PHP format placeholders, CSS and path literals, and numeric limits",
+      "Checked Unicode and exact translations between each PO and compiled MO file",
+      "Checked archive members, integrity, and equality to standalone catalogs"
+    ],
+    "wordpress_runtime": [
+      {
+        "wordpress_version": "7.1.4",
+        "php_version": "8.4.27",
+        "zip_sha256": "197901cd0a477fafbf5bf10afac863fa4dd8093c656911d343661a94712f36ab",
+        "installed_plugin_files_checked": 13,
+        "catalog_location": "wp-content/languages/plugins",
+        "locales": {
+          "de_DE": {
+            "site_locale": "de_DE",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Balken erstellen und veröffentlichen"
+          },
+          "es_ES": {
+            "site_locale": "es_ES",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Crear y publicar barra"
+          },
+          "fr_FR": {
+            "site_locale": "fr_FR",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Créer et publier la barre"
+          },
+          "it_IT": {
+            "site_locale": "it_IT",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Crea e pubblica la barra"
+          },
+          "ja": {
+            "site_locale": "ja",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "バーを作成して公開"
+          },
+          "nl_NL": {
+            "site_locale": "nl_NL",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Balk maken en publiceren"
+          },
+          "pl_PL": {
+            "site_locale": "pl_PL",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Utwórz i opublikuj pasek"
+          },
+          "pt_BR": {
+            "site_locale": "pt_BR",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Criar e publicar barra"
+          },
+          "ru_RU": {
+            "site_locale": "ru_RU",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Создать и опубликовать панель"
+          },
+          "tr_TR": {
+            "site_locale": "tr_TR",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Çubuğu oluştur ve yayımla"
+          },
+          "vi": {
+            "site_locale": "vi",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Tạo và đăng thanh"
+          },
+          "zh_CN": {
+            "site_locale": "zh_CN",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "创建并发布通知栏"
+          }
+        }
+      },
+      {
+        "wordpress_version": "6.4",
+        "php_version": "8.1.27",
+        "zip_sha256": "197901cd0a477fafbf5bf10afac863fa4dd8093c656911d343661a94712f36ab",
+        "installed_plugin_files_checked": 13,
+        "catalog_location": "wp-content/languages/plugins",
+        "locales": {
+          "de_DE": {
+            "site_locale": "de_DE",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Balken erstellen und veröffentlichen"
+          },
+          "es_ES": {
+            "site_locale": "es_ES",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Crear y publicar barra"
+          },
+          "fr_FR": {
+            "site_locale": "fr_FR",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Créer et publier la barre"
+          },
+          "it_IT": {
+            "site_locale": "it_IT",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Crea e pubblica la barra"
+          },
+          "ja": {
+            "site_locale": "ja",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "バーを作成して公開"
+          },
+          "nl_NL": {
+            "site_locale": "nl_NL",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Balk maken en publiceren"
+          },
+          "pl_PL": {
+            "site_locale": "pl_PL",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Utwórz i opublikuj pasek"
+          },
+          "pt_BR": {
+            "site_locale": "pt_BR",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Criar e publicar barra"
+          },
+          "ru_RU": {
+            "site_locale": "ru_RU",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Создать и опубликовать панель"
+          },
+          "tr_TR": {
+            "site_locale": "tr_TR",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Çubuğu oluştur ve yayımla"
+          },
+          "vi": {
+            "site_locale": "vi",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "Tạo và đăng thanh"
+          },
+          "zh_CN": {
+            "site_locale": "zh_CN",
+            "messages_checked": 182,
+            "format_strings_checked": 5,
+            "sample": "创建并发布通知栏"
+          }
+        }
+      }
+    ]
+  },
+  "sha256": {
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "README.md": "9d60bd82591c84ec9fa8d470ea8d321d8dfb0d21f42165c50b7349606265f0cc",
+    "catalogs/tickloom-notification-promo-bars-de_DE.mo": "3f2308e8392e957b8b9e4136e72712d9d251dfa330d7a6d639b56fb21fc0991c",
+    "catalogs/tickloom-notification-promo-bars-de_DE.po": "398ef27d64e24030b61b1f3e6cdac345d7ffe9229ee96aff8ad15d41db028ce6",
+    "catalogs/tickloom-notification-promo-bars-es_ES.mo": "3b4aa1a6d2fdbd249d12a7a1e12a0426704c6aa78292c025be3b998fa9e20899",
+    "catalogs/tickloom-notification-promo-bars-es_ES.po": "c59ca3422da193ee2140f216702008964fadc27ca9ced6dcb6d4965656c1f600",
+    "catalogs/tickloom-notification-promo-bars-fr_FR.mo": "c23980fe2135722772c0358f0d5e711da88a21cf1c41e6f7af6d39680da99b8a",
+    "catalogs/tickloom-notification-promo-bars-fr_FR.po": "f715deed4f58f8e21b04ebeb772a93871ad95f999f499bd34a7b7c4a3b51dbe6",
+    "catalogs/tickloom-notification-promo-bars-it_IT.mo": "e05dec1e6e654ae7e9c80014ff0c4578cc0ef350d22546f468774ae3a142b512",
+    "catalogs/tickloom-notification-promo-bars-it_IT.po": "8f0eb366c5b0eb87eb52576c1caa9574e78bfc5cfa63d55f403d17daac9cf6c4",
+    "catalogs/tickloom-notification-promo-bars-ja.mo": "f895af793cd93d8785cc272920c902902fd48c5e4b3cd2ac4ea48433339d0990",
+    "catalogs/tickloom-notification-promo-bars-ja.po": "f8e53a1823a2073be3b6e098a75bbb4ba1fa26359a4e5ba1572f6e35789afd05",
+    "catalogs/tickloom-notification-promo-bars-nl_NL.mo": "cab88d81e92bc38e2458a3b768fcae2b3ae1d001968577260daad2ded5b044be",
+    "catalogs/tickloom-notification-promo-bars-nl_NL.po": "55ad3f14d6ef7cc82487cad809e36c0db7b5e066d13a6911e6b12a42580741db",
+    "catalogs/tickloom-notification-promo-bars-pl_PL.mo": "57a254b3a7c3271d3d19002c29aec88cac04189da4274625e37095d88f592ce9",
+    "catalogs/tickloom-notification-promo-bars-pl_PL.po": "d0ec34b68b92ea6818904e8f0e591aed2cb857020dffec5d8bc6fde86b3b6d24",
+    "catalogs/tickloom-notification-promo-bars-pt_BR.mo": "5b6ff1f6d734ff37429ba6518fc1b00085ba64271d55527add69406feb0d9252",
+    "catalogs/tickloom-notification-promo-bars-pt_BR.po": "9aa0b360ff93b8c743d779a0cff039047b5a4e872e4a340eec59315aaed682c7",
+    "catalogs/tickloom-notification-promo-bars-ru_RU.mo": "10562d632fa718fab0a36e495181edbf162f6b6c638e706d0c457ed635cf07bb",
+    "catalogs/tickloom-notification-promo-bars-ru_RU.po": "cfbc1ba3d105bc44e695523818bf493adeea790ec1d9279ab873e0d16ec5db4e",
+    "catalogs/tickloom-notification-promo-bars-tr_TR.mo": "e03beb08f5d2e63d618c8b60b1e6263eb499ff8147eb74c38de0f03aad7840d6",
+    "catalogs/tickloom-notification-promo-bars-tr_TR.po": "8d2a15889e82ae0af8946cad0922667ec9926d0d2d3a870d7f32d626ccc0ed3b",
+    "catalogs/tickloom-notification-promo-bars-vi.mo": "a24c230f22ec6092277a6210e6cfde2b7e863b3a85f24edd3fa6cbf3270f1169",
+    "catalogs/tickloom-notification-promo-bars-vi.po": "63cb6b1cbae9fd90bfabc798d525c8f02ead5a3d40cd54cdd6f4cc25cadff343",
+    "catalogs/tickloom-notification-promo-bars-zh_CN.mo": "5663013b5a36c09455ba5a55911e18db6d64f7ec4b71693440c04c97d89ad920",
+    "catalogs/tickloom-notification-promo-bars-zh_CN.po": "982a503dd7145544adcf435f980baf92e3638b626de1f95f2e1bf04cb49be688",
+    "catalogs/tickloom-notification-promo-bars.pot": "81dbbe0a81a7aa6534d72261e194674b9d0add9443028d6d35ff09a18f97b1f1",
+    "locales/tickloom-notification-promo-bars-de_DE.zip": "a3279788b3bebf96d8db999c4692221309f6686496282be10db9d859366e17cb",
+    "locales/tickloom-notification-promo-bars-es_ES.zip": "a73dc198668858ebfb17c7a4408ac016c436eb11bb71397dc2d4d443d74bb39c",
+    "locales/tickloom-notification-promo-bars-fr_FR.zip": "6b0d7871bb5d4dcad058d2012d985c9cb62c9a9a9747aa4f01f9d5c4f9113082",
+    "locales/tickloom-notification-promo-bars-it_IT.zip": "40ec55cd892cf5926842ee1dfde215ae70376d16ee610b74bfe3e25ea64ccd0e",
+    "locales/tickloom-notification-promo-bars-ja.zip": "f5f46cd35533a807c3af3cd300a322f30a085c1162e16ccbe1f3da3e696b8782",
+    "locales/tickloom-notification-promo-bars-nl_NL.zip": "bdacf093b4661a15bcece3ae55003ce98e8d06855db6ef5177eccdae51922966",
+    "locales/tickloom-notification-promo-bars-pl_PL.zip": "a970966881fa55125464f354d4afc53a96e3f656760e34e928a38639e01ab362",
+    "locales/tickloom-notification-promo-bars-pt_BR.zip": "19fcd0ac8708102fe254d4e2475a3ac05a328fcc56493d7d20885217546a46fc",
+    "locales/tickloom-notification-promo-bars-ru_RU.zip": "a69757176aadd194a0e8f02ac184bd3694e8fb7433c63e12614b01c67dfa0857",
+    "locales/tickloom-notification-promo-bars-tr_TR.zip": "14c2ae9fd8fc95bd2fcd40c91f281aa25682491da97e9e0691ee8bcc251cd3ea",
+    "locales/tickloom-notification-promo-bars-vi.zip": "bf96e73e439c710f6d029bb4a70a178071a3b39eaf7493515a44ddeb50ce12ac",
+    "locales/tickloom-notification-promo-bars-zh_CN.zip": "7dea208355f307f5ff5ee88ed930b76606e522c0ac571d634bb19135477e9ff4",
+    "tickloom-notification-promo-bars-0.4.12-languages.zip": "930b0aa43a36ead749184b8fc51691feb191c245b063ca0f72b7eb3f66f830c5"
+  }
+}
