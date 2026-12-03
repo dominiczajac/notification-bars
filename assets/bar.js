@@ -241,6 +241,8 @@
             if (winner.hideClose === true) {
                 region.classList.add('tickloom-pb-no-close');
             } else {
+                region.dataset.closeX = ['left', 'center', 'right'].includes(winner.closeX) ? winner.closeX : 'right';
+                region.dataset.closeY = winner.closeY === 'bottom' ? 'bottom' : 'top';
                 const close = document.createElement('button');
                 close.type = 'button';
                 close.className = 'tickloom-pb-close';

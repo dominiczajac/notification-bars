@@ -205,7 +205,7 @@ final class Repository {
         $version = $previous['config_revision'] ?? 0;
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
-            'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false );
+            'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false ) + Campaign::CLOSE_POSITION;
         unset( $comparable['config_revision'], $comparable['display_revision'] );
         $previous += array( 'new_tab' => false, 'countdown_id' => '' );
         $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id' ) );

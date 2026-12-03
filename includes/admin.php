@@ -200,7 +200,7 @@ final class Admin {
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
-            'close_controls', 'close_symbol', 'hide_close', 'cta_border_width', 'cta_border_color' );
+            'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
             $fields[] = 'cta_' . $key;
         }
@@ -631,6 +631,13 @@ final class Admin {
                     } else {
                         self::field( 'close_symbol', __( 'Close character', 'tickloom-notification-promo-bars' ),
                             Campaign::close_symbol( $config['close_symbol'] ?? '' ) ?? Campaign::DEFAULT_CLOSE_SYMBOL, 'text', 32 );
+                        $close = Campaign::close_position( $config );
+                        self::select( 'close_x', __( 'Close button horizontal position', 'tickloom-notification-promo-bars' ), $close['close_x'], array(
+                            'left' => __( 'Left', 'tickloom-notification-promo-bars' ), 'center' => __( 'Center', 'tickloom-notification-promo-bars' ), 'right' => __( 'Right', 'tickloom-notification-promo-bars' ),
+                        ) );
+                        self::select( 'close_y', __( 'Close button vertical position', 'tickloom-notification-promo-bars' ), $close['close_y'], array(
+                            'top' => __( 'Top', 'tickloom-notification-promo-bars' ), 'bottom' => __( 'Bottom', 'tickloom-notification-promo-bars' ),
+                        ) );
                         ?>
                         <input type="hidden" name="close_controls" value="1">
                         <label><input type="checkbox" name="hide_close" value="1" <?php checked( '1', self::value( 'hide_close', ! empty( $config['hide_close'] ) ? '1' : '' ) ); ?>> <?php esc_html_e( 'Hide close button', 'tickloom-notification-promo-bars' ); ?></label>

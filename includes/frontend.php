@@ -120,6 +120,7 @@ final class Frontend {
         $foreground = is_string( $winner['foreground'] ?? null ) ? sanitize_hex_color( $winner['foreground'] ) : '';
         list( $default_background, $default_foreground ) = Campaign::PALETTES[ $winner['preset'] ];
         $custom_colors = $background || $foreground;
+        $close = Campaign::close_position( $winner );
         return array(
                 'id' => $winner['id'],
                 'displayRevision' => $winner['display_revision'],
@@ -139,6 +140,8 @@ final class Frontend {
                 'closeStyle' => Campaign::button_style( $winner['close_style'] ?? array() ),
                 'closeSymbol' => Campaign::close_symbol( $winner['close_symbol'] ?? '' ) ?? Campaign::DEFAULT_CLOSE_SYMBOL,
                 'hideClose' => true === ( $winner['hide_close'] ?? false ),
+                'closeX' => $close['close_x'],
+                'closeY' => $close['close_y'],
                 'alignment' => Campaign::alignment( $winner ),
                 'timerUrl' => $timer,
                 'timerSize' => $embed['size'] ?? null,

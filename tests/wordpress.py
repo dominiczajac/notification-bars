@@ -600,6 +600,24 @@ with sync_playwright() as playwright:
     compact.close()
 
     admin.goto(edit_url)
+    admin.get_by_label('Close button horizontal position').select_option('left')
+    admin.get_by_label('Close button vertical position').select_option('bottom')
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    expect(admin.get_by_label('Close button horizontal position')).to_have_value('left')
+    expect(admin.get_by_label('Close button vertical position')).to_have_value('bottom')
+    placed = browser.new_page(viewport={'width': 320, 'height': 750})
+    placed.goto(homepage)
+    placement = placed.get_by_role('region', name='Site announcement')
+    expect(placement).to_have_attribute('data-close-x', 'left')
+    expect(placement).to_have_attribute('data-close-y', 'bottom')
+    check(placement.evaluate("""bar => {
+        const box = bar.getBoundingClientRect();
+        const button = bar.querySelector('.tickloom-pb-close').getBoundingClientRect();
+        const message = bar.querySelector('.tickloom-pb-message').getBoundingClientRect();
+        return button.left - box.left < 18 && box.bottom - button.bottom < 18 && message.left > button.right;
+    }"""), 'The saved bottom-left close button stays clear of the mobile bar content')
+    placed.close()
     admin.get_by_role('checkbox', name='Hide close button').check()
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()

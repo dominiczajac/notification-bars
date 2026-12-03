@@ -18,6 +18,9 @@ final class Campaign_Field_Error extends InvalidArgumentException {
 
 final class Campaign {
     public const SCHEMA = 1;
+    public const CLOSE_X = array( 'left', 'center', 'right' );
+    public const CLOSE_Y = array( 'top', 'bottom' );
+    public const CLOSE_POSITION = array( 'close_x' => 'right', 'close_y' => 'top' );
     public const PALETTES = array(
         'midnight' => array( '#142841', '#f4f8fe' ),
         'mist' => array( '#e1f1ed', '#123d35' ),
@@ -139,6 +142,7 @@ final class Campaign {
             static fn( $device ) => '1' === self::text( $input, 'device_' . $device )
         ) ) : self::devices( array_replace( $previous, array( 'hide_small' => '1' === self::text( $input, 'hide_small' ) ) ) );
 
+        $close = self::close_position( $previous );
         return array(
             'schema_version' => self::SCHEMA,
             'message_html' => $message,
@@ -172,6 +176,15 @@ final class Campaign {
             'hide_close' => isset( $input['close_controls'] )
                 ? '1' === self::text( $input, 'hide_close' )
                 : true === ( $previous['hide_close'] ?? false ),
+            'close_x' => self::choice( $input, 'close_x', self::CLOSE_X, $close['close_x'] ),
+            'close_y' => self::choice( $input, 'close_y', self::CLOSE_Y, $close['close_y'] ),
+        );
+    }
+
+    public static function close_position( array $campaign ): array {
+        return array(
+            'close_x' => in_array( $campaign['close_x'] ?? '', self::CLOSE_X, true ) ? $campaign['close_x'] : self::CLOSE_POSITION['close_x'],
+            'close_y' => in_array( $campaign['close_y'] ?? '', self::CLOSE_Y, true ) ? $campaign['close_y'] : self::CLOSE_POSITION['close_y'],
         );
     }
 
