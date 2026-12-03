@@ -162,10 +162,6 @@ final class Admin {
             if ( false === $id || false === $revision || ( $id && ! $post ) ) {
                 throw new InvalidArgumentException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
             }
-            if ( strlen( $name ) > 160 ) {
-                throw new Campaign_Field_Error( 'campaign_name', esc_html__( 'Enter a campaign name of up to 160 bytes.', 'tickloom-notification-promo-bars' ) );
-            }
-            $name = '' === $name ? __( 'Untitled campaign', 'tickloom-notification-promo-bars' ) : $name;
             // An editor opened before the update may still submit the old status field.
             if ( ! in_array( $legacy_status, array( '', 'draft', 'publish' ), true ) ) {
                 throw new InvalidArgumentException( esc_html__( 'Choose Draft or Published.', 'tickloom-notification-promo-bars' ) );
@@ -173,6 +169,11 @@ final class Admin {
             if ( 'draft' === $legacy_status || ( '' === $legacy_status && ! isset( $input['paused'] ) && 'draft' === ( $post->post_status ?? '' ) ) ) {
                 $input['paused'] = '1';
             }
+            $input['paused'] ??= '';
+            if ( strlen( $name ) > 160 ) {
+                throw new Campaign_Field_Error( 'campaign_name', esc_html__( 'Enter a campaign name of up to 160 bytes.', 'tickloom-notification-promo-bars' ) );
+            }
+            $name = '' === $name ? __( 'Untitled campaign', 'tickloom-notification-promo-bars' ) : $name;
             if ( $preview ) {
                 self::preview( Campaign::validate( $input, $id ? Repository::config( $id ) : array() ) );
                 exit;

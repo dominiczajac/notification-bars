@@ -725,12 +725,22 @@ with sync_playwright() as playwright:
                     "['message_html'=>'<p>" + legacy_label + "</p>','priority'=>'1000']);"))
     admin.goto(screen + '&edit=' + str(legacy))
     expect(pause_campaign).to_be_checked()
-    admin.get_by_role('button', name='Save campaign').click()
+    legacy_form = admin.locator('.tickloom-pb-admin-form')
+    old_fields = legacy_form.evaluate('form => Object.fromEntries(new FormData(form))')
+    old_fields.pop('paused')
+    old_fields.update(campaign_status='publish', campaign_name='x' * 161)
+    old_error = admin.request.post(legacy_form.get_attribute('action'), form=old_fields, max_redirects=0)
+    pause_markup = re.search(r'<input type="checkbox" name="paused"[^>]*>', old_error.text())
+    check(old_error.status == 422 and pause_markup and 'checked=' not in pause_markup.group(),
+          'An invalid save from an old editor keeps its explicit request to activate the draft')
+    with admin.expect_navigation(wait_until='domcontentloaded'):
+        admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     check(legacy_label not in (decision(visitor)[0]['winner'] or {}).get('messageHtml', ''),
           'Saving an old draft preserves its visibility through Pause')
     pause_campaign.uncheck()
-    admin.get_by_role('button', name='Save campaign').click()
+    with admin.expect_navigation(wait_until='domcontentloaded'):
+        admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
           'Unchecking Pause activates an old draft without creating a new campaign')
