@@ -100,6 +100,13 @@ def decision(context, modern=True, **target):
     return response.json(), response.headers
 
 
+def save_campaign(page):
+    # Successive saves redirect to the same URL and render the same success notice.
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.get_by_role('button', name='Save campaign').click()
+    expect(page.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+
+
 with sync_playwright() as playwright:
     engine = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
     assert engine in ('chromium', 'firefox', 'webkit')
@@ -205,8 +212,7 @@ with sync_playwright() as playwright:
     expect(background).to_have_attribute('type', 'text')
     expect(background_picker).to_have_value('#fce7e3')
     expect(background).to_have_value('#fce7e3')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     blank_campaign_url = admin.url
     site_link = admin.get_by_role('link', name='View website')
     expect(site_link).to_have_attribute('href', homepage)
@@ -230,8 +236,7 @@ with sync_playwright() as playwright:
     admin.get_by_label('Priority').fill('')
     admin.get_by_role('checkbox', name='Mobile', exact=True).uncheck()
     admin.get_by_role('checkbox', name='Desktop', exact=True).uncheck()
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     tablet_winner, _ = decision(visitor)
     check(tablet_winner['winner']['devices'] == ['tablet'] and tablet_winner['winner']['background'] == '#234567'
           and tablet_winner['winner']['foreground'].lower() == '#def',
@@ -258,8 +263,7 @@ with sync_playwright() as playwright:
     admin.locator('select[name=display_scope]').select_option('posts')
     admin.get_by_label('Include rules').fill(str(included_page))
     admin.get_by_label('Exclude rules').fill(str(excluded_post))
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor, postId=included_post, frontPage='0')[0]['winner'] is not None
           and decision(visitor, postId=included_page, frontPage='0')[0]['winner'] is not None
           and decision(visitor, postId=excluded_post, frontPage='0')[0]['winner'] is None,
@@ -277,14 +281,12 @@ with sync_playwright() as playwright:
     admin.locator('select[name=display_scope]').select_option('pages')
     admin.get_by_label('Include rules').fill('')
     admin.get_by_label('Exclude rules').fill('')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor, postId=included_post, frontPage='0')[0]['winner'] is None
           and decision(visitor, postId=included_page, frontPage='0')[0]['winner'] is not None,
           'All pages excludes posts and matches actual pages')
     admin.locator('select[name=display_scope]').select_option('homepage')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor, frontPage='1')[0]['winner'] is not None
           and decision(visitor, frontPage='0')[0]['winner'] is None
           and decision(visitor, modern=False)[0]['winner'] is None,
@@ -312,8 +314,7 @@ with sync_playwright() as playwright:
     check(len(legacy_rules.encode()) > 4096 and not admin.get_by_role('checkbox', name='Mobile', exact=True).is_checked(),
           'The editor combines long legacy ID and path rules and retains legacy device selections')
     admin.get_by_label('Pause this campaign').check()
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(admin.get_by_label('Include rules').input_value() == legacy_rules,
           'Saving an older campaign retains all of its combined include rules')
 
@@ -368,8 +369,7 @@ with sync_playwright() as playwright:
     expect(admin.locator('select[name="campaign_status"]')).to_have_count(0)
     pause_campaign = admin.get_by_label('Pause this campaign')
     pause_campaign.check()
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     edit_url = admin.url
     check(decision(visitor)[0]['winner'] is None, 'A campaign saved with Pause checked stays out of the public resolver')
     check(admin.locator('input[name="config_revision"]').input_value() == '1', 'The paused campaign has a stable revision')
@@ -388,8 +388,7 @@ with sync_playwright() as playwright:
           'The inline error keeps both the rejected value and the requested pause setting')
 
     admin.get_by_label('Button URL').fill('/offer/')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     public, _ = decision(visitor)
     winner = public['winner']
     check(winner['closeSymbol'] == '↗' and not winner['hideClose']
@@ -602,8 +601,7 @@ with sync_playwright() as playwright:
     admin.goto(edit_url)
     admin.get_by_label('Close button horizontal position').select_option('left')
     admin.get_by_label('Close button vertical position').select_option('bottom')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(admin.get_by_label('Close button horizontal position')).to_have_value('left')
     expect(admin.get_by_label('Close button vertical position')).to_have_value('bottom')
     placed = browser.new_page(viewport={'width': 320, 'height': 750})
@@ -619,8 +617,7 @@ with sync_playwright() as playwright:
     }"""), 'The saved bottom-left close button stays clear of the mobile bar content')
     placed.close()
     admin.get_by_role('checkbox', name='Hide close button').check()
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor)[0]['winner']['hideClose'] is True, 'The saved hide option reaches the public resolver')
     hidden_close = browser.new_page()
     hidden_close.goto(homepage)
@@ -629,8 +626,7 @@ with sync_playwright() as playwright:
     expect(hidden_bar.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
     hidden_close.close()
     admin.get_by_label('Pause this campaign').check()
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor)[0]['winner'] is None, 'Pausing removes the published campaign from fresh decisions')
 
     admin.goto(screen)
@@ -648,8 +644,7 @@ with sync_playwright() as playwright:
     expect(schedule).to_have_value('once')
     # An older form or disabled admin JavaScript can submit dates with the original mode.
     schedule.evaluate("control => { control.value = 'always'; }")
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(starts_at).to_have_value(future_start)
     expect(ends_at).to_have_value(future_end)
     check(schedule.input_value() == 'once' and decision(visitor)[0]['winner'] is None,
@@ -657,8 +652,7 @@ with sync_playwright() as playwright:
 
     current_start = (now - timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
     starts_at.fill(current_start)
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(starts_at).to_have_value(current_start)
     active_page = visitor.new_page()
     active_page.goto(homepage)
@@ -669,31 +663,27 @@ with sync_playwright() as playwright:
     schedule.select_option('always')
     expect(starts_at).to_have_value('')
     expect(ends_at).to_have_value('')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(schedule.input_value() == 'always' and decision(visitor)[0]['winner'] is not None,
           'Explicitly switching back to Always clears the date limits')
     schedule.select_option('once')
     admin.locator('input[name=starts_at]').fill('2030-10-27T02:30')
     admin.locator('input[name=ends_at]').fill('2030-10-27T04:00')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     occurrences = admin.locator('select[name=start_fold]')
     expect(occurrences).to_have_value('earlier')
     options = occurrences.locator('option').all_text_contents()
     check(any('UTC+02:00' in value for value in options) and any('UTC+01:00' in value for value in options),
           'An ambiguous date defaults to the first occurrence and displays both UTC offsets')
     occurrences.select_option('later')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(occurrences).to_have_value('later')
     friday = admin.get_by_role('checkbox', name='Friday')
     friday.check()
     expect(schedule).to_have_value('weekly')
     # Cached admin scripts may still submit the old mode when new weekdays are checked.
     schedule.evaluate("control => { control.value = 'once'; }")
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(schedule).to_have_value('weekly')
     expect(friday).to_be_checked()
     expect(starts_at).to_have_value('2030-10-27T02:30')
@@ -704,8 +694,7 @@ with sync_playwright() as playwright:
     check(True, 'Checking a weekday saves the weekly schedule and preserves existing date limits even with an older editor script')
 
     schedule.evaluate("control => { control.value = 'once'; }")
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(schedule).to_have_value('once')
     expect(friday).not_to_be_checked()
     expect(starts_at).to_have_value('2030-10-27T02:30')
@@ -718,8 +707,7 @@ with sync_playwright() as playwright:
     expect(schedule).to_have_value('weekly')
     friday.check()
     admin.get_by_label('Weekly end').fill('02:00')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     heading = admin.get_by_role('heading', name='Upcoming windows in the saved schedule')
     expect(heading).to_be_visible()
     windows = admin.locator('h3 + .ul-disc li')
@@ -729,8 +717,7 @@ with sync_playwright() as playwright:
     admin.get_by_role('checkbox', name='Friday').uncheck()
     admin.get_by_label('Weekly start').fill('')
     admin.get_by_label('Weekly end').fill('')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor)[0]['winner'] is not None,
           'Missing weekdays and times still publish an all-day weekly bar')
     schedule.select_option('once')
@@ -751,15 +738,11 @@ with sync_playwright() as playwright:
     pause_markup = re.search(r'<input type="checkbox" name="paused"[^>]*>', old_error.text())
     check(old_error.status == 422 and pause_markup and 'checked=' not in pause_markup.group(),
           'An invalid save from an old editor keeps its explicit request to activate the draft')
-    with admin.expect_navigation(wait_until='domcontentloaded'):
-        admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(legacy_label not in (decision(visitor)[0]['winner'] or {}).get('messageHtml', ''),
           'Saving an old draft preserves its visibility through Pause')
     pause_campaign.uncheck()
-    with admin.expect_navigation(wait_until='domcontentloaded'):
-        admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
           'Unchecking Pause activates an old draft without creating a new campaign')
     browser.close()
