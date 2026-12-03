@@ -1,10 +1,48 @@
 (function () {
     'use strict';
 
+    const buttonFonts = {
+        system: 'system-ui, sans-serif',
+        arial: 'Arial, sans-serif',
+        georgia: 'Georgia, serif',
+        mono: 'monospace',
+    };
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initialize, { once: true });
     } else {
         initialize();
+    }
+
+    function styleButton(button, style, cta = false) {
+        if (!style) return;
+        const isColor = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
+        if (isColor(style.color)) button.style.color = style.color;
+        if (isColor(style.background)) button.style.backgroundColor = style.background;
+        if (typeof style.font === 'string' && Object.prototype.hasOwnProperty.call(buttonFonts, style.font)) {
+            button.style.fontFamily = buttonFonts[style.font];
+        }
+        if (typeof style.size === 'string' && /^(12|14|16|18|20|24|28|32)$/.test(style.size)) {
+            button.style.fontSize = style.size + 'px';
+        }
+        if (typeof style.weight === 'string' && /^[4-9]00$/.test(style.weight)) {
+            button.style.fontWeight = style.weight;
+        }
+        if (!cta) return;
+        if (typeof style.border_width === 'string' && /^[0-8]$/.test(style.border_width)) {
+            button.style.borderStyle = 'solid';
+            button.style.borderWidth = style.border_width + 'px';
+            if (isColor(style.border_color)) button.style.borderColor = style.border_color;
+        }
+        for (const [value, property, maximum] of [
+            [style.padding_block, 'padding-block', 24],
+            [style.padding_inline, 'padding-inline', 48],
+            [style.radius, 'border-radius', 48],
+        ]) {
+            if (typeof value === 'string' && /^(?:0|[1-9][0-9]?)$/.test(value) && Number(value) <= maximum) {
+                button.style.setProperty(property, value + 'px');
+            }
+        }
     }
 
     function initialize() {
@@ -12,13 +50,16 @@
         if (!slot) return;
         document.body.append(slot);
 
-        const closedHere = new Set();
-        const narrow = matchMedia('(max-width: 767px)');
+        const closedHere = new Map();
+        const dismissalPrefix = 'tickloom-pb:' + slot.dataset.site + ':';
+        const atLeastTablet = matchMedia('(min-width: 768px)');
+        const desktop = matchMedia('(min-width: 1024px)');
         let decision = null;
         let shown = '';
         let inFlight = null;
         let nextTimer;
         let expiryTimer;
+        let dismissalTimer;
         let failures = 0;
         let suspended = false;
 
@@ -53,18 +94,37 @@
         }
 
         function key(winner) {
-            return 'tickloom-pb:' + slot.dataset.site + ':' + winner.id + ':' + winner.displayRevision;
+            return dismissalPrefix + winner.id + ':' + winner.displayRevision;
         }
 
-        function isClosed(winner) {
-            const id = key(winner);
-            if (closedHere.has(id)) return true;
+        function storedDismissal(id, now) {
+            const value = localStorage.getItem(id);
+            const until = Number(value);
+            if (Number.isFinite(until) && until > now) return until;
+            if (value !== null && localStorage.getItem(id) === value) localStorage.removeItem(id);
+            return 0;
+        }
+
+        function clearExpiredDismissals() {
             try {
-                if (!winner.dismissHours) return sessionStorage.getItem(id) === '1';
-                return Number(localStorage.getItem(id)) > Date.now();
-            } catch {
-                return false;
-            }
+                const now = Date.now();
+                for (let index = localStorage.length - 1; index >= 0; index--) {
+                    const id = localStorage.key(index);
+                    if (id?.startsWith(dismissalPrefix)) storedDismissal(id, now);
+                }
+            } catch { /* Storage can be unavailable. */ }
+        }
+
+        function dismissedUntil(winner, now) {
+            const id = key(winner);
+            const until = closedHere.get(id) ?? 0;
+            if (until <= now) closedHere.delete(id);
+            if (!winner.dismissHours && until === Infinity) return until;
+            try {
+                if (winner.dismissHours) return Math.max(until, storedDismissal(id, now));
+                if (sessionStorage.getItem(id) === '1') return Infinity;
+            } catch { /* Keep the in-page dismissal if storage is unavailable. */ }
+            return until;
         }
 
         function validWinner(winner) {
@@ -73,6 +133,8 @@
                 && ['top', 'bottom'].includes(winner.position)
                 && ['midnight', 'mist', 'coral'].includes(winner.preset)
                 && typeof winner.hideSmall === 'boolean'
+                && (winner.devices === undefined || (Array.isArray(winner.devices) && winner.devices.length > 0
+                    && winner.devices.every(device => ['mobile', 'tablet', 'desktop'].includes(device))))
                 && (winner.dismissHours === undefined || (Number.isInteger(winner.dismissHours)
                     && winner.dismissHours >= 0 && winner.dismissHours <= 720))
                 && (winner.newTab === undefined || typeof winner.newTab === 'boolean')
@@ -82,10 +144,25 @@
                 && (!winner.ctaUrl || /^https?:\/\//i.test(winner.ctaUrl)));
         }
 
+        function deviceMatches(winner) {
+            if (!winner.devices) return !winner.hideSmall || atLeastTablet.matches;
+            const device = desktop.matches ? 'desktop' : atLeastTablet.matches ? 'tablet' : 'mobile';
+            return winner.devices.includes(device);
+        }
+
         function paint() {
+            clearTimeout(dismissalTimer);
             const winner = decision?.winner;
             if (!winner || decision.deadline <= performance.now() || document.hidden || suspended
-                || (winner.hideSmall && narrow.matches) || isClosed(winner)) {
+                || !deviceMatches(winner)) {
+                if (shown) removeBar();
+                return;
+            }
+            const now = Date.now();
+            const until = dismissedUntil(winner, now);
+            if (until > now) {
+                // The longest allowed dismissal can exceed the browser timer limit.
+                if (Number.isFinite(until)) dismissalTimer = setTimeout(paint, Math.min(until - now, 2147483647));
                 if (shown) removeBar();
                 return;
             }
@@ -99,6 +176,8 @@
         function render(winner) {
             const region = document.createElement('section');
             region.className = 'tickloom-pb-bar tickloom-pb-' + winner.position + ' tickloom-pb-' + winner.preset;
+            const alignment = winner.alignment ?? winner.styles?.['text-align'];
+            region.dataset.alignment = ['left', 'center', 'right', 'start', 'end'].includes(alignment) ? alignment : 'start';
             region.setAttribute('aria-label', slot.dataset.label);
         if ([winner.background, winner.foreground].every(color => typeof color === 'string' && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(color))) {
             region.style.setProperty('--pb-bg', winner.background);
@@ -121,15 +200,28 @@
         if (typeof winner.timerUrl === 'string' && /^https?:\/\//i.test(winner.timerUrl) && winner.timerUrl.length < 2048) {
             const url = new URL(winner.timerUrl);
             if (url.origin === location.origin) {
-                const timer = document.createElement('iframe');
+                const preview = Boolean(slot.dataset.preview);
+                const timer = document.createElement(preview ? 'img' : 'iframe');
                 timer.className = 'tickloom-pb-timer';
                 timer.src = url.href;
-                timer.loading = 'lazy';
                 timer.width = 260;
                 timer.height = 160;
-                timer.title = winner.timerLabel;
+                const size = winner.timerSize;
+                if (size && Number.isInteger(size.width) && size.width >= 1 && size.width <= 4000
+                    && Number.isInteger(size.height) && size.height >= 1 && size.height <= 1000
+                    && size.width * size.height <= 400000) {
+                    timer.width = Math.min(size.width, 260);
+                    timer.height = Math.ceil(timer.width * size.height / size.width);
+                    timer.style.aspectRatio = size.width + ' / ' + size.height;
+                }
                 timer.referrerPolicy = 'no-referrer';
-                timer.setAttribute('sandbox', 'allow-scripts');
+                if (preview) {
+                    timer.alt = winner.timerLabel;
+                } else {
+                    timer.loading = 'lazy';
+                    timer.title = winner.timerLabel;
+                    timer.setAttribute('sandbox', 'allow-scripts');
+                }
                 inner.append(timer);
             }
         }
@@ -138,30 +230,42 @@
                 link.className = 'tickloom-pb-cta';
                 link.href = winner.ctaUrl;
                 link.textContent = winner.ctaLabel;
+                styleButton(link, winner.ctaStyle, true);
                 if (winner.newTab) {
                     link.target = '_blank';
                     link.rel = 'noopener noreferrer';
                 }
                 inner.append(link);
             }
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'tickloom-pb-close';
-            close.setAttribute('aria-label', slot.dataset.close);
-            close.textContent = '×';
-            close.addEventListener('click', () => {
-                const id = key(winner);
-                closedHere.add(id);
-                try {
-                    if (!slot.dataset.preview) {
-                        if (winner.dismissHours) localStorage.setItem(id, String(Date.now() + winner.dismissHours * 3600000));
-                        else sessionStorage.setItem(id, '1');
-                    }
-                } catch { /* Page memory still applies. */ }
-                removeBar();
-            });
-            inner.append(close);
             region.append(inner);
+            if (winner.hideClose === true) {
+                region.classList.add('tickloom-pb-no-close');
+            } else {
+                region.dataset.closeX = ['left', 'center', 'right'].includes(winner.closeX) ? winner.closeX : 'right';
+                region.dataset.closeY = winner.closeY === 'bottom' ? 'bottom' : 'top';
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'tickloom-pb-close';
+                close.setAttribute('aria-label', slot.dataset.close);
+                const symbol = winner.closeSymbol;
+                close.textContent = typeof symbol === 'string' && symbol.length > 0 && symbol.length <= 32 ? symbol : 'X';
+                styleButton(close, winner.closeStyle);
+                close.addEventListener('click', () => {
+                    const id = key(winner);
+                    const timed = !slot.dataset.preview && winner.dismissHours;
+                    const until = timed ? Date.now() + winner.dismissHours * 3600000 : Infinity;
+                    closedHere.set(id, until);
+                    try {
+                        if (!slot.dataset.preview) {
+                            if (timed) localStorage.setItem(id, String(until));
+                            else sessionStorage.setItem(id, '1');
+                        }
+                    } catch { /* Page memory still applies. */ }
+                    removeBar();
+                    if (!slot.dataset.preview) paint();
+                });
+                region.append(close);
+            }
             slot.replaceChildren(region);
             slot.hidden = false;
             positionBar();
@@ -173,17 +277,30 @@
 
         if (slot.dataset.preview) {
             const preview = JSON.parse(slot.dataset.preview);
-            if (validWinner(preview) && !(preview.hideSmall && narrow.matches)) render(preview);
-            narrow.addEventListener('change', () => {
-                if (preview.hideSmall && narrow.matches) removeBar(false);
+            if (!preview || !validWinner(preview)) return;
+            function paintPreview() {
+                if (!deviceMatches(preview)) removeBar(false);
                 else if (slot.hidden && !closedHere.has(key(preview))) render(preview);
-            });
+            }
+            atLeastTablet.addEventListener('change', paintPreview);
+            desktop.addEventListener('change', paintPreview);
+            paintPreview();
             return;
         }
 
-        if (!window.crypto?.getRandomValues) return;
-        const endpoint = new URL(slot.dataset.resolver, document.baseURI);
-        if (endpoint.origin !== location.origin) return;
+        if (!window.crypto?.getRandomValues || !slot.dataset.resolver) return;
+        clearExpiredDismissals();
+        let restEndpoint;
+        try {
+            restEndpoint = new URL(slot.dataset.resolver, location.href);
+        } catch {
+            return;
+        }
+        if (restEndpoint.protocol !== 'http:' && restEndpoint.protocol !== 'https:') return;
+        // Reuse the path from cached markup while resolving on the public page's origin.
+        const endpoint = new URL(location.origin);
+        endpoint.pathname = restEndpoint.pathname;
+        endpoint.search = restEndpoint.search;
 
         async function refresh() {
             if (inFlight || document.hidden || suspended) return;
@@ -196,6 +313,8 @@
             url.searchParams.set('token', token);
             url.searchParams.set('path', location.pathname.replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/');
             if (Number(slot.dataset.post) > 0) url.searchParams.set('postId', slot.dataset.post);
+            if (slot.dataset.frontPage !== undefined) url.searchParams.set('frontPage', slot.dataset.frontPage);
+            url.searchParams.set('deviceTargeting', '1');
             const timeout = setTimeout(() => controller.abort(), 8000);
             try {
                 const response = await fetch(url, {
@@ -217,7 +336,7 @@
                 failures = 0;
                 decision = { deadline, winner: data.winner };
                 clearTimeout(expiryTimer);
-                expiryTimer = setTimeout(() => { decision = null; removeBar(); }, Math.max(0, deadline - performance.now()));
+                expiryTimer = setTimeout(() => { decision = null; paint(); }, Math.max(0, deadline - performance.now()));
                 paint();
                 const jitter = data.nextCheckAt < data.validUntil ? Math.random() * 2000 : 0;
                 nextTimer = setTimeout(refresh, Math.max(0, start + data.nextCheckAt - data.serverNow + jitter - performance.now()));
@@ -225,7 +344,7 @@
                 if (inFlight !== controller || document.hidden || suspended) return;
                 clearTimeout(expiryTimer);
                 decision = null;
-                removeBar();
+                paint();
                 failures += 1;
                 nextTimer = setTimeout(refresh, Math.min(60000, 2000 * (2 ** Math.min(5, failures - 1))));
             } finally {
@@ -238,6 +357,7 @@
             suspended = true;
             clearTimeout(nextTimer);
             clearTimeout(expiryTimer);
+            clearTimeout(dismissalTimer);
             inFlight?.abort();
             inFlight = null;
             decision = null;
@@ -265,7 +385,8 @@
         addEventListener('resize', () => { paint(); queuePosition(); });
         window.visualViewport?.addEventListener('resize', queuePosition);
         window.visualViewport?.addEventListener('scroll', queuePosition);
-        narrow.addEventListener('change', paint);
+        atLeastTablet.addEventListener('change', paint);
+        desktop.addEventListener('change', paint);
         resume();
     }
 })();

@@ -14,25 +14,30 @@ SLUG = 'tickloom-notification-promo-bars'
 FILES = (
     'LICENSE', 'readme.txt', 'uninstall.php', f'{SLUG}.php',
     'includes/admin.php', 'includes/campaign.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
-    'assets/admin.css', 'assets/bar.css', 'assets/bar.js',
+    'assets/admin.css', 'assets/admin.js', 'assets/bar.css', 'assets/bar.js',
+)
+TRANSLATIONS = (
     f'languages/{SLUG}-pl_PL.po', f'languages/{SLUG}-pl_PL.mo',
 )
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--output', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip')
+parser.add_argument('--directory', action='store_true', help='Build a WordPress.org ZIP without bundled translations')
+parser.add_argument('--output', type=Path)
 args = parser.parse_args()
-output = args.output.resolve()
+suffix = '-directory' if args.directory else ''
+output = (args.output or ROOT / 'dist' / f'{SLUG}{suffix}.zip').resolve()
 if output.suffix != '.zip':
     parser.error('output must end in .zip')
-expected = {f for f in FILES if f.startswith(('assets/', 'includes/', 'languages/'))}
+expected = {f for f in FILES + TRANSLATIONS if f.startswith(('assets/', 'includes/', 'languages/'))}
 actual = {p.relative_to(ROOT).as_posix() for d in ('assets', 'includes', 'languages')
           for p in (ROOT / d).rglob('*') if p.is_file() or p.is_symlink()}
 if expected != actual:
     parser.error('unexpected or missing runtime file')
-for f in FILES:
+packaged = FILES if args.directory else FILES + TRANSLATIONS
+for f in packaged:
     candidate = ROOT / f
     if not candidate.is_file() or any(path.is_symlink() for path in (candidate, candidate.parent)):
         parser.error(f'unsafe or missing file: {f}')
-contents = {f: (ROOT / f).read_bytes() for f in sorted(FILES)}
+contents = {f: (ROOT / f).read_bytes() for f in sorted(packaged)}
 main = contents[f'{SLUG}.php'].decode()
 version = re.search(r'^ \* Version: ([\d.]+)$', main, re.M).group(1)
 if not (f'* Text Domain: {SLUG}' in main and f"const SLUG = '{SLUG}';" in main
@@ -55,6 +60,7 @@ temporary.replace(output)
 revision = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
 dirty = bool(subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain'], text=True).strip())
 receipt = {'slug': SLUG, 'version': version, 'commit': revision, 'dirty_source': dirty,
+           'profile': 'directory' if args.directory else 'standalone',
            'toolchain': sys.version.split()[0], 'zip_sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
            'files': {name: hashlib.sha256(payload).hexdigest() for name, payload in contents.items()}}
 output.with_suffix('.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')

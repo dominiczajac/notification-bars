@@ -18,6 +18,11 @@ SLUG = 'tickloom-notification-promo-bars'
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
 MYSQL_IMAGE = 'mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902'
 WORDPRESS_IMAGE = 'wordpress@sha256:63dbbdf2c9ea29a2e4f417c0d4e7c4b821725d115127f70838dbbc5051ee4db0'
+PHP_81_IMAGE = 'wordpress@sha256:4c64df591c9a52a22eb14893ad0e842f43406dd67ce3b012ff433ab930f10695'
+MINIMUM_CORE = ('wordpress-6.4.zip', 'https://wordpress.org/wordpress-6.4.zip',
+                '91b2ea1843541e58baca15fa0545f098c8cc5496572e1fa08c0b5f2a630a59ed')
+PAGE_CACHE = ('wp-super-cache.zip', 'https://downloads.wordpress.org/plugin/wp-super-cache.3.1.3.zip',
+              'e2773f2146be15c088d5fa4e6280d433b6c08c4d155257be5580b0d69dfcf270')
 TOOLS = (
     ('wp-cli.phar', 'https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar',
      'ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c'),
@@ -41,8 +46,8 @@ def await_ready(callback, target):
     raise RuntimeError(f'{target} did not become ready')
 
 
-def prepare_downloads(lab, supplied):
-    for filename, url, digest in TOOLS:
+def prepare_downloads(lab, supplied, *extras):
+    for filename, url, digest in (*TOOLS, *extras):
         target = lab / filename
         if supplied:
             shutil.copyfile(supplied / filename, target)
@@ -60,6 +65,8 @@ def verify_one(lab, engine, run_plugin_check):
     labels = ('--label', 'tickloom.lab=promo-bars')
     password = secrets.token_hex(24)
     auth = {'username': 'fixture-admin', 'password': secrets.token_hex(24)}
+    minimum = (lab / MINIMUM_CORE[0]).is_file()
+    image = PHP_81_IMAGE if minimum else WORDPRESS_IMAGE
 
     def cli(*args, check=True):
         return docker('exec', web, 'php', '/opt/bars-lab/wp-cli.phar', '--allow-root',
@@ -78,7 +85,7 @@ def verify_one(lab, engine, run_plugin_check):
                '-p', '127.0.0.1::80', '--mount', f'type=bind,src={lab},dst=/opt/bars-lab,readonly',
                '-e', 'WORDPRESS_DB_HOST=bars-db:3306', '-e', 'WORDPRESS_DB_USER=bars_lab',
                '-e', 'WORDPRESS_DB_PASSWORD=' + password, '-e', 'WORDPRESS_DB_NAME=bars_lab',
-               '-e', 'WORDPRESS_DEBUG=1', '-e', 'WORDPRESS_CONFIG_EXTRA=' + config, WORDPRESS_IMAGE)
+               '-e', 'WORDPRESS_DEBUG=1', '-e', 'WORDPRESS_CONFIG_EXTRA=' + config, image)
         await_ready(lambda: docker('exec', web, 'test', '-f', '/var/www/html/wp-config.php', check=False),
                     'WordPress')
         address = docker('port', web, '80/tcp').stdout.strip()
@@ -87,22 +94,34 @@ def verify_one(lab, engine, run_plugin_check):
         base = 'http://' + address
         cli('core', 'install', '--url=' + base, '--title=Tickloom fixture', '--admin_user=' + auth['username'],
             '--admin_password=' + auth['password'], '--admin_email=fixture@example.invalid', '--skip-email')
+        if minimum:
+            cli('core', 'update', f'/opt/bars-lab/{MINIMUM_CORE[0]}', '--force')
+            cli('core', 'update-db')
         cli('option', 'update', 'show_avatars', '0')
-        state = {'web': web, 'base': base, 'version': cli('core', 'version').stdout.strip()}
+        state = {'web': web, 'base': base, 'version': cli('core', 'version').stdout.strip(),
+                 'php': cli('eval', 'echo PHP_VERSION;').stdout.strip()}
+        if minimum and (state['version'] != '6.4' or not state['php'].startswith('8.1.')):
+            raise RuntimeError('The minimum profile requires WordPress 6.4.0 and PHP 8.1.')
+        print(f'Verifying {engine} on WordPress {state["version"]}, PHP {state["php"]}', flush=True)
         (lab / 'state.json').write_text(json.dumps(state))
         (lab / 'auth.json').touch(mode=0o600)
         (lab / 'auth.json').write_text(json.dumps(auth))
 
         subprocess.run([sys.executable, '-u', str(ROOT / 'tests/wordpress.py'), str(lab), engine],
                        cwd=ROOT, check=True, timeout=180)
-        evidence = ROOT / 'dist' / f'wordpress-{engine}.json'
+        suffix = '-minimum' if minimum else ''
+        evidence = ROOT / 'dist' / f'wordpress-{engine}{suffix}.json'
         shutil.copyfile(lab / 'verification.json', evidence)
+        if run_plugin_check and (lab / PAGE_CACHE[0]).is_file():
+            subprocess.run([sys.executable, '-u', str(ROOT / 'tests/page-cache.py'), str(lab)],
+                           cwd=ROOT, check=True, timeout=145)
+            shutil.copyfile(lab / 'cache-verification.json', ROOT / 'dist' / f'page-cache{suffix}.json')
         if run_plugin_check:
             cli('plugin', 'install', '/opt/bars-lab/plugin-check.zip', '--activate')
             cli('plugin', 'deactivate', SLUG)
             check = cli('--require=/var/www/html/wp-content/plugins/plugin-check/cli.php', '--no-color',
                         'plugin', 'check', SLUG, '--format=strict-json', check=False)
-            (ROOT / 'dist' / 'plugin-check.txt').write_text(check.stdout + check.stderr)
+            (ROOT / 'dist' / f'plugin-check{suffix}.txt').write_text(check.stdout + check.stderr)
             if check.returncode or check.stderr or check.stdout.strip() not in ('Success: Checks complete. No errors found.', '[]'):
                 raise RuntimeError('Plugin Check did not return an empty report. See dist/plugin-check.txt.')
             print('PASS Plugin Check 2.1.0 on the verified installer', flush=True)
@@ -114,14 +133,31 @@ def verify_one(lab, engine, run_plugin_check):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine', action='append', choices=('chromium', 'firefox', 'webkit'))
+    parser.add_argument('--installer', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip',
+                        help='Verify this installer and its adjacent JSON build manifest')
     parser.add_argument('--tool-directory', type=Path, help='Reuse downloads with the expected checksums')
+    parser.add_argument('--countdown-zip', type=Path, help='Also test quick creation with an installed Tickloom Countdown Timers ZIP')
+    parser.add_argument('--minimum', action='store_true', help='Verify WordPress 6.4.0 with PHP 8.1')
+    parser.add_argument('--page-cache', action='store_true', help='Verify with WP Super Cache on the first fixture')
     args = parser.parse_args()
     engines = args.engine or ['chromium']
+    manifest = args.installer.with_suffix('.json')
+    profile = json.loads(manifest.read_text()).get('profile')
     for index, engine in enumerate(engines):
         with tempfile.TemporaryDirectory(prefix='tickloom-bars-site-') as folder:
             lab = Path(folder)
-            prepare_downloads(lab, args.tool_directory)
-            shutil.copyfile(ROOT / 'dist' / f'{SLUG}.zip', lab / f'{SLUG}.zip')
+            extras = []
+            if args.minimum:
+                extras.append(MINIMUM_CORE)
+            if args.page_cache and index == 0:
+                extras.append(PAGE_CACHE)
+            prepare_downloads(lab, args.tool_directory, *extras)
+            shutil.copyfile(args.installer, lab / f'{SLUG}.zip')
+            shutil.copyfile(manifest, lab / f'{SLUG}.json')
+            if profile == 'directory':
+                shutil.copyfile(ROOT / 'languages' / f'{SLUG}-pl_PL.mo', lab / f'{SLUG}-pl_PL.mo')
+            if args.countdown_zip:
+                shutil.copyfile(args.countdown_zip, lab / 'tickloom-countdown-timers.zip')
             verify_one(lab, engine, index == 0)
 
 
