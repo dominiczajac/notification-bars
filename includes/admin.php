@@ -156,7 +156,7 @@ final class Admin {
             $id = filter_var( Campaign::text( $input, 'campaign_id' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
             $revision = filter_var( Campaign::text( $input, 'config_revision' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
             $name = sanitize_text_field( Campaign::text( $input, 'campaign_name' ) );
-            $status = Campaign::text( $input, 'campaign_status' );
+            $legacy_status = Campaign::text( $input, 'campaign_status' );
             $preview = '1' === ( $input['preview_campaign'] ?? '' );
             $post = $id ? Repository::get( $id ) : null;
             if ( false === $id || false === $revision || ( $id && ! $post ) ) {
@@ -166,15 +166,18 @@ final class Admin {
                 throw new Campaign_Field_Error( 'campaign_name', esc_html__( 'Enter a campaign name of up to 160 bytes.', 'tickloom-notification-promo-bars' ) );
             }
             $name = '' === $name ? __( 'Untitled campaign', 'tickloom-notification-promo-bars' ) : $name;
-            $status = $status ?: ( $post->post_status ?? 'publish' );
-            if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
-                throw new Campaign_Field_Error( 'campaign_status', esc_html__( 'Choose Draft or Published.', 'tickloom-notification-promo-bars' ) );
+            // An editor opened before the update may still submit the old status field.
+            if ( ! in_array( $legacy_status, array( '', 'draft', 'publish' ), true ) ) {
+                throw new InvalidArgumentException( esc_html__( 'Choose Draft or Published.', 'tickloom-notification-promo-bars' ) );
+            }
+            if ( 'draft' === $legacy_status || ( '' === $legacy_status && ! isset( $input['paused'] ) && 'draft' === ( $post->post_status ?? '' ) ) ) {
+                $input['paused'] = '1';
             }
             if ( $preview ) {
                 self::preview( Campaign::validate( $input, $id ? Repository::config( $id ) : array() ) );
                 exit;
             }
-            $id = Repository::save( $id, $revision, $name, $status, $input );
+            $id = Repository::save( $id, $revision, $name, 'publish', $input );
         } catch ( InvalidArgumentException | RuntimeException $error ) {
             if ( ! $in_editor || $preview || false === $id || ( $id && ! Repository::get( $id ) ) ) {
                 wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
@@ -292,7 +295,7 @@ final class Admin {
         $page = isset( $_GET['paged'] ) && is_string( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
         $query = new \WP_Query( array( 'post_type' => Repository::TYPE, 'post_status' => array( 'draft', 'publish', 'trash' ), 'posts_per_page' => 20, 'paged' => $page, 'update_post_term_cache' => false ) );
         $labels = array(
-            'draft' => __( 'Draft', 'tickloom-notification-promo-bars' ),
+            'unavailable' => __( 'Unavailable', 'tickloom-notification-promo-bars' ),
             'active' => __( 'Active', 'tickloom-notification-promo-bars' ),
             'paused' => __( 'Paused', 'tickloom-notification-promo-bars' ),
             'scheduled' => __( 'Scheduled', 'tickloom-notification-promo-bars' ),
@@ -306,7 +309,11 @@ final class Admin {
                 <ul class="tickloom-pb-campaign-list">
                     <?php foreach ( $query->posts as $campaign ) :
                         $config = Repository::config( $campaign->ID );
-                        $state = 'publish' === $campaign->post_status && $config ? Campaign::state( $config, time() ) : ( 'trash' === $campaign->post_status ? 'trash' : 'draft' );
+                        $state = match ( $campaign->post_status ) {
+                            'trash' => 'trash',
+                            'draft' => 'paused',
+                            default => $config ? Campaign::state( $config, time() ) : 'unavailable',
+                        };
                         ?>
                         <li>
                             <?php if ( 'trash' === $state ) : ?>
@@ -320,7 +327,7 @@ final class Admin {
                                 <input type="hidden" name="action" value="tickloom_pb_manage">
                                 <input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $campaign->ID ); ?>">
                                 <?php if ( 'trash' === $state ) : ?>
-                                    <button class="button button-small" name="operation" value="restore"><?php esc_html_e( 'Restore as draft', 'tickloom-notification-promo-bars' ); ?></button>
+                                    <button class="button button-small" name="operation" value="restore"><?php esc_html_e( 'Restore paused', 'tickloom-notification-promo-bars' ); ?></button>
                                 <?php else : ?>
                                     <button class="button button-small" name="operation" value="duplicate"><?php esc_html_e( 'Duplicate', 'tickloom-notification-promo-bars' ); ?></button>
                                     <button class="button button-small" name="operation" value="trash"><?php esc_html_e( 'Move to trash', 'tickloom-notification-promo-bars' ); ?></button>
@@ -452,7 +459,6 @@ final class Admin {
                 <h2><?php esc_html_e( 'Schedule and status', 'tickloom-notification-promo-bars' ); ?></h2>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'schedule', __( 'Schedule', 'tickloom-notification-promo-bars' ), $config['schedule'] ?? 'always', array( 'always' => __( 'Always', 'tickloom-notification-promo-bars' ), 'once' => __( 'One date range', 'tickloom-notification-promo-bars' ), 'weekly' => __( 'Weekly', 'tickloom-notification-promo-bars' ) ) ); ?>
-                    <?php self::select( 'campaign_status', __( 'Campaign status', 'tickloom-notification-promo-bars' ), $post->post_status ?? 'publish', array( 'publish' => __( 'Published', 'tickloom-notification-promo-bars' ), 'draft' => __( 'Draft', 'tickloom-notification-promo-bars' ) ) ); ?>
                 </div>
                 <p><?php echo esc_html( sprintf( /* translators: %s: the saved time zone. */ __( 'Date range time zone: %s', 'tickloom-notification-promo-bars' ), $zone->getName() ) ); ?></p>
                 <div class="tickloom-pb-fields">
@@ -480,7 +486,8 @@ final class Admin {
                     <?php self::field( 'weekly_to', __( 'Weekly end', 'tickloom-notification-promo-bars' ), $config['weekly']['to'] ?? '', 'time' ); ?>
                 </div>
                 <p class="description"><?php esc_html_e( 'Selecting a weekday or entering a time switches the schedule to Weekly. Start and end dates still apply. Without selected weekdays, the weekly schedule applies every day. Blank times use midnight. An end time at or before the start ends on the following day. Fixed UTC offsets do not follow daylight saving time.', 'tickloom-notification-promo-bars' ); ?></p>
-                <label><input type="checkbox" name="paused" value="1" <?php checked( '1', self::value( 'paused', (string) ( $config['paused'] ?? false ) ) ); ?>> <?php esc_html_e( 'Pause this campaign', 'tickloom-notification-promo-bars' ); ?></label>
+                <input type="hidden" name="paused" value="">
+                <label><input type="checkbox" name="paused" value="1" <?php checked( '1', self::value( 'paused', ! empty( $config['paused'] ) || 'draft' === ( $post->post_status ?? '' ) ? '1' : '' ) ); ?>> <?php esc_html_e( 'Pause this campaign', 'tickloom-notification-promo-bars' ); ?></label>
                 <?php if ( 'weekly' === ( $config['schedule'] ?? '' ) && Campaign::valid_schedule( $config ) ) : ?>
                     <?php self::weekly_preview( $config, $zone ); ?>
                 <?php endif; ?>

@@ -365,25 +365,27 @@ with sync_playwright() as playwright:
     expect(preview).to_have_class(re.compile('tickloom-pb-no-close'))
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
     hide_close.uncheck()
-    admin.get_by_label('Campaign status').select_option('draft')
+    expect(admin.locator('select[name="campaign_status"]')).to_have_count(0)
+    pause_campaign = admin.get_by_label('Pause this campaign')
+    pause_campaign.check()
     admin.get_by_role('button', name='Save campaign').click()
     expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     edit_url = admin.url
-    check(decision(visitor)[0]['winner'] is None, 'Unpublished draft stays out of the public resolver')
-    check(admin.locator('input[name="config_revision"]').input_value() == '1', 'Draft configuration has a stable revision')
+    check(decision(visitor)[0]['winner'] is None, 'A campaign saved with Pause checked stays out of the public resolver')
+    check(admin.locator('input[name="config_revision"]').input_value() == '1', 'The paused campaign has a stable revision')
 
-    admin.get_by_label('Campaign status').select_option('publish')
+    expect(pause_campaign).to_be_checked()
+    pause_campaign.uncheck()
     bad_url = 'mailto:someone@example.invalid'
     admin.get_by_label('Button URL').fill(bad_url)
     with admin.expect_response(lambda response: 'admin.php?page=' in response.url and response.request.method == 'POST') as rejected:
         admin.get_by_role('button', name='Save campaign').click()
     check(rejected.value.status == 422 and decision(visitor)[0]['winner'] is None,
-          'Invalid CTA cannot publish the previously saved draft')
+          'Invalid CTA leaves the previously saved campaign paused')
     expect(admin.get_by_label('Button URL')).to_have_attribute('aria-invalid', 'true')
     expect(admin.locator('#tickloom-pb-error-cta_url')).to_be_visible()
-    check(admin.get_by_label('Button URL').input_value() == bad_url
-          and admin.get_by_label('Campaign status').input_value() == 'publish',
-          'The inline error keeps both the rejected value and the requested status')
+    check(admin.get_by_label('Button URL').input_value() == bad_url and not pause_campaign.is_checked(),
+          'The inline error keeps both the rejected value and the requested pause setting')
 
     admin.get_by_label('Button URL').fill('/offer/')
     admin.get_by_role('button', name='Save campaign').click()
@@ -718,6 +720,20 @@ with sync_playwright() as playwright:
     expect(admin.get_by_label('Weekly start')).to_have_value('')
     expect(admin.get_by_label('Weekly end')).to_have_value('')
     check(True, 'Explicitly choosing a date-only schedule clears the weekly controls in the editor')
+    legacy_label = 'Legacy draft campaign fixture'
+    legacy = int(wp('eval', r"echo \Tickloom\PromoBars\Repository::save(0,0,'Legacy campaign','draft',"
+                    "['message_html'=>'<p>" + legacy_label + "</p>','priority'=>'1000']);"))
+    admin.goto(screen + '&edit=' + str(legacy))
+    expect(pause_campaign).to_be_checked()
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(legacy_label not in (decision(visitor)[0]['winner'] or {}).get('messageHtml', ''),
+          'Saving an old draft preserves its visibility through Pause')
+    pause_campaign.uncheck()
+    admin.get_by_role('button', name='Save campaign').click()
+    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
+          'Unchecking Pause activates an old draft without creating a new campaign')
     browser.close()
 
 debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')

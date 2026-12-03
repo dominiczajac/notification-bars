@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.12
+Stable tag: 0.4.13
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -19,7 +19,7 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 
 1. Upload and activate the ZIP in WordPress. In multisite, activate it on the individual site.
 2. Open Tickloom Bars and choose a color preset. Leave the name, message and button blank if you want to start with an empty bar.
-3. Save and follow View website to see the bar. New campaigns are published by default. Use Draft in Schedule and status to save a campaign for later.
+3. Save and follow View website to see the bar. New campaigns are published by default. Use Pause this campaign in Schedule and status to save a campaign for later.
 
 The Tickloom bars widget on the WordPress Dashboard can also publish a new bar with a color preset and an optional timer. It opens the campaign editor after saving.
 
@@ -38,6 +38,9 @@ Activate Tickloom Countdown Timers on the same site and create a timer. Select i
 To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. The plugin does not record visits, impressions or clicks. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
 
 == Changelog ==
+
+= 0.4.13 =
+* Use the pause checkbox to control visibility when saving. Previously saved drafts start paused in the editor.
 
 = 0.4.12 =
 * Use WordPress language packs for installs from the plugin directory.
