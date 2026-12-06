@@ -37,6 +37,8 @@ Activate Tickloom Countdown Timers on the same site and create a timer. Select i
 
 To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. The plugin does not record visits, impressions or clicks. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
 
+Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
+
 == Changelog ==
 
 = 0.4.14 =

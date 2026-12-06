@@ -58,6 +58,9 @@ final class Frontend {
                     'postId' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
                     'frontPage' => array( 'type' => 'string', 'enum' => array( '0', '1' ) ),
                     'deviceTargeting' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'audienceSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'visit' => array( 'type' => 'string', 'enum' => array( 'new', 'returning' ) ),
+                    'referrerHost' => array( 'type' => 'string', 'maxLength' => 253 ),
                 ),
             )
         );
@@ -91,7 +94,17 @@ final class Frontend {
                 && $id === $front_id;
         }
         $now = (int) floor( microtime( true ) * 1000 );
-        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page );
+        $visit = in_array( $request['visit'], array( 'new', 'returning' ), true ) ? $request['visit'] : '';
+        $referrer = Campaign::referrer_host( (string) $request['referrerHost'] );
+        $needs_visit = false;
+        $needs_referrer = false;
+        if ( '1' === $request['audienceSupport'] ) {
+            foreach ( $campaigns as $campaign ) {
+                $needs_visit = $needs_visit || 'all' !== ( $campaign['visit_audience'] ?? 'all' );
+                $needs_referrer = $needs_referrer || '' !== ( $campaign['referrer_host'] ?? '' );
+            }
+        }
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page, $visit, $referrer );
         if ( $winner && '1' !== $request['deviceTargeting'] ) {
             $devices = Campaign::devices( $winner );
             // Legacy loaders can show all widths or both tablet and desktop.
@@ -107,6 +120,8 @@ final class Frontend {
                 'validUntil' => $until,
                 'nextCheckAt' => min( $until, $now + 52000 ),
                 'configRevision' => $winner['config_revision'] ?? 0,
+                'visitorTargeting' => $needs_visit,
+                'referrerTargeting' => $needs_referrer,
                 'winner' => $winner ? self::presentation( $winner ) : null,
             )
         );

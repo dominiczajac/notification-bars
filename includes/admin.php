@@ -198,7 +198,7 @@ final class Admin {
             'message_html', 'cta_label', 'cta_url', 'position', 'preset', 'background', 'foreground', 'priority', 'hide_small', 'paused',
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
-            'target_posts', 'include_paths', 'exclude_paths', 'new_tab', 'dismissal', 'ttl_hours',
+            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
@@ -455,6 +455,13 @@ final class Admin {
                     <?php self::field_error( $rule_field ); ?>
                 <?php endforeach; ?>
                 <p class="description"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions always take precedence.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php self::select( 'visit_audience', __( 'Visitor audience', 'tickloom-notification-promo-bars' ), $config['visit_audience'] ?? 'all', array(
+                    'all' => __( 'All visitors', 'tickloom-notification-promo-bars' ),
+                    'new' => __( 'First visit in this browser', 'tickloom-notification-promo-bars' ),
+                    'returning' => __( 'Returning visitors', 'tickloom-notification-promo-bars' ),
+                ) ); ?>
+                <?php self::field( 'referrer_host', __( 'Referrer domain', 'tickloom-notification-promo-bars' ), $config['referrer_host'] ?? '', 'text', 253 ); ?>
+                <p class="description"><?php esc_html_e( 'Leave the domain empty to accept any source. A domain also matches its subdomains. Returning visits use browser storage when audience targeting is enabled.', 'tickloom-notification-promo-bars' ); ?></p>
             </section>
             <section class="tickloom-pb-admin-card">
                 <h2><?php esc_html_e( 'Schedule and status', 'tickloom-notification-promo-bars' ); ?></h2>

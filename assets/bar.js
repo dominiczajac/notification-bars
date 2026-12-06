@@ -62,6 +62,34 @@
         let dismissalTimer;
         let failures = 0;
         let suspended = false;
+        let visitContext = null;
+        let referrerContext = null;
+
+        function visitAudience() {
+            const key = dismissalPrefix + 'audience';
+            try {
+                const current = sessionStorage.getItem(key);
+                if (current === 'new' || current === 'returning') return current;
+                const audience = localStorage.getItem(key) === '1' ? 'returning' : 'new';
+                localStorage.setItem(key, '1');
+                sessionStorage.setItem(key, audience);
+                return audience;
+            } catch {
+                return '';
+            }
+        }
+
+        function referrerDomain() {
+            try {
+                const referrer = new URL(document.referrer);
+                if (referrer.protocol === 'https:' || referrer.protocol === 'http:') {
+                    return referrer.hostname.length <= 253 ? referrer.hostname : '';
+                }
+            } catch {
+                // Referrers can be empty or unavailable under the source site's policy.
+            }
+            return '';
+        }
 
         function removeBar(restoreFocus = true) {
             const hadFocus = slot.contains(document.activeElement);
@@ -315,6 +343,9 @@
             if (Number(slot.dataset.post) > 0) url.searchParams.set('postId', slot.dataset.post);
             if (slot.dataset.frontPage !== undefined) url.searchParams.set('frontPage', slot.dataset.frontPage);
             url.searchParams.set('deviceTargeting', '1');
+            url.searchParams.set('audienceSupport', '1');
+            if (visitContext) url.searchParams.set('visit', visitContext);
+            if (referrerContext) url.searchParams.set('referrerHost', referrerContext);
             const timeout = setTimeout(() => controller.abort(), 8000);
             try {
                 const response = await fetch(url, {
@@ -333,6 +364,19 @@
                 const deadline = start + data.validUntil - data.serverNow;
                 if (deadline <= performance.now()) throw new Error('Expired resolver response');
 
+                let contextChanged = false;
+                if (data.visitorTargeting === true && visitContext === null) {
+                    visitContext = visitAudience();
+                    contextChanged ||= Boolean(visitContext);
+                }
+                if (data.referrerTargeting === true && referrerContext === null) {
+                    referrerContext = referrerDomain();
+                    contextChanged ||= Boolean(referrerContext);
+                }
+                if (contextChanged) {
+                    nextTimer = setTimeout(refresh, 0);
+                    return;
+                }
                 failures = 0;
                 decision = { deadline, winner: data.winner };
                 clearTimeout(expiryTimer);

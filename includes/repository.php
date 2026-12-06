@@ -92,6 +92,9 @@ final class Repository {
             return false;
         }
         if ( ! in_array( $config['display_scope'] ?? 'site', Campaign::SCOPES, true )
+            || ! in_array( $config['visit_audience'] ?? 'all', array( 'all', 'new', 'returning' ), true )
+            || ( isset( $config['referrer_host'] ) && ( ! is_string( $config['referrer_host'] )
+                || Campaign::referrer_host( $config['referrer_host'] ) !== $config['referrer_host'] ) )
             || ( isset( $config['devices'] ) && ( ! is_array( $config['devices'] ) || ! $config['devices'] ) ) ) {
             return false;
         }

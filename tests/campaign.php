@@ -45,6 +45,14 @@ list( $winner ) = Campaign::resolve( array( 41 => $always, 16 => $once ), 140000
 check( 41 === $winner['id'], 'The end boundary is exclusive.' );
 list( $winner ) = Campaign::resolve( array( 41 => $always, 16 => array_replace( $once, array( 'paused' => true ) ) ), 122000 );
 check( 41 === $winner['id'], 'Paused campaigns never win.' );
+$audience = $once + array( 'visit_audience' => 'returning', 'referrer_host' => 'example.test' );
+check( 16 === Campaign::resolve( array( 41 => $always, 16 => $audience ), 124000, '/', 0, '', false, 'returning', 'mail.example.test' )[0]['id'],
+    'A returning browser from a matching subdomain qualifies.' );
+check( 41 === Campaign::resolve( array( 41 => $always, 16 => $audience ), 124000, '/', 0, '', false, 'returning', 'notexample.test' )[0]['id']
+    && 41 === Campaign::resolve( array( 41 => $always, 16 => $audience ), 124000, '/', 0, '', false, 'new', 'mail.example.test' )[0]['id'],
+    'A suffix without a domain boundary or the wrong audience does not qualify.' );
+check( 'example.test' === Campaign::referrer_host( 'Example.TEST.' ) && '' === Campaign::referrer_host( 'https://example.test/a' ),
+    'Only canonical domains are stored for referrer matching.' );
 $night = array( 'schedule' => 'weekly', 'paused' => false, 'priority' => 1, 'start' => 0, 'end' => 0,
     'timezone' => 'Europe/Warsaw', 'weekly' => array( 'days' => array( 5 ), 'from' => '22:00', 'to' => '02:00' ) );
 check( 'active' === Campaign::state( $night, strtotime( '2026-12-05T00:30Z' ) ), 'Friday can end on Saturday.' );
