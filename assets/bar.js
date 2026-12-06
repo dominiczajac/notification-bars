@@ -64,6 +64,7 @@
         let suspended = false;
         let visitContext = null;
         let referrerContext = null;
+        let cartProgress = null;
 
         function visitAudience() {
             const key = dismissalPrefix + 'audience';
@@ -92,6 +93,7 @@
         }
 
         function removeBar(restoreFocus = true) {
+            cartProgress = null;
             const hadFocus = slot.contains(document.activeElement);
             for (const bar of slot.children) {
                 if (bar.hidePopover && bar.matches(':popover-open')) bar.hidePopover();
@@ -194,11 +196,128 @@
                 if (shown) removeBar();
                 return;
             }
-            const fingerprint = JSON.stringify(winner);
+            const fingerprint = JSON.stringify(winner.signup
+                ? { ...winner, signup: { ...winner.signup, token: '' } }
+                : winner);
             if (shown === fingerprint) return;
             if (shown) removeBar();
             render(winner);
             shown = fingerprint;
+        }
+
+        function sameSite(raw) {
+            if (typeof raw !== 'string' || !raw || raw.length > 2048) return null;
+            try {
+                const url = new URL(raw, location.href);
+                return url.origin === location.origin && ['http:', 'https:'].includes(url.protocol) ? url : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function shippingProgress(inner, settings) {
+            const url = sameSite(settings?.url);
+            if (!url || !Number.isSafeInteger(settings.goal) || settings.goal < 1
+                || !Number.isInteger(settings.decimals) || settings.decimals < 0 || settings.decimals > 6
+                || !/^[A-Z]{3}$/.test(settings.currency)
+                || typeof settings.remaining !== 'string' || typeof settings.complete !== 'string') return;
+            const message = document.createElement('span');
+            message.className = 'tickloom-pb-shipping';
+            message.hidden = true;
+            message.setAttribute('role', 'status');
+            inner.append(message);
+            const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: settings.currency });
+            let request = 0;
+            cartProgress = async () => {
+                const ticket = ++request;
+                try {
+                    const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+                    if (!response.ok) throw new Error('Cart unavailable');
+                    const { totals } = await response.json();
+                    if (ticket !== request || !message.isConnected) return;
+                    if (totals?.currency_code !== settings.currency || totals.currency_minor_unit !== settings.decimals
+                        || ![totals.total_items, totals.total_discount].every(value => typeof value === 'string' && /^\d{1,15}$/.test(value))) {
+                        message.hidden = true;
+                        return;
+                    }
+                    const subtotal = Math.max(0, Number(totals.total_items) - Number(totals.total_discount));
+                    const left = Math.max(0, settings.goal - subtotal);
+                    message.textContent = left ? settings.remaining.replace('%s', money.format(left / (10 ** settings.decimals))) : settings.complete;
+                    message.hidden = false;
+                } catch {
+                    if (ticket === request) message.hidden = true;
+                }
+            };
+            cartProgress();
+        }
+
+        function signupForm(inner, winner) {
+            const details = winner.signup;
+            const url = sameSite(details?.url);
+            if (!url || typeof details.consent !== 'string' || !details.consent) return;
+            const form = document.createElement('form');
+            form.className = 'tickloom-pb-signup';
+            const address = document.createElement('label');
+            const email = document.createElement('input');
+            email.type = 'email';
+            email.autocomplete = 'email';
+            email.maxLength = 254;
+            email.required = true;
+            address.append(details.email, email);
+            const terms = document.createElement('label');
+            const consent = document.createElement('input');
+            consent.type = 'checkbox';
+            consent.required = true;
+            terms.append(consent, ' ' + details.consent);
+            const submit = document.createElement('button');
+            submit.type = 'submit';
+            submit.className = 'tickloom-pb-cta';
+            submit.textContent = details.submit;
+            styleButton(submit, winner.ctaStyle, true);
+            form.append(address, terms);
+            if (details.provider) {
+                const provider = document.createElement('span');
+                provider.textContent = details.provider;
+                form.append(provider);
+            }
+            const policy = sameSite(details.privacyUrl);
+            if (policy) {
+                const link = document.createElement('a');
+                link.href = policy.href;
+                link.textContent = details.privacy;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                form.append(link);
+            }
+            const status = document.createElement('span');
+            status.setAttribute('role', 'status');
+            form.append(submit, status);
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                const live = decision?.winner;
+                if (!form.isConnected || live?.id !== winner.id || live.signup?.url !== details.url || submit.disabled) return;
+                submit.disabled = true;
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 8000);
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+                        headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+                        body: JSON.stringify({ email: email.value, consent: consent.checked, token: live.signup.token })
+                    });
+                    if (!response.ok || (await response.json()).accepted !== true) throw new Error('Signup unavailable');
+                    email.value = '';
+                    email.disabled = true;
+                    consent.disabled = true;
+                    status.textContent = details.accepted;
+                } catch {
+                    status.textContent = details.error;
+                    submit.disabled = false;
+                } finally {
+                    clearTimeout(timeout);
+                }
+            });
+            inner.append(form);
         }
 
         function render(winner) {
@@ -225,6 +344,10 @@
             // The same-origin resolver applies the narrow HTML allowlist to this field.
             message.innerHTML = winner.messageHtml;
             inner.append(message);
+            if (!slot.dataset.preview) {
+                if (winner.shipping) shippingProgress(inner, winner.shipping);
+                if (winner.signup) signupForm(inner, winner);
+            }
         if (typeof winner.timerUrl === 'string' && /^https?:\/\//i.test(winner.timerUrl) && winner.timerUrl.length < 2048) {
             const url = new URL(winner.timerUrl);
             if (url.origin === location.origin) {
@@ -381,7 +504,9 @@
                 decision = { deadline, winner: data.winner };
                 clearTimeout(expiryTimer);
                 expiryTimer = setTimeout(() => { decision = null; paint(); }, Math.max(0, deadline - performance.now()));
+                const previousCart = cartProgress;
                 paint();
+                if (previousCart && cartProgress === previousCart) cartProgress();
                 const jitter = data.nextCheckAt < data.validUntil ? Math.random() * 2000 : 0;
                 nextTimer = setTimeout(refresh, Math.max(0, start + data.nextCheckAt - data.serverNow + jitter - performance.now()));
             } catch {
@@ -406,6 +531,13 @@
             inFlight = null;
             decision = null;
             removeBar(false);
+        }
+
+        for (const event of ['wc-blocks_added_to_cart', 'wc-blocks_removed_from_cart']) {
+            document.body.addEventListener(event, () => cartProgress?.());
+        }
+        if (window.jQuery) {
+            window.jQuery(document.body).on('added_to_cart removed_from_cart updated_cart_totals', () => cartProgress?.());
         }
 
         function resume() {

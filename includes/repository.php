@@ -208,10 +208,11 @@ final class Repository {
         $version = $previous['config_revision'] ?? 0;
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
-            'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false ) + Campaign::CLOSE_POSITION;
+            'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false,
+            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'signup_popup' => 0 ) + Campaign::CLOSE_POSITION;
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $previous += array( 'new_tab' => false, 'countdown_id' => '' );
-        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id' ) );
+        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'signup_popup' => 0 );
+        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'signup_popup' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;
         unset( $changed['display_revision'] );

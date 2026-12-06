@@ -136,7 +136,7 @@ final class Frontend {
         list( $default_background, $default_foreground ) = Campaign::PALETTES[ $winner['preset'] ];
         $custom_colors = $background || $foreground;
         $close = Campaign::close_position( $winner );
-        return array(
+        $presentation = array(
                 'id' => $winner['id'],
                 'displayRevision' => $winner['display_revision'],
                 'messageHtml' => Campaign::message_html( $winner['message_html'] ),
@@ -162,5 +162,24 @@ final class Frontend {
                 'timerSize' => $embed['size'] ?? null,
                 'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );
+        $goal = $winner['shipping_goal'] ?? '';
+        if ( is_string( $goal ) && '' !== $goal && function_exists( 'wc_get_price_decimals' ) ) {
+            $decimals = max( 0, min( 6, wc_get_price_decimals() ) );
+            $presentation['shipping'] = array(
+                'url' => wp_make_link_relative( rest_url( 'wc/store/v1/cart' ) ),
+                'goal' => (int) round( (float) $goal * 10 ** $decimals ),
+                'currency' => get_woocommerce_currency(),
+                'decimals' => $decimals,
+                'remaining' => __( 'Spend %s more to reach the free shipping goal.', 'tickloom-notification-promo-bars' ),
+                'complete' => __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
+            );
+        }
+        if ( ! $snapshot && ! empty( $winner['signup_popup'] ) && is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) {
+            $form = \Tickloom\Popups\Leads::embedded_form( (int) $winner['signup_popup'] );
+            if ( $form ) {
+                $presentation['signup'] = $form;
+            }
+        }
+        return $presentation;
     }
 }

@@ -198,7 +198,7 @@ final class Admin {
             'message_html', 'cta_label', 'cta_url', 'position', 'preset', 'background', 'foreground', 'priority', 'hide_small', 'paused',
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
-            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'new_tab', 'dismissal', 'ttl_hours',
+            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'shipping_goal', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
@@ -412,6 +412,14 @@ final class Admin {
                 <p class="description"><?php esc_html_e( 'The optional button accepts an HTTP or HTTPS URL, a site-relative path beginning with /, or a fragment.', 'tickloom-notification-promo-bars' ); ?></p>
                 <label><input type="checkbox" name="new_tab" value="1" <?php checked( '1', self::value( 'new_tab', (string) ( $config['new_tab'] ?? false ) ) ); ?>> <?php esc_html_e( 'Open the button link in a new tab', 'tickloom-notification-promo-bars' ); ?></label>
                 <?php self::countdown_fields( $config['countdown_id'] ?? '' ); ?>
+                <?php if ( function_exists( 'WC' ) ) : ?>
+                    <?php self::field( 'shipping_goal', __( 'Free shipping goal', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
+                    <p class="description"><?php esc_html_e( 'Optional amount in the shop currency. The bar uses the cart subtotal after discounts, before taxes and shipping. Set the same goal in WooCommerce if you want to offer free shipping.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php endif; ?>
+                <?php if ( is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) : ?>
+                    <?php self::field( 'signup_popup', __( 'Email signup popup ID', 'tickloom-notification-promo-bars' ), (string) ( $config['signup_popup'] ?? 0 ), 'number', 0, 9007199254740991 ); ?>
+                    <p class="description"><?php esc_html_e( 'Optional. Enter the ID of an active Tickloom Popups campaign with an email form. The bar shows that form inline using the bar’s display rules.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php endif; ?>
             </section>
             <section class="tickloom-pb-admin-card">
                 <h2><?php esc_html_e( 'Appearance and order', 'tickloom-notification-promo-bars' ); ?></h2>

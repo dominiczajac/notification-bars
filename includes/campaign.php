@@ -169,6 +169,10 @@ final class Campaign {
             'display_scope' => self::choice( $input, 'display_scope', self::SCOPES, 'site' ),
             'visit_audience' => self::choice( $input, 'visit_audience', array( 'all', 'new', 'returning' ), $previous['visit_audience'] ?? 'all' ),
             'referrer_host' => self::referrer_host( $referrer ),
+            'shipping_goal' => self::shipping_goal( array_key_exists( 'shipping_goal', $input )
+                ? self::text( $input, 'shipping_goal' ) : ( $previous['shipping_goal'] ?? '' ) ),
+            'signup_popup' => self::signup_popup( array_key_exists( 'signup_popup', $input )
+                ? self::text( $input, 'signup_popup' ) : (string) ( $previous['signup_popup'] ?? 0 ) ),
             'include_paths' => self::display_rules( $input, 'include_paths', $posts ),
             'exclude_paths' => self::display_rules( $input, 'exclude_paths' ),
             'dismissal' => $dismissal,
@@ -608,6 +612,27 @@ final class Campaign {
     }
 
     /** Evaluate stable data against explicit time, including the next change of winner. */
+    public static function shipping_goal( string $value ): string {
+        $value = str_replace( ',', '.', trim( $value ) );
+        if ( '' === $value || '0' === $value ) {
+            return '';
+        }
+        if ( ! preg_match( '/^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/D', $value ) || (float) $value <= 0 ) {
+            throw new Campaign_Field_Error( 'shipping_goal', esc_html__( 'Enter a positive amount below one million or leave the field empty.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $value;
+    }
+
+    private static function signup_popup( string $value ): int {
+        if ( '' === $value || '0' === $value ) {
+            return 0;
+        }
+        if ( ! preg_match( '/^[1-9][0-9]{0,15}$/D', $value ) || (int) $value > 9007199254740991 ) {
+            throw new Campaign_Field_Error( 'signup_popup', esc_html__( 'Enter a popup ID or leave the field empty.', 'tickloom-notification-promo-bars' ) );
+        }
+        return (int) $value;
+    }
+
     public static function referrer_host( string $value ): string {
         $host = strtolower( rtrim( $value, '.' ) );
         return strlen( $host ) <= 253 && preg_match( '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/D', $host )
