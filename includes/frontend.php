@@ -170,6 +170,7 @@ final class Frontend {
                 'goal' => (int) round( (float) $goal * 10 ** $decimals ),
                 'currency' => get_woocommerce_currency(),
                 'decimals' => $decimals,
+                /* translators: %s: shop currency amount still needed. */
                 'remaining' => __( 'Spend %s more to reach the free shipping goal.', 'tickloom-notification-promo-bars' ),
                 'complete' => __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
             );
