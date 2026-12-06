@@ -299,6 +299,25 @@ with sync_playwright() as playwright:
     wp('option', 'update', 'show_on_front', 'posts')
     wp('option', 'update', 'page_on_front', '0')
     auto.close()
+    audience_ids = []
+    for audience, message in (('new', 'First visit fixture'), ('returning', 'Returning visit fixture')):
+        popup = {'visit_audience': audience, 'message_html': '<p>' + message + '</p>', 'priority': '900'}
+        payload = json.dumps(popup)
+        audience_ids.append(int(wp('eval', r'echo \Tickloom\PromoBars\Repository::save(0,0,"Audience fixture","publish",json_decode('
+                                    + repr(payload) + ',true));')))
+    first_tab = visitor.new_page()
+    first_tab.goto(homepage)
+    expect(first_tab.get_by_text('First visit fixture', exact=True)).to_be_visible()
+    first_tab.reload()
+    expect(first_tab.get_by_text('First visit fixture', exact=True)).to_be_visible()
+    first_tab.close()
+    next_tab = visitor.new_page()
+    next_tab.goto(homepage)
+    expect(next_tab.get_by_text('Returning visit fixture', exact=True)).to_be_visible()
+    next_tab.close()
+    for audience_id in audience_ids:
+        wp('post', 'delete', str(audience_id), '--force')
+    check(True, 'First and returning browser visits select separate bars across tab sessions')
     admin.goto(blank_campaign_url)
     campaign_id = int(admin.locator('.tickloom-pb-admin-form input[name=campaign_id]').input_value())
     wp('eval', f'''

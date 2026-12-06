@@ -67,7 +67,7 @@
         let cartProgress = null;
 
         function visitAudience() {
-            const key = dismissalPrefix + 'audience';
+            const key = 'tickloom-pb-audience:' + slot.dataset.site;
             try {
                 const current = sessionStorage.getItem(key);
                 if (current === 'new' || current === 'returning') return current;
