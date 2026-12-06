@@ -22,6 +22,7 @@ final class Countdown {
 
     public static function eligible( string $id, $timer ): bool {
         return '' !== $id && strlen( $id ) <= 200 && is_array( $timer ) && true !== ( $timer['archived'] ?? false )
+            && 'evergreen' !== ( $timer['schedule_mode'] ?? '' )
             && \Email_Countdown_Timer_Config::id( $id ) === $id;
     }
 

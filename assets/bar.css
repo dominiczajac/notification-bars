@@ -70,3 +70,14 @@ img.tickloom-pb-timer { object-fit: contain; }
     .tickloom-pb-inner { flex-flow: column nowrap; align-items: var(--pb-align); gap: .55rem; }
     .tickloom-pb-bar .tickloom-pb-cta { max-width: 100%; }
 }
+.tickloom-pb-signup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.tickloom-pb-signup input[type=email] {
+    box-sizing: border-box;
+    margin-inline-start: .25rem;
+    max-width: 100%;
+}

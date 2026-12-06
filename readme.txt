@@ -1,13 +1,13 @@
 === Tickloom Notification & Promo Bars ===
-Tags: notification bar, promo bar, announcement, schedule
+Tags: notification bar, promo bar, announcement, schedule, countdown
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.14
+Stable tag: 0.5.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Display scheduled notification and promotion bars with optional links.
+Show scheduled sticky promo bars and announcements with optional links and live Tickloom countdowns.
 
 == Description ==
 
@@ -33,11 +33,22 @@ Keep page caching enabled and exclude the campaign lookup route from page and CD
 
 Activate Tickloom Countdown Timers on the same site and create a timer. Select it in the Tickloom bars Dashboard widget or enable the countdown option in the campaign editor. Countdown Timers 12.9.5 or later supports a transparent timer background.
 
+= Can a bar show a free shipping goal or collect emails? =
+
+With WooCommerce active, enter a Free shipping goal in the campaign editor. It compares the cart subtotal after discounts, before taxes and shipping, with your amount. Configure actual shipping eligibility in WooCommerce. The bar uses your site's WooCommerce Store API and existing cart session.
+
+With Tickloom Popups active, enter the ID of an active popup with email subscriptions enabled to show that form inline. The bar decides where the form appears. The popup supplies the consent statement, local subscription storage and optional webhook.
+
 == Privacy ==
 
 To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. The plugin does not record visits, impressions or clicks. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
 
+Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
+
 == Changelog ==
+
+= 0.5.0 =
+* Add browser and referrer targeting, WooCommerce shipping goals and inline email signup with Tickloom Popups.
 
 = 0.4.14 =
 * Set the close button's horizontal and vertical position for each bar.

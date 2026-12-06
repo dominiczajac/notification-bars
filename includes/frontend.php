@@ -58,6 +58,9 @@ final class Frontend {
                     'postId' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
                     'frontPage' => array( 'type' => 'string', 'enum' => array( '0', '1' ) ),
                     'deviceTargeting' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'audienceSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'visit' => array( 'type' => 'string', 'enum' => array( 'new', 'returning' ) ),
+                    'referrerHost' => array( 'type' => 'string', 'maxLength' => 253 ),
                 ),
             )
         );
@@ -91,7 +94,17 @@ final class Frontend {
                 && $id === $front_id;
         }
         $now = (int) floor( microtime( true ) * 1000 );
-        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page );
+        $visit = in_array( $request['visit'], array( 'new', 'returning' ), true ) ? $request['visit'] : '';
+        $referrer = Campaign::referrer_host( (string) $request['referrerHost'] );
+        $needs_visit = false;
+        $needs_referrer = false;
+        if ( '1' === $request['audienceSupport'] ) {
+            foreach ( $campaigns as $campaign ) {
+                $needs_visit = $needs_visit || 'all' !== ( $campaign['visit_audience'] ?? 'all' );
+                $needs_referrer = $needs_referrer || '' !== ( $campaign['referrer_host'] ?? '' );
+            }
+        }
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page, $visit, $referrer );
         if ( $winner && '1' !== $request['deviceTargeting'] ) {
             $devices = Campaign::devices( $winner );
             // Legacy loaders can show all widths or both tablet and desktop.
@@ -107,6 +120,8 @@ final class Frontend {
                 'validUntil' => $until,
                 'nextCheckAt' => min( $until, $now + 52000 ),
                 'configRevision' => $winner['config_revision'] ?? 0,
+                'visitorTargeting' => $needs_visit,
+                'referrerTargeting' => $needs_referrer,
                 'winner' => $winner ? self::presentation( $winner ) : null,
             )
         );
@@ -121,7 +136,7 @@ final class Frontend {
         list( $default_background, $default_foreground ) = Campaign::PALETTES[ $winner['preset'] ];
         $custom_colors = $background || $foreground;
         $close = Campaign::close_position( $winner );
-        return array(
+        $presentation = array(
                 'id' => $winner['id'],
                 'displayRevision' => $winner['display_revision'],
                 'messageHtml' => Campaign::message_html( $winner['message_html'] ),
@@ -147,5 +162,25 @@ final class Frontend {
                 'timerSize' => $embed['size'] ?? null,
                 'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );
+        $goal = $winner['shipping_goal'] ?? '';
+        if ( is_string( $goal ) && '' !== $goal && function_exists( 'wc_get_price_decimals' ) ) {
+            $decimals = max( 0, min( 6, wc_get_price_decimals() ) );
+            $presentation['shipping'] = array(
+                'url' => wp_make_link_relative( rest_url( 'wc/store/v1/cart' ) ),
+                'goal' => (int) round( (float) $goal * 10 ** $decimals ),
+                'currency' => get_woocommerce_currency(),
+                'decimals' => $decimals,
+                /* translators: %s: shop currency amount still needed. */
+                'remaining' => __( 'Spend %s more to reach the free shipping goal.', 'tickloom-notification-promo-bars' ),
+                'complete' => __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
+            );
+        }
+        if ( ! $snapshot && ! empty( $winner['signup_popup'] ) && is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) {
+            $form = \Tickloom\Popups\Leads::embedded_form( (int) $winner['signup_popup'] );
+            if ( $form ) {
+                $presentation['signup'] = $form;
+            }
+        }
+        return $presentation;
     }
 }

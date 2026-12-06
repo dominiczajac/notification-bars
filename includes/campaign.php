@@ -143,6 +143,12 @@ final class Campaign {
         ) ) : self::devices( array_replace( $previous, array( 'hide_small' => '1' === self::text( $input, 'hide_small' ) ) ) );
 
         $close = self::close_position( $previous );
+        $referrer = array_key_exists( 'referrer_host', $input )
+            ? trim( self::text( $input, 'referrer_host' ) )
+            : ( $previous['referrer_host'] ?? '' );
+        if ( '' !== $referrer && '' === self::referrer_host( $referrer ) ) {
+            throw new Campaign_Field_Error( 'referrer_host', esc_html__( 'Enter a domain such as example.com, without a scheme, port or path.', 'tickloom-notification-promo-bars' ) );
+        }
         return array(
             'schema_version' => self::SCHEMA,
             'message_html' => $message,
@@ -161,6 +167,12 @@ final class Campaign {
             'end' => $end,
             'weekly' => $hours,
             'display_scope' => self::choice( $input, 'display_scope', self::SCOPES, 'site' ),
+            'visit_audience' => self::choice( $input, 'visit_audience', array( 'all', 'new', 'returning' ), $previous['visit_audience'] ?? 'all' ),
+            'referrer_host' => self::referrer_host( $referrer ),
+            'shipping_goal' => self::shipping_goal( array_key_exists( 'shipping_goal', $input )
+                ? self::text( $input, 'shipping_goal' ) : ( $previous['shipping_goal'] ?? '' ) ),
+            'signup_popup' => self::signup_popup( array_key_exists( 'signup_popup', $input )
+                ? self::text( $input, 'signup_popup' ) : (string) ( $previous['signup_popup'] ?? 0 ) ),
             'include_paths' => self::display_rules( $input, 'include_paths', $posts ),
             'exclude_paths' => self::display_rules( $input, 'exclude_paths' ),
             'dismissal' => $dismissal,
@@ -600,11 +612,44 @@ final class Campaign {
     }
 
     /** Evaluate stable data against explicit time, including the next change of winner. */
-    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0, string $post_type = '', bool $front_page = false ): array {
+    public static function shipping_goal( string $value ): string {
+        $value = str_replace( ',', '.', trim( $value ) );
+        if ( '' === $value || '0' === $value ) {
+            return '';
+        }
+        if ( ! preg_match( '/^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/D', $value ) || (float) $value <= 0 ) {
+            throw new Campaign_Field_Error( 'shipping_goal', esc_html__( 'Enter a positive amount below one million or leave the field empty.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $value;
+    }
+
+    private static function signup_popup( string $value ): int {
+        if ( '' === $value || '0' === $value ) {
+            return 0;
+        }
+        if ( ! preg_match( '/^[1-9][0-9]{0,15}$/D', $value ) || (int) $value > 9007199254740991 ) {
+            throw new Campaign_Field_Error( 'signup_popup', esc_html__( 'Enter a popup ID or leave the field empty.', 'tickloom-notification-promo-bars' ) );
+        }
+        return (int) $value;
+    }
+
+    public static function referrer_host( string $value ): string {
+        $host = strtolower( rtrim( $value, '.' ) );
+        return strlen( $host ) <= 253 && preg_match( '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/D', $host )
+            ? $host : '';
+    }
+
+    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0, string $post_type = '', bool $front_page = false, string $visit = '', string $referrer = '' ): array {
         $until = $now_ms + 60000;
         $winner = null;
         $now = intdiv( $now_ms, 1000 );
         foreach ( $published as $id => $campaign ) {
+            $audience = $campaign['visit_audience'] ?? 'all';
+            $host = $campaign['referrer_host'] ?? '';
+            if ( ( 'all' !== $audience && $audience !== $visit )
+                || ( '' !== $host && $referrer !== $host && ! str_ends_with( $referrer, '.' . $host ) ) ) {
+                continue;
+            }
             $posts = $campaign['target_posts'] ?? array();
             $includes = $campaign['include_paths'] ?? array();
             $scope_matches = match ( $campaign['display_scope'] ?? 'site' ) {
