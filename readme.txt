@@ -1,5 +1,5 @@
 === Tickloom Notification & Promo Bars ===
-Tags: notification bar, promo bar, announcement, schedule
+Tags: notification bar, promo bar, announcement, schedule, countdown
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -7,7 +7,7 @@ Stable tag: 0.4.14
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Display scheduled notification and promotion bars with optional links.
+Show scheduled sticky promo bars and announcements with optional links and live Tickloom countdowns.
 
 == Description ==
 
