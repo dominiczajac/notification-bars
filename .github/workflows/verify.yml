@@ -11,9 +11,25 @@ permissions:
 
 jobs:
   checks:
-    name: Installer and WordPress checks
+    name: Installer and WordPress checks (${{ matrix.profile }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: standalone
+            browsers: chromium webkit
+            options: --engine chromium --engine webkit
+            artifact: verified-tickloom-notification-promo-bars
+          - profile: directory-webkit
+            browsers: webkit
+            options: --engine webkit --installer dist/tickloom-notification-promo-bars-directory.zip
+            artifact: verified-tickloom-notification-promo-bars-directory-webkit
+          - profile: directory-minimum
+            browsers: chromium
+            options: --engine chromium --minimum --installer dist/tickloom-notification-promo-bars-directory.zip
+            artifact: verified-tickloom-notification-promo-bars-directory-minimum
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -26,24 +42,31 @@ jobs:
           php -l uninstall.php
           php tests/campaign.php
           node --check assets/bar.js
+          node --check assets/admin.js
       - name: Build and check repeated archive
         run: |
-          python3 scripts/build.py
-          python3 scripts/build.py --output "${RUNNER_TEMP}/tickloom-bars-rebuild.zip"
-          cmp dist/tickloom-notification-promo-bars.zip "${RUNNER_TEMP}/tickloom-bars-rebuild.zip"
+          build_options=()
+          installer=dist/tickloom-notification-promo-bars.zip
+          if [[ "${{ matrix.profile }}" == directory-* ]]; then
+            build_options+=(--directory)
+            installer=dist/tickloom-notification-promo-bars-directory.zip
+          fi
+          python3 scripts/build.py "${build_options[@]}"
+          python3 scripts/build.py "${build_options[@]}" --output "${RUNNER_TEMP}/tickloom-bars-rebuild.zip"
+          cmp "$installer" "${RUNNER_TEMP}/tickloom-bars-rebuild.zip"
       - name: Install test browsers
         run: |
           python3 -m pip install playwright==1.62.0
-          python3 -m playwright install --with-deps chromium webkit
+          python3 -m playwright install --with-deps ${{ matrix.browsers }}
       - name: Verify actual installer
-        run: python3 scripts/verify-wordpress.py --engine chromium --engine webkit
+        run: python3 scripts/verify-wordpress.py ${{ matrix.options }}
       - name: Save verified installer and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: verified-tickloom-notification-promo-bars
+          name: ${{ matrix.artifact }}
           path: |
-            dist/tickloom-notification-promo-bars.zip
-            dist/tickloom-notification-promo-bars.json
+            dist/tickloom-notification-promo-bars*.zip
+            dist/tickloom-notification-promo-bars*.json
             dist/wordpress-*.json
-            dist/plugin-check.txt
+            dist/plugin-check*.txt
           if-no-files-found: error

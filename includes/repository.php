@@ -91,22 +91,35 @@ final class Repository {
         if ( ! is_array( $config['target_posts'] ?? array() ) ) {
             return false;
         }
+        if ( ! in_array( $config['display_scope'] ?? 'site', Campaign::SCOPES, true )
+            || ( isset( $config['devices'] ) && ( ! is_array( $config['devices'] ) || ! $config['devices'] ) ) ) {
+            return false;
+        }
+        foreach ( Campaign::devices( $config ) as $device ) {
+            if ( ! in_array( $device, Campaign::DEVICES, true ) ) {
+                return false;
+            }
+        }
         foreach ( array( 'include_paths', 'exclude_paths' ) as $field ) {
             $rules = $config[ $field ] ?? array();
             if ( ! is_array( $rules ) ) {
                 return false;
             }
             foreach ( $rules as $rule ) {
-                if ( ! is_array( $rule ) || ! is_string( $rule[1] ?? null ) || ! in_array( $rule[0] ?? null, array( 'exact', 'prefix' ), true ) ) {
+                if ( ! is_array( $rule ) || ! isset( $rule[0], $rule[1] ) ) {
+                    return false;
+                }
+                $valid = 'id' === $rule[0] ? is_int( $rule[1] ) && $rule[1] > 0
+                    : is_string( $rule[1] ) && in_array( $rule[0], array( 'exact', 'prefix' ), true );
+                if ( ! $valid ) {
                     return false;
                 }
             }
         }
-        return is_bool( $config['paused'] ?? null ) && is_bool( $config['hide_small'] ?? null )
-            && strlen( $config['message_html'] ) <= 4096 && '' !== trim( wp_strip_all_tags( $config['message_html'] ) )
+        return is_bool( $config['paused'] ?? null ) && strlen( $config['message_html'] ) <= 4096
             && strlen( $config['cta_label'] ) <= 120 && strlen( $config['cta_url'] ) <= 2048
             && $config['config_revision'] > 0 && $config['display_revision'] > 0
-            && in_array( $config['preset'], Campaign::PRESETS, true ) && in_array( $config['position'], array( 'top', 'bottom' ), true )
+            && isset( Campaign::PALETTES[ $config['preset'] ] ) && in_array( $config['position'], array( 'top', 'bottom' ), true )
             && Campaign::valid_schedule( $config );
     }
 
@@ -191,7 +204,8 @@ final class Repository {
         }
         $version = $previous['config_revision'] ?? 0;
         $display = $previous['display_revision'] ?? 0;
-        $comparable = $previous;
+        $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
+            'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false ) + Campaign::CLOSE_POSITION;
         unset( $comparable['config_revision'], $comparable['display_revision'] );
         $previous += array( 'new_tab' => false, 'countdown_id' => '' );
         $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id' ) );

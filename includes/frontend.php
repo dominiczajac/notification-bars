@@ -34,10 +34,11 @@ final class Frontend {
         $post = is_singular() ? get_queried_object() : null;
         $id = Campaign::public_post( $post ) ? $post->ID : 0;
         printf(
-            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-site="%s" data-post="%d" data-label="%s" data-close="%s"></div>',
-            esc_url( rest_url( ltrim( self::ROUTE, '/' ) ) ),
+            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-site="%s" data-post="%d" data-front-page="%d" data-label="%s" data-close="%s"></div>',
+            esc_url( wp_make_link_relative( rest_url( ltrim( self::ROUTE, '/' ) ) ) ),
             esc_attr( substr( hash( 'sha256', home_url( '/' ) . '|' . get_current_blog_id() ), 0, 16 ) ),
             (int) $id,
+            (int) is_front_page(),
             esc_attr__( 'Site announcement', 'tickloom-notification-promo-bars' ),
             esc_attr__( 'Dismiss announcement', 'tickloom-notification-promo-bars' )
         );
@@ -55,6 +56,8 @@ final class Frontend {
                     'token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                     'path' => array( 'required' => true, 'type' => 'string', 'pattern' => '^/[^?#\\s]*$', 'maxLength' => 1024 ),
                     'postId' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
+                    'frontPage' => array( 'type' => 'string', 'enum' => array( '0', '1' ) ),
+                    'deviceTargeting' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 ),
             )
         );
@@ -72,12 +75,30 @@ final class Frontend {
         $path = Campaign::path( $request['path'] );
         $campaigns = null === $path ? array() : Repository::published();
         $id = 0;
+        $type = '';
         if ( $request['postId'] ) {
             $post = get_post( $request['postId'] );
-            $id = Campaign::public_post( $post ) ? $post->ID : 0;
+            if ( Campaign::public_post( $post ) ) {
+                $id = $post->ID;
+                $type = $post->post_type;
+            }
+        }
+        $front_page = false;
+        if ( $campaigns && '1' === $request['frontPage'] ) {
+            $home_path = wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+            $front_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
+            $front_page = $path === Campaign::path( is_string( $home_path ) ? $home_path : '/' )
+                && $id === $front_id;
         }
         $now = (int) floor( microtime( true ) * 1000 );
-        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id );
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page );
+        if ( $winner && '1' !== $request['deviceTargeting'] ) {
+            $devices = Campaign::devices( $winner );
+            // Legacy loaders can show all widths or both tablet and desktop.
+            if ( ! in_array( 'tablet', $devices, true ) || ! in_array( 'desktop', $devices, true ) ) {
+                $winner = null;
+            }
+        }
         return rest_ensure_response(
             array(
                 'schemaVersion' => Campaign::SCHEMA,
@@ -91,8 +112,15 @@ final class Frontend {
         );
     }
 
-    public static function presentation( array $winner ): array {
-        $timer = is_string( $winner['countdown_id'] ?? null ) ? Countdown::url( $winner['countdown_id'] ) : '';
+    public static function presentation( array $winner, bool $snapshot = false ): array {
+        $embed = is_string( $winner['countdown_id'] ?? null ) ? Countdown::embed( $winner['countdown_id'], $snapshot ) : array();
+        $timer = $embed['url'] ?? '';
+        $devices = Campaign::devices( $winner );
+        $background = is_string( $winner['background'] ?? null ) ? sanitize_hex_color( $winner['background'] ) : '';
+        $foreground = is_string( $winner['foreground'] ?? null ) ? sanitize_hex_color( $winner['foreground'] ) : '';
+        list( $default_background, $default_foreground ) = Campaign::PALETTES[ $winner['preset'] ];
+        $custom_colors = $background || $foreground;
+        $close = Campaign::close_position( $winner );
         return array(
                 'id' => $winner['id'],
                 'displayRevision' => $winner['display_revision'],
@@ -101,13 +129,22 @@ final class Frontend {
                 'ctaUrl' => esc_url_raw( $winner['cta_url'], array( 'http', 'https' ) ),
                 'position' => $winner['position'],
                 'preset' => $winner['preset'],
-                'hideSmall' => $winner['hide_small'],
+                'hideSmall' => ! in_array( 'mobile', $devices, true ),
+                'devices' => $devices,
                 'dismissHours' => 'ttl' === ( $winner['dismissal'] ?? '' ) ? max( 1, min( 720, (int) ( $winner['ttl_hours'] ?? 1 ) ) ) : 0,
                 'newTab' => true === ( $winner['new_tab'] ?? false ),
-                'background' => is_string( $winner['background'] ?? null ) ? ( sanitize_hex_color( $winner['background'] ) ?? '' ) : '',
-                'foreground' => is_string( $winner['foreground'] ?? null ) ? ( sanitize_hex_color( $winner['foreground'] ) ?? '' ) : '',
+                'background' => $custom_colors ? ( $background ?: $default_background ) : '',
+                'foreground' => $custom_colors ? ( $foreground ?: $default_foreground ) : '',
                 'styles' => Campaign::safe_css( is_array( $winner['custom_css'] ?? null ) ? $winner['custom_css'] : array() ),
+                'ctaStyle' => Campaign::button_style( $winner['cta_style'] ?? array() ),
+                'closeStyle' => Campaign::button_style( $winner['close_style'] ?? array() ),
+                'closeSymbol' => Campaign::close_symbol( $winner['close_symbol'] ?? '' ) ?? Campaign::DEFAULT_CLOSE_SYMBOL,
+                'hideClose' => true === ( $winner['hide_close'] ?? false ),
+                'closeX' => $close['close_x'],
+                'closeY' => $close['close_y'],
+                'alignment' => Campaign::alignment( $winner ),
                 'timerUrl' => $timer,
+                'timerSize' => $embed['size'] ?? null,
                 'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );
     }

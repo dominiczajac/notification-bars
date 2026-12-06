@@ -1,12 +1,16 @@
 """Verify the built installer in a disposable, local WordPress fixture."""
+from datetime import datetime, timedelta
+from html import escape
 from pathlib import Path
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
 from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -14,7 +18,10 @@ lab = Path(sys.argv[1]).resolve()
 state = json.loads((lab / 'state.json').read_text())
 auth = json.loads((lab / 'auth.json').read_text())
 root = Path(__file__).resolve().parents[1]
-report = json.loads((root / 'dist/tickloom-notification-promo-bars.json').read_text())
+manifest = lab / 'tickloom-notification-promo-bars.json'
+if not manifest.is_file():
+    manifest = root / 'dist/tickloom-notification-promo-bars.json'
+report = json.loads(manifest.read_text())
 slug = report['slug']
 base = state['base']
 assert urlsplit(base).hostname in ('localhost', '127.0.0.1')
@@ -61,10 +68,43 @@ def check(value, label):
     print('PASS', label, flush=True)
 
 
-def decision(context):
-    response = context.request.get(endpoint, params={'path': '/', 'token': token})
+if report.get('profile') == 'directory':
+    check(wp('eval', 'echo is_dir(dirname(\\Tickloom\\PromoBars\\FILE) . "/languages") ? "yes" : "no";') == 'no',
+          'The directory installer has no bundled translation directory')
+    wp('eval', f'wp_mkdir_p(WP_LANG_DIR . "/plugins"); if (!copy("/opt/bars-lab/{slug}-pl_PL.mo", '
+               f'WP_LANG_DIR . "/plugins/{slug}-pl_PL.mo")) WP_CLI::error("Could not install fixture translation");')
+    # The plugin loads its post type labels at init, before the CLI eval runs.
+    locale_lookup = f'add_filter("pre_determine_locale", static fn() => "pl_PL"); unload_textdomain("{slug}", true); echo __("Tickloom bars", "{slug}");'
+    check(wp('eval', locale_lookup) == 'Tickloom paski',
+          'WordPress loads the Polish catalog from its standard plugin language directory')
+
+
+def check_button_styles(bar):
+    for selector, expected in (
+        ('.tickloom-pb-cta', ['rgb(18, 52, 86)', 'rgb(250, 240, 220)', 'Georgia', '18px', '800']),
+        ('.tickloom-pb-close', ['rgb(250, 250, 250)', 'rgb(43, 33, 64)', 'monospace', '24px', '700']),
+    ):
+        actual = bar.locator(selector).evaluate("""button => {
+            const style = getComputedStyle(button);
+            return [style.color, style.backgroundColor, style.fontFamily.split(',')[0], style.fontSize, style.fontWeight];
+        }""")
+        check(actual == expected, selector + ' uses its own saved colors and typography')
+
+
+def decision(context, modern=True, **target):
+    parameters = {'path': '/', 'token': token, **target}
+    if modern:
+        parameters['deviceTargeting'] = '1'
+    response = context.request.get(endpoint, params=parameters)
     assert response.ok, (response.status, response.text()[:300])
     return response.json(), response.headers
+
+
+def save_campaign(page):
+    # Successive saves redirect to the same URL and render the same success notice.
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.get_by_role('button', name='Save campaign').click()
+    expect(page.get_by_text('Campaign saved.', exact=True)).to_be_visible()
 
 
 with sync_playwright() as playwright:
@@ -81,6 +121,8 @@ with sync_playwright() as playwright:
     empty, headers = decision(visitor)
     check(empty['winner'] is None and empty['token'] == token and 'tickloom-pb-slot' in cached_html,
           'Empty site emits a cacheable loader and an empty resolver decision')
+    check('data-resolver="/' in cached_html and 'data-resolver="//' not in cached_html,
+          'The frontend markup keeps the REST endpoint relative to the public origin')
     check('private' in headers['cache-control'] and 'no-store' in headers['cache-control'] and headers['x-content-type-options'] == 'nosniff',
           'Public resolver disables response caching and sets nosniff')
     invalid = visitor.request.get(endpoint, params={'path': '/', 'token': 'bad'})
@@ -92,45 +134,270 @@ with sync_playwright() as playwright:
     admin.locator('#user_pass').fill(editor_password)
     admin.locator('#wp-submit').click()
     admin.wait_for_url('**/wp-admin/**')
+    dashboard = base + '/wp-admin/index.php'
+    fallback = browser.new_context(java_script_enabled=False, storage_state=admin.context.storage_state()).new_page()
+    fallback.goto(dashboard)
+    widget = fallback.locator('#tickloom_pb_quick_create')
+    expect(widget.get_by_role('heading', name='Tickloom bars', exact=True)).to_be_visible()
+    expect(widget.get_by_label('Countdown timer')).to_have_count(0)
+    expect(widget.get_by_text('Install and activate Tickloom Countdown Timers', exact=False)).to_be_visible()
+    widget.get_by_label('Color preset').select_option('mist')
+    widget.get_by_role('button', name='Create and publish bar').click()
+    expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    quick_id = int(parse_qs(urlsplit(fallback.url).query)['edit'][0])
+    quick_winner = decision(visitor)[0]['winner']
+    check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'mist' and not quick_winner['timerUrl'],
+          'A bars editor can publish a preset from the Dashboard without JavaScript, a name or Countdown Timers')
+    wp('post', 'delete', str(quick_id), '--force')
+
+    subscriber = 'bars-subscriber-' + suffix
+    wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
+    restricted = browser.new_context().new_page()
+    restricted.goto(base + '/wp-login.php')
+    restricted.locator('#user_login').fill(subscriber)
+    restricted.locator('#user_pass').fill(editor_password)
+    restricted.locator('#wp-submit').click()
+    restricted.wait_for_url('**/wp-admin/**')
+    restricted.goto(dashboard)
+    expect(restricted.locator('#tickloom_pb_quick_create')).to_have_count(0)
+    check(True, 'The Dashboard quick-create widget is hidden from subscribers')
+    restricted.context.close()
+
+    if (lab / 'tickloom-countdown-timers.zip').is_file():
+        wp('plugin', 'install', '/opt/bars-lab/tickloom-countdown-timers.zip', '--activate')
+        fallback.goto(dashboard)
+        expect(widget.get_by_text('Create an active timer', exact=False)).to_be_visible()
+        wp('eval', '''
+            $timer = array( 'deadline' => gmdate( 'Y-m-d\\TH:i:s', time() + 86400 ), 'tz' => 'UTC',
+                'campaign_name' => 'Dashboard fixture timer', 'fixed_width' => 300 );
+            update_option( 'easy_countdown_timers', array( 'dashboard-fixture' => $timer,
+                'archived-fixture' => array_replace( $timer, array( 'archived' => true ) ) ), false );
+        ''')
+        fallback.goto(dashboard)
+        timer_select = widget.get_by_label('Countdown timer')
+        expect(timer_select).to_have_value('')
+        expect(timer_select.locator('option')).to_have_count(2)
+        timer_select.select_option(label='Dashboard fixture timer')
+        widget.get_by_label('Campaign name (optional)').fill('Dashboard launch')
+        widget.get_by_label('Color preset').select_option('coral')
+        widget.get_by_role('button', name='Create and publish bar').click()
+        expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+        saved_timer = fallback.get_by_label('Countdown timer')
+        expect(saved_timer).to_have_value('dashboard-fixture')
+        expect(fallback.get_by_label('Show a Tickloom countdown on this bar')).to_be_checked()
+        quick_id = int(parse_qs(urlsplit(fallback.url).query)['edit'][0])
+        quick_winner = decision(visitor)[0]['winner']
+        check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'coral' and quick_winner['timerUrl'],
+              'A selected timer is saved and included in the published Dashboard bar')
+        quick_front = visitor.new_page()
+        quick_front.goto(homepage)
+        canvas = quick_front.frame_locator('iframe.tickloom-pb-timer').locator('#ect-frame-canvas')
+        expect(canvas).to_be_visible()
+        starting_time = canvas.get_attribute('data-remaining')
+        expect(canvas).not_to_have_attribute('data-remaining', starting_time, timeout=5000)
+        check(True, 'The selected timer counts down on the public Dashboard-created bar')
+        quick_front.close()
+        wp('post', 'delete', str(quick_id), '--force')
+        wp('plugin', 'deactivate', 'tickloom-countdown-timers')
+    fallback.context.close()
     admin.goto(screen)
-    expect(admin.get_by_role('heading', name='Tickloom Notification & Promo Bars')).to_be_visible()
+    expect(admin.get_by_role('heading', name='Tickloom bars', exact=True)).to_be_visible()
+    expect(admin.locator('#adminmenu').get_by_role('link', name='Tickloom bars', exact=True)).to_be_visible()
     expect(admin.get_by_role('checkbox', name='Show a Tickloom countdown on this bar')).to_be_disabled()
     check(True, 'The countdown checkbox is disabled without the timer plugin')
+
+    admin.locator('select[name=preset]').select_option('coral')
+    background = admin.get_by_label('Background color HEX', exact=True)
+    background_picker = admin.get_by_label('Choose Background color', exact=True)
+    expect(background).to_have_attribute('type', 'text')
+    expect(background_picker).to_have_value('#fce7e3')
+    expect(background).to_have_value('#fce7e3')
+    save_campaign(admin)
+    blank_campaign_url = admin.url
+    site_link = admin.get_by_role('link', name='View website')
+    expect(site_link).to_have_attribute('href', homepage)
+    auto = visitor.new_page()
+    auto.goto(homepage)
+    empty_bar = auto.locator('.tickloom-pb-coral')
+    expect(empty_bar).to_be_visible()
+    expect(empty_bar.get_by_role('button', name='Dismiss announcement')).to_have_text('X')
+    check(empty_bar.locator('.tickloom-pb-message').inner_text().strip() == ''
+          and admin.get_by_label('Campaign name').input_value() == 'Untitled campaign',
+          'A new campaign publishes a visible empty bar with its selected preset and an automatic name')
+
+    background.fill('abc')
+    expect(background_picker).to_have_value('#aabbcc')
+    background_picker.fill('#234567')
+    expect(background).to_have_value('#234567')
+    admin.get_by_label('Text color HEX', exact=True).fill('dEf')
+    expect(admin.get_by_label('Choose Text color', exact=True)).to_have_value('#ddeeff')
+    expect(admin.get_by_label('Use custom colors')).to_be_checked()
+    admin.get_by_label('Button label').fill('Add the URL later')
+    admin.get_by_label('Priority').fill('')
+    admin.get_by_role('checkbox', name='Mobile', exact=True).uncheck()
+    admin.get_by_role('checkbox', name='Desktop', exact=True).uncheck()
+    save_campaign(admin)
+    tablet_winner, _ = decision(visitor)
+    check(tablet_winner['winner']['devices'] == ['tablet'] and tablet_winner['winner']['background'] == '#234567'
+          and tablet_winner['winner']['foreground'].lower() == '#def',
+          'Synchronized HEX and picker values save even with a blank priority and partial button')
+    check(decision(visitor, modern=False)[0]['winner'] is None,
+          'Old frontend scripts receive no winner when they cannot enforce the selected devices')
+    auto.reload()
+    expect(empty_bar).to_be_hidden()
+    for width, shown in ((767, False), (768, True), (1023, True), (1024, False)):
+        auto.set_viewport_size({'width': width, 'height': 800})
+        if shown:
+            expect(empty_bar).to_be_visible()
+            expect(empty_bar.locator('.tickloom-pb-cta')).to_have_count(0)
+        else:
+            expect(empty_bar).to_be_hidden()
+    check(True, 'Tablet-only visibility follows both breakpoints and an incomplete CTA stays hidden')
+
+    ids = [int(wp('post', 'create', f'--post_type={post_type}', '--post_status=publish',
+                  f'--post_title={title}', '--porcelain'))
+           for post_type, title in (('post', 'Included post'), ('post', 'Excluded post'), ('page', 'Included page'))]
+    included_post, excluded_post, included_page = ids
+    admin.get_by_label('Use custom colors').uncheck()
+    admin.get_by_role('checkbox', name='Tablet', exact=True).uncheck()
+    admin.locator('select[name=display_scope]').select_option('posts')
+    admin.get_by_label('Include rules').fill(str(included_page))
+    admin.get_by_label('Exclude rules').fill(str(excluded_post))
+    save_campaign(admin)
+    check(decision(visitor, postId=included_post, frontPage='0')[0]['winner'] is not None
+          and decision(visitor, postId=included_page, frontPage='0')[0]['winner'] is not None
+          and decision(visitor, postId=excluded_post, frontPage='0')[0]['winner'] is None,
+          'All posts and included page IDs display while excluded post IDs take precedence')
+    config, _ = decision(visitor, postId=included_page, frontPage='0')
+    check(config['winner']['devices'] == ['mobile', 'tablet', 'desktop'] and config['winner']['background'] == '',
+          'Clearing device and custom color selections restores all devices and the preset')
+    auto.goto(homepage + f'?p={included_post}')
+    expect(empty_bar).to_be_visible()
+    with auto.expect_response(lambda response: 'resolve' in response.url):
+        auto.goto(homepage + f'?p={excluded_post}')
+    expect(empty_bar).to_be_hidden()
+    check(True, 'The public WordPress loader applies ID rules on real post URLs')
+
+    admin.locator('select[name=display_scope]').select_option('pages')
+    admin.get_by_label('Include rules').fill('')
+    admin.get_by_label('Exclude rules').fill('')
+    save_campaign(admin)
+    check(decision(visitor, postId=included_post, frontPage='0')[0]['winner'] is None
+          and decision(visitor, postId=included_page, frontPage='0')[0]['winner'] is not None,
+          'All pages excludes posts and matches actual pages')
+    admin.locator('select[name=display_scope]').select_option('homepage')
+    save_campaign(admin)
+    check(decision(visitor, frontPage='1')[0]['winner'] is not None
+          and decision(visitor, frontPage='0')[0]['winner'] is None
+          and decision(visitor, modern=False)[0]['winner'] is None,
+          'Homepage scope requires affirmative homepage context even with old cached loaders')
+    wp('option', 'update', 'show_on_front', 'page')
+    wp('option', 'update', 'page_on_front', str(included_page))
+    auto.goto(homepage)
+    expect(empty_bar).to_be_visible()
+    check(True, 'Homepage scope also renders on the actual static WordPress front page')
+    wp('option', 'update', 'show_on_front', 'posts')
+    wp('option', 'update', 'page_on_front', '0')
+    auto.close()
+    admin.goto(blank_campaign_url)
+    campaign_id = int(admin.locator('.tickloom-pb-admin-form input[name=campaign_id]').input_value())
+    wp('eval', f'''
+        $settings = get_post_meta({campaign_id}, "_tickloom_pb_config", true);
+        unset($settings["display_scope"], $settings["devices"]);
+        $settings["hide_small"] = true;
+        $settings["target_posts"] = range(100, 140);
+        $settings["include_paths"] = array_map(static fn($n) => ["exact", "/" . str_repeat("$n", 1014)], range(1, 4));
+        update_post_meta({campaign_id}, "_tickloom_pb_config", wp_slash($settings));
+    ''')
+    admin.reload()
+    legacy_rules = admin.get_by_label('Include rules').input_value()
+    check(len(legacy_rules.encode()) > 4096 and not admin.get_by_role('checkbox', name='Mobile', exact=True).is_checked(),
+          'The editor combines long legacy ID and path rules and retains legacy device selections')
+    admin.get_by_label('Pause this campaign').check()
+    save_campaign(admin)
+    check(admin.get_by_label('Include rules').input_value() == legacy_rules,
+          'Saving an older campaign retains all of its combined include rules')
+
+    admin.goto(screen)
     admin.get_by_label('Campaign name').fill('Private marketing fixture')
     admin.locator('#tickloom_pb_message-html').click()
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
     admin.get_by_label('Button label').fill('See offer')
     admin.get_by_label('Button URL').fill('/offer/')
+    admin.get_by_label('Border thickness').select_option('3')
+    admin.get_by_label('Border color HEX', exact=True).fill('123abc')
+    expect(admin.get_by_label('Choose Border color', exact=True)).to_have_value('#123abc')
+    admin.get_by_label('Vertical padding (px)', exact=True).fill('9')
+    admin.get_by_label('Horizontal padding (px)', exact=True).fill('18')
+    admin.get_by_label('Corner radius (px)', exact=True).fill('14')
+    admin.get_by_label('Close character').fill('↗')
+    alignment = admin.get_by_role('group', name='Align text, timer and CTA')
+    alignment.get_by_role('radio', name='Right', exact=True).check()
+    for name, color, fill, font, size, weight in (
+        ('CTA button', '#123456', '#faf0dc', 'georgia', '18', '800'),
+        ('Close button', '#fafafa', '#2b2140', 'mono', '24', '700'),
+    ):
+        controls = admin.get_by_role('group', name=name, exact=True)
+        controls.get_by_label('Label color HEX', exact=True).fill(color.removeprefix('#'))
+        expect(controls.get_by_label('Choose Label color', exact=True)).to_have_value(color)
+        controls.get_by_label('Choose Fill color', exact=True).fill(fill)
+        expect(controls.get_by_label('Fill color HEX', exact=True)).to_have_value(fill.upper())
+        controls.get_by_label('Font family').select_option(font)
+        controls.get_by_label('Font size').select_option(size)
+        controls.get_by_label('Font weight').select_option(weight)
     admin.locator('#tickloom-pb-css').evaluate("(textarea) => { const editor = textarea.nextElementSibling?.CodeMirror; if (editor) editor.setValue('border-radius: 12px;'); else textarea.value = 'border-radius: 12px;'; }")
     admin.get_by_role('button', name='Refresh preview').click()
     preview = admin.frame_locator('iframe[name="tickloom_pb_preview"]').locator('.tickloom-pb-bar')
     expect(preview).to_be_visible()
+    expect(preview).to_have_attribute('data-alignment', 'right')
     check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
           'The unsaved preview uses the same renderer and scoped CSS')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    check_button_styles(preview)
+    expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_text('↗')
+    check(preview.locator('.tickloom-pb-cta').evaluate("""cta => {
+        const style = getComputedStyle(cta);
+        return style.borderTopWidth === '3px' && style.borderTopColor === 'rgb(18, 58, 188)'
+            && style.paddingTop === '9px' && style.paddingLeft === '18px' && style.borderTopLeftRadius === '14px';
+    }"""), 'The preview displays the custom CTA border, padding and radius')
+    expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
+    hide_close = admin.get_by_role('checkbox', name='Hide close button')
+    hide_close.check()
+    admin.get_by_role('button', name='Refresh preview').click()
+    expect(preview).to_have_class(re.compile('tickloom-pb-no-close'))
+    expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
+    hide_close.uncheck()
+    expect(admin.locator('select[name="campaign_status"]')).to_have_count(0)
+    pause_campaign = admin.get_by_label('Pause this campaign')
+    pause_campaign.check()
+    save_campaign(admin)
     edit_url = admin.url
-    check(decision(visitor)[0]['winner'] is None, 'Unpublished draft stays out of the public resolver')
-    check(admin.locator('input[name="config_revision"]').input_value() == '1', 'Draft configuration has a stable revision')
+    check(decision(visitor)[0]['winner'] is None, 'A campaign saved with Pause checked stays out of the public resolver')
+    check(admin.locator('input[name="config_revision"]').input_value() == '1', 'The paused campaign has a stable revision')
 
-    admin.get_by_label('Campaign status').select_option('publish')
+    expect(pause_campaign).to_be_checked()
+    pause_campaign.uncheck()
     bad_url = 'mailto:someone@example.invalid'
     admin.get_by_label('Button URL').fill(bad_url)
     with admin.expect_response(lambda response: 'admin.php?page=' in response.url and response.request.method == 'POST') as rejected:
         admin.get_by_role('button', name='Save campaign').click()
     check(rejected.value.status == 422 and decision(visitor)[0]['winner'] is None,
-          'Invalid CTA cannot publish the previously saved draft')
+          'Invalid CTA leaves the previously saved campaign paused')
     expect(admin.get_by_label('Button URL')).to_have_attribute('aria-invalid', 'true')
     expect(admin.locator('#tickloom-pb-error-cta_url')).to_be_visible()
-    check(admin.get_by_label('Button URL').input_value() == bad_url
-          and admin.get_by_label('Campaign status').input_value() == 'publish',
-          'The inline error keeps both the rejected value and the requested status')
+    check(admin.get_by_label('Button URL').input_value() == bad_url and not pause_campaign.is_checked(),
+          'The inline error keeps both the rejected value and the requested pause setting')
 
     admin.get_by_label('Button URL').fill('/offer/')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     public, _ = decision(visitor)
     winner = public['winner']
+    check(winner['closeSymbol'] == '↗' and not winner['hideClose']
+          and winner['ctaStyle']['border_width'] == '3' and winner['ctaStyle']['border_color'] == '#123abc'
+          and winner['ctaStyle']['padding_block'] == '9' and winner['ctaStyle']['padding_inline'] == '18'
+          and winner['ctaStyle']['radius'] == '14',
+          'The published campaign stores the close character and CTA dimensions')
+    check(winner['alignment'] == 'right' and alignment.get_by_role('radio', name='Right', exact=True).is_checked(),
+          'Alignment is retained in the editor and projected to the winning bar')
     check(winner['messageHtml'] == '<p>Oferta <strong>na dziś</strong>. <a href="/details/">Szczegóły</a></p>',
           'Message preserves Unicode and allowed formatting while removing attributes')
     check('Private marketing fixture' not in json.dumps(public) and 'schedule' not in winner,
@@ -147,11 +414,37 @@ with sync_playwright() as playwright:
     check(stale_save.status == 422 and decision(visitor)[0]['winner']['messageHtml'] == winner['messageHtml'],
           'A stale admin form cannot replace the published configuration')
 
+    endpoint_parts = urlsplit(endpoint)
+    foreign_origin = endpoint_parts._replace(scheme='http', netloc='wordpress-origin.invalid').geturl()
+    old_markup, count = re.subn(r'data-resolver="[^"]+"', 'data-resolver="' + escape(foreign_origin, quote=True) + '"', cached_html)
+    assert count == 1
+    alternate = visitor.new_page()
+    alternate.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=old_markup))
+    with alternate.expect_response(lambda response: 'resolve' in response.url and response.request.resource_type == 'fetch') as resolver:
+        alternate.goto(homepage)
+    expect(alternate.get_by_role('link', name='See offer')).to_be_visible()
+    check(urlsplit(resolver.value.url).netloc == urlsplit(homepage).netloc,
+          'A cached loader with a different REST origin still shows the bar using a same-origin request')
+    alternate.close()
+
     page = visitor.new_page()
     page.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=cached_html))
     page.goto(homepage)
     expect(page.get_by_role('region', name='Site announcement')).to_be_visible(timeout=10000)
     expect(page.get_by_role('link', name='See offer')).to_be_visible()
+    expect(page.get_by_role('link', name='See offer')).to_have_css('padding-inline-start', '18px')
+    expect(page.get_by_role('link', name='See offer')).to_have_css('padding-block-start', '9px')
+    expect(page.get_by_role('link', name='See offer')).to_have_css('border-top-left-radius', '14px')
+    expect(page.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
+    check(page.locator('.tickloom-pb-bar').evaluate("""bar => {
+        const box = bar.getBoundingClientRect();
+        const close = bar.querySelector('.tickloom-pb-close').getBoundingClientRect();
+        const text = bar.querySelector('.tickloom-pb-message');
+        return getComputedStyle(text).textAlign === 'right'
+            && close.top - box.top < 16 && box.right - close.right <= 17
+            && text.getBoundingClientRect().right < close.left;
+    }"""), 'Mobile right alignment keeps the close button at the upper right with room for the content')
+    check_button_styles(page.get_by_role('region', name='Site announcement'))
     check(page.evaluate('document.documentElement.scrollWidth') == 320, 'The old HTML loader renders the new campaign at 320 CSS pixels')
     page.evaluate("""() => {
         const overlay = document.createElement('div');
@@ -188,6 +481,63 @@ with sync_playwright() as playwright:
     expect(page.locator('#tickloom-pb-slot')).to_be_hidden()
     check(True, 'Dismissal survives a reload in the same browser session')
 
+    site = page.locator('#tickloom-pb-slot').get_attribute('data-site')
+    active_key = f'tickloom-pb:{site}:{winner["id"]}:{winner["displayRevision"]}'
+    expired_key = f'tickloom-pb:{site}:{winner["id"]}:9999'
+    foreign_key = 'other-plugin:fixture'
+    for storage_enabled, hours in ((True, 1), (False, 720)):
+        timed_context = browser.new_context()
+        timed = timed_context.new_page()
+        timed.add_init_script('''
+            const fixtureNow = Date.now.bind(Date);
+            window.dismissalClockOffset = 0;
+            Date.now = () => fixtureNow() + window.dismissalClockOffset;
+        ''')
+        if storage_enabled:
+            timed.add_init_script(f'''localStorage.setItem({json.dumps(expired_key)}, '1');
+                localStorage.setItem({json.dumps(foreign_key)}, '1');''')
+        else:
+            timed.add_init_script('''Object.defineProperty(window, 'localStorage', {
+                get() { throw new DOMException('Fixture storage denied', 'SecurityError'); }
+            });''')
+        timed_requests = []
+
+        def timed_response(request):
+            parameters = parse_qs(urlsplit(request.request.url).query)
+            timed_requests.append(request.request.url)
+            request.fulfill(json=dict(public, token=parameters['token'][0], winner=dict(winner, dismissHours=hours)))
+
+        timed.route(route, timed_response)
+        timed.goto(homepage)
+        banner = timed.get_by_role('region', name='Site announcement')
+        expect(banner).to_be_visible()
+        if storage_enabled:
+            check(timed.evaluate('keys => keys.map(key => localStorage.getItem(key))', [expired_key, foreign_key]) == [None, '1'],
+                  'A public visit cleans expired dismissals from older display revisions and preserves unrelated storage')
+        before_click = timed.evaluate('Date.now()')
+        banner.get_by_role('button', name='Dismiss announcement').click()
+        expect(banner).to_be_hidden()
+        after_click = timed.evaluate('Date.now()')
+        if storage_enabled:
+            expiry_time = int(timed.evaluate('key => localStorage.getItem(key)', active_key))
+            check(before_click <= expiry_time - hours * 3600000 <= after_click,
+                  'Timed dismissal stores the configured expiration timestamp')
+        else:
+            expiry_time = after_click + hours * 3600000
+        # Move the wall clock near the deadline while preserving the live resolver decision.
+        timed.evaluate('''expiry => {
+            window.dismissalClockOffset = expiry - Date.now() - 1500;
+            window.dispatchEvent(new Event('resize'));
+        }''', expiry_time)
+        expect(banner).to_be_hidden()
+        expect(banner).to_be_visible(timeout=6000)
+        check(len(timed_requests) == 1, 'The open tab restores the bar without a new resolver request' +
+              (' even when storage is blocked at the maximum duration' if not storage_enabled else ''))
+        if storage_enabled:
+            check(timed.evaluate('key => localStorage.getItem(key)', active_key) is None,
+                  'The expired dismissal is removed from local storage when the open tab restores the bar')
+        timed_context.close()
+
     stale = browser.new_context().new_page()
     def stale_response(request):
         fresh = dict(public)
@@ -214,6 +564,7 @@ with sync_playwright() as playwright:
 
     responsive = browser.new_page(viewport={'width': 767, 'height': 800}, reduced_motion='reduce')
     layout_winner = dict(winner, hideSmall=True, messageHtml='<p>Oferta ważna przez ograniczony czas w naszym sklepie internetowym</p>')
+    layout_winner.pop('devices')
     def responsive_decision(request):
         parameters = parse_qs(urlsplit(request.request.url).query)
         request.fulfill(json=dict(public, token=parameters['token'][0], winner=layout_winner))
@@ -230,46 +581,173 @@ with sync_playwright() as playwright:
     expect(responsive.locator('#tickloom-pb-slot')).to_be_hidden()
     check(True, 'A valid decision honors hide-on-mobile while resizing across 768 CSS pixels')
 
+    compact = browser.new_page(viewport={'width': 320, 'height': 560})
+    timer_url = homepage + '?fixture=compact-timer'
+    compact_winner = dict(winner, alignment='center', timerUrl=timer_url, timerLabel='Countdown',
+                          timerSize={'width': 350, 'height': 79},
+                          messageHtml='Wiadomość, Wiadomość, Wiadomość, Wiadomość, Wiadomość, Wiadomość')
+    compact.route(timer_url, lambda request: request.fulfill(content_type='text/html', body='<!doctype html>'))
+    def compact_decision(request):
+        token = parse_qs(urlsplit(request.request.url).query)['token'][0]
+        request.fulfill(json=dict(public, token=token, winner=compact_winner))
+    compact.route(route, compact_decision)
+    compact.goto(homepage)
+    compact_bar = compact.get_by_role('region', name='Site announcement')
+    expect(compact_bar.locator('iframe')).to_be_visible()
+    check(compact_bar.evaluate('(bar) => bar.scrollHeight === bar.clientHeight && bar.scrollWidth === bar.clientWidth'),
+          'A centered message, countdown and CTA fit at 320 by 560 without a scrollbar')
+    compact.close()
+
     admin.goto(edit_url)
+    admin.get_by_label('Close button horizontal position').select_option('left')
+    admin.get_by_label('Close button vertical position').select_option('bottom')
+    save_campaign(admin)
+    expect(admin.get_by_label('Close button horizontal position')).to_have_value('left')
+    expect(admin.get_by_label('Close button vertical position')).to_have_value('bottom')
+    placed = browser.new_page(viewport={'width': 320, 'height': 750})
+    placed.goto(homepage)
+    placement = placed.get_by_role('region', name='Site announcement')
+    expect(placement).to_have_attribute('data-close-x', 'left')
+    expect(placement).to_have_attribute('data-close-y', 'bottom')
+    check(placement.evaluate("""bar => {
+        const box = bar.getBoundingClientRect();
+        const button = bar.querySelector('.tickloom-pb-close').getBoundingClientRect();
+        const message = bar.querySelector('.tickloom-pb-message').getBoundingClientRect();
+        return button.left - box.left < 18 && box.bottom - button.bottom < 18 && message.left > button.right;
+    }"""), 'The saved bottom-left close button stays clear of the mobile bar content')
+    placed.close()
+    admin.get_by_role('checkbox', name='Hide close button').check()
+    save_campaign(admin)
+    check(decision(visitor)[0]['winner']['hideClose'] is True, 'The saved hide option reaches the public resolver')
+    hidden_close = browser.new_page()
+    hidden_close.goto(homepage)
+    hidden_bar = hidden_close.get_by_role('region', name='Site announcement')
+    expect(hidden_bar).to_have_class(re.compile('tickloom-pb-no-close'))
+    expect(hidden_bar.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
+    hidden_close.close()
     admin.get_by_label('Pause this campaign').check()
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     check(decision(visitor)[0]['winner'] is None, 'Pausing removes the published campaign from fresh decisions')
 
     admin.goto(screen)
     admin.get_by_label('Campaign name').fill('Schedule fixture')
     admin.locator('#tickloom_pb_message-html').click()
     admin.locator('#tickloom_pb_message').fill('Scheduled message')
-    admin.locator('select[name=schedule]').select_option('once')
+    schedule = admin.locator('select[name=schedule]')
+    starts_at = admin.locator('input[name=starts_at]')
+    ends_at = admin.locator('input[name=ends_at]')
+    now = datetime.now(ZoneInfo('Europe/Warsaw'))
+    future_start = (now + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+    future_end = (now + timedelta(days=4)).strftime('%Y-%m-%dT%H:%M')
+    starts_at.fill(future_start)
+    ends_at.fill(future_end)
+    expect(schedule).to_have_value('once')
+    # An older form or disabled admin JavaScript can submit dates with the original mode.
+    schedule.evaluate("control => { control.value = 'always'; }")
+    save_campaign(admin)
+    expect(starts_at).to_have_value(future_start)
+    expect(ends_at).to_have_value(future_end)
+    check(schedule.input_value() == 'once' and decision(visitor)[0]['winner'] is None,
+          'Dates entered under Always are saved as a range and a future campaign stays hidden')
+
+    current_start = (now - timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+    starts_at.fill(current_start)
+    save_campaign(admin)
+    expect(starts_at).to_have_value(current_start)
+    active_page = visitor.new_page()
+    active_page.goto(homepage)
+    expect(active_page.get_by_text('Scheduled message', exact=True)).to_be_visible()
+    active_page.close()
+    check(True, 'A campaign appears on the website during its saved local date range')
+
+    schedule.select_option('always')
+    expect(starts_at).to_have_value('')
+    expect(ends_at).to_have_value('')
+    save_campaign(admin)
+    check(schedule.input_value() == 'always' and decision(visitor)[0]['winner'] is not None,
+          'Explicitly switching back to Always clears the date limits')
+    schedule.select_option('once')
     admin.locator('input[name=starts_at]').fill('2030-10-27T02:30')
     admin.locator('input[name=ends_at]').fill('2030-10-27T04:00')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.locator('#tickloom-pb-error-start_fold')).to_be_visible()
+    save_campaign(admin)
     occurrences = admin.locator('select[name=start_fold]')
+    expect(occurrences).to_have_value('earlier')
     options = occurrences.locator('option').all_text_contents()
     check(any('UTC+02:00' in value for value in options) and any('UTC+01:00' in value for value in options),
-          'An ambiguous date requires a choice and displays both UTC offsets')
+          'An ambiguous date defaults to the first occurrence and displays both UTC offsets')
     occurrences.select_option('later')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     expect(occurrences).to_have_value('later')
-    admin.locator('select[name=schedule]').select_option('weekly')
-    admin.locator('input[name=starts_at]').fill('')
-    admin.locator('input[name=ends_at]').fill('')
-    admin.get_by_role('checkbox', name='Friday').check()
+    friday = admin.get_by_role('checkbox', name='Friday')
+    friday.check()
+    expect(schedule).to_have_value('weekly')
+    # Cached admin scripts may still submit the old mode when new weekdays are checked.
+    schedule.evaluate("control => { control.value = 'once'; }")
+    save_campaign(admin)
+    expect(schedule).to_have_value('weekly')
+    expect(friday).to_be_checked()
+    expect(starts_at).to_have_value('2030-10-27T02:30')
+    expect(ends_at).to_have_value('2030-10-27T04:00')
+    expect(occurrences).to_have_value('later')
+    expect(admin.get_by_label('Weekly start')).to_have_value('00:00')
+    expect(admin.get_by_label('Weekly end')).to_have_value('00:00')
+    check(True, 'Checking a weekday saves the weekly schedule and preserves existing date limits even with an older editor script')
+
+    schedule.evaluate("control => { control.value = 'once'; }")
+    save_campaign(admin)
+    expect(schedule).to_have_value('once')
+    expect(friday).not_to_be_checked()
+    expect(starts_at).to_have_value('2030-10-27T02:30')
+    expect(ends_at).to_have_value('2030-10-27T04:00')
+    check(True, 'An explicit date-only selection with unchanged weekly settings still works without the new script')
+
+    starts_at.fill('')
+    ends_at.fill('')
     admin.get_by_label('Weekly start').fill('22:00')
+    expect(schedule).to_have_value('weekly')
+    friday.check()
     admin.get_by_label('Weekly end').fill('02:00')
-    admin.get_by_role('button', name='Save campaign').click()
-    expect(admin.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    save_campaign(admin)
     heading = admin.get_by_role('heading', name='Upcoming windows in the saved schedule')
     expect(heading).to_be_visible()
     windows = admin.locator('h3 + .ul-disc li')
     expect(windows).to_have_count(3)
     check(all('22:00' in text and '02:00' in text for text in windows.all_text_contents()),
           'The saved weekly schedule lists three overnight windows in local time')
+    admin.get_by_role('checkbox', name='Friday').uncheck()
+    admin.get_by_label('Weekly start').fill('')
+    admin.get_by_label('Weekly end').fill('')
+    save_campaign(admin)
+    check(decision(visitor)[0]['winner'] is not None,
+          'Missing weekdays and times still publish an all-day weekly bar')
+    schedule.select_option('once')
+    expect(friday).not_to_be_checked()
+    expect(admin.get_by_label('Weekly start')).to_have_value('')
+    expect(admin.get_by_label('Weekly end')).to_have_value('')
+    check(True, 'Explicitly choosing a date-only schedule clears the weekly controls in the editor')
+    legacy_label = 'Legacy draft campaign fixture'
+    legacy = int(wp('eval', r"echo \Tickloom\PromoBars\Repository::save(0,0,'Legacy campaign','draft',"
+                    "['message_html'=>'<p>" + legacy_label + "</p>','priority'=>'1000']);"))
+    admin.goto(screen + '&edit=' + str(legacy))
+    expect(pause_campaign).to_be_checked()
+    legacy_form = admin.locator('.tickloom-pb-admin-form')
+    old_fields = legacy_form.evaluate('form => Object.fromEntries(new FormData(form))')
+    old_fields.pop('paused')
+    old_fields.update(campaign_status='publish', campaign_name='x' * 161)
+    old_error = admin.request.post(legacy_form.get_attribute('action'), form=old_fields, max_redirects=0)
+    pause_markup = re.search(r'<input type="checkbox" name="paused"[^>]*>', old_error.text())
+    check(old_error.status == 422 and pause_markup and 'checked=' not in pause_markup.group(),
+          'An invalid save from an old editor keeps its explicit request to activate the draft')
+    save_campaign(admin)
+    check(legacy_label not in (decision(visitor)[0]['winner'] or {}).get('messageHtml', ''),
+          'Saving an old draft preserves its visibility through Pause')
+    pause_campaign.uncheck()
+    save_campaign(admin)
+    check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
+          'Unchecking Pause activates an old draft without creating a new campaign')
     browser.close()
 
 debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')
 check('/plugins/' + slug + '/' not in debug, 'WP_DEBUG contains no plugin-origin warnings or errors')
-(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'browser': {'engine': engine, 'version': browser_version}, 'commit': report['commit'],
+(lab / 'verification.json').write_text(json.dumps({'wordpress': state['version'], 'php': state.get('php'), 'browser': {'engine': engine, 'version': browser_version}, 'commit': report['commit'],
     'zip_sha256': report['zip_sha256'], 'checks': checks}, indent=2) + '\n')

@@ -18,7 +18,33 @@ final class Campaign_Field_Error extends InvalidArgumentException {
 
 final class Campaign {
     public const SCHEMA = 1;
-    public const PRESETS = array( 'midnight', 'mist', 'coral' );
+    public const CLOSE_X = array( 'left', 'center', 'right' );
+    public const CLOSE_Y = array( 'top', 'bottom' );
+    public const CLOSE_POSITION = array( 'close_x' => 'right', 'close_y' => 'top' );
+    public const PALETTES = array(
+        'midnight' => array( '#142841', '#f4f8fe' ),
+        'mist' => array( '#e1f1ed', '#123d35' ),
+        'coral' => array( '#fce7e3', '#49202b' ),
+    );
+    public const CTA_PALETTES = array(
+        'midnight' => array( '#b8e7ff', '#10263c' ),
+        'mist' => array( '#17483d', '#ffffff' ),
+        'coral' => array( '#853547', '#ffffff' ),
+    );
+    public const BUTTONS = array( 'cta', 'close' );
+    public const ALIGNMENTS = array( 'left', 'center', 'right' );
+    public const CTA_BORDER_WIDTHS = array( '0', '1', '2', '3', '4', '5', '6', '7', '8' );
+    public const CTA_SPACING = array( 'padding_block' => 24, 'padding_inline' => 48, 'radius' => 48 );
+    public const DEFAULT_CLOSE_SYMBOL = 'X';
+    public const BUTTON_COLORS = array( 'color', 'background' );
+    public const BUTTON_TYPOGRAPHY = array(
+        'font' => array( 'system', 'arial', 'georgia', 'mono' ),
+        'size' => array( '12', '14', '16', '18', '20', '24', '28', '32' ),
+        'weight' => array( '400', '500', '600', '700', '800', '900' ),
+    );
+    public const DEVICES = array( 'mobile', 'tablet', 'desktop' );
+    public const SCOPES = array( 'site', 'posts', 'pages', 'homepage' );
+    public const DISPLAY_RULE_LIMIT = 16384;
 
     public static function message_html( string $value ): string {
         return wp_kses(
@@ -34,58 +60,63 @@ final class Campaign {
             throw new Campaign_Field_Error( 'message_html', esc_html__( 'Keep the campaign message within 4,096 bytes.', 'tickloom-notification-promo-bars' ) );
         }
         $message = self::message_html( $message );
-        if ( '' === trim( html_entity_decode( wp_strip_all_tags( $message ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ) {
-            throw new Campaign_Field_Error( 'message_html', esc_html__( 'Enter a message for the bar.', 'tickloom-notification-promo-bars' ) );
-        }
 
         $label = sanitize_text_field( self::text( $input, 'cta_label' ) );
         $url = trim( self::text( $input, 'cta_url' ) );
-        if ( strlen( $label ) > 120 || strlen( $url ) > 2048 || ( '' === $label ) !== ( '' === $url ) ) {
-            $field = '' === $label || strlen( $label ) > 120 ? 'cta_label' : 'cta_url';
+        if ( strlen( $label ) > 120 || strlen( $url ) > 2048 ) {
+            $field = strlen( $label ) > 120 ? 'cta_label' : 'cta_url';
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-            throw new Campaign_Field_Error( $field, esc_html__( 'Enter both a short button label and its URL, or leave both fields empty.', 'tickloom-notification-promo-bars' ) );
+            throw new Campaign_Field_Error( $field, esc_html__( 'Use a button label of up to 120 bytes and a URL of up to 2,048 bytes.', 'tickloom-notification-promo-bars' ) );
         }
         if ( '' !== $url ) {
             $url = self::cta_url( $url );
         }
 
-        $position = self::choice( $input, 'position', array( 'top', 'bottom' ) );
-        $preset = self::choice( $input, 'preset', self::PRESETS );
-        $background = self::color( $input, 'background' );
-        $foreground = self::color( $input, 'foreground' );
-        if ( ( '' === $background ) !== ( '' === $foreground ) ) {
-            throw new Campaign_Field_Error( '' === $background ? 'background' : 'foreground', esc_html__( 'Enter both custom colors, or leave both empty to use the preset.', 'tickloom-notification-promo-bars' ) );
-        }
-        $mode = self::choice( $input, 'schedule', array( 'always', 'once', 'weekly' ) );
-        $priority = filter_var( self::text( $input, 'priority' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => -1000, 'max_range' => 1000 ) ) );
+        $position = self::choice( $input, 'position', array( 'bottom', 'top' ), 'bottom' );
+        $preset = self::choice( $input, 'preset', array_keys( self::PALETTES ), 'midnight' );
+        $custom_colors = ! isset( $input['color_pickers'] ) || '1' === self::text( $input, 'use_custom_colors' );
+        $background = $custom_colors ? self::color( $input, 'background' ) : '';
+        $foreground = $custom_colors ? self::color( $input, 'foreground' ) : '';
+        $mode = self::choice( $input, 'schedule', array( 'always', 'once', 'weekly' ), 'always' );
+        $priority = filter_var( self::text( $input, 'priority' ) ?: '0', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => -1000, 'max_range' => 1000 ) ) );
         if ( false === $priority ) {
             throw new Campaign_Field_Error( 'priority', esc_html__( 'Enter a priority between −1000 and 1000.', 'tickloom-notification-promo-bars' ) );
         }
 
+        $days = array_values( array_filter( range( 1, 7 ), static fn( $day ) => '1' === self::text( $input, 'day_' . $day ) ) );
+        $from = self::text( $input, 'weekly_from' );
+        $to = self::text( $input, 'weekly_to' );
+        $weekly = array(
+            'days' => $days ?: range( 1, 7 ),
+            'from' => '' === $from ? '00:00' : $from,
+            'to' => '' === $to ? '00:00' : $to,
+        );
+        // An editor without the admin script may submit new weekly settings with the former mode.
+        if ( ( $days || '' !== $from || '' !== $to ) && $weekly !== ( $previous['weekly'] ?? array() ) ) {
+            $mode = 'weekly';
+        }
+        $hours = array();
+        if ( 'weekly' === $mode ) {
+            if ( ! self::clock_time( $weekly['from'] ) || ! self::clock_time( $weekly['to'] ) ) {
+                $field = ! self::clock_time( $weekly['from'] ) ? 'weekly_from' : 'weekly_to';
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
+                throw new Campaign_Field_Error( $field, esc_html__( 'Choose a valid time for the weekly schedule.', 'tickloom-notification-promo-bars' ) );
+            }
+            $hours = $weekly;
+        }
+
         $zone = new DateTimeZone( $previous['timezone'] ?? wp_timezone_string() );
-        $start = $end = 0;
-        if ( 'once' === $mode || ( 'weekly' === $mode && '' !== self::text( $input, 'starts_at' ) ) ) {
-            $start = self::schedule_boundary( $input, 'starts_at', 'start_fold', $zone );
+        $has_start = '' !== self::text( $input, 'starts_at' );
+        $has_end = '' !== self::text( $input, 'ends_at' );
+        if ( 'always' === $mode && ( $has_start || $has_end ) ) {
+            $mode = 'once';
         }
-        if ( 'once' === $mode || ( 'weekly' === $mode && '' !== self::text( $input, 'ends_at' ) ) ) {
-            $end = self::schedule_boundary( $input, 'ends_at', 'end_fold', $zone );
-        }
-        if ( ( 'once' === $mode || ( $start && $end ) ) && $start >= $end ) {
+        $start = $has_start ? self::schedule_boundary( $input, 'starts_at', 'start_fold', $zone ) : 0;
+        $end = $has_end ? self::schedule_boundary( $input, 'ends_at', 'end_fold', $zone ) : 0;
+        if ( $start && $end && $start >= $end ) {
             throw new Campaign_Field_Error( 'ends_at', esc_html__( 'The end must be after the start.', 'tickloom-notification-promo-bars' ) );
         }
 
-        $hours = array();
-        if ( 'weekly' === $mode ) {
-            $days = array_filter( range( 1, 7 ), static fn( $day ) => '1' === self::text( $input, 'day_' . $day ) );
-            $from = self::text( $input, 'weekly_from' );
-            $to = self::text( $input, 'weekly_to' );
-            if ( ! $days || $from === $to || ! self::clock_time( $from ) || ! self::clock_time( $to ) ) {
-                $field = ! $days ? 'weekly_days' : ( ! self::clock_time( $from ) ? 'weekly_from' : 'weekly_to' );
-                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-                throw new Campaign_Field_Error( $field, esc_html__( 'Select a weekday and enter two different weekly times.', 'tickloom-notification-promo-bars' ) );
-            }
-            $hours = array( 'days' => array_values( $days ), 'from' => $from, 'to' => $to );
-        }
         $posts = array();
         $ids = trim( self::text( $input, 'target_posts' ) );
         if ( '' !== $ids ) {
@@ -97,15 +128,21 @@ final class Campaign {
                 if ( ! self::public_post( $post ) ) {
                     throw new Campaign_Field_Error( 'target_posts', esc_html__( 'Every selected post or page must be public and have no password.', 'tickloom-notification-promo-bars' ) );
                 }
-                $posts[] = $post->ID;
+                $posts[] = array( 'id', $post->ID );
             }
         }
-        $dismissal = self::choice( $input + array( 'dismissal' => 'session' ), 'dismissal', array( 'session', 'ttl' ) );
-        $ttl = 'ttl' === $dismissal ? filter_var( self::text( $input, 'ttl_hours' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1, 'max_range' => 720 ) ) ) : 0;
+        $dismissal = self::choice( $input, 'dismissal', array( 'session', 'ttl' ), 'session' );
+        $ttl = 'ttl' === $dismissal ? filter_var( self::text( $input, 'ttl_hours' ) ?: '24', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1, 'max_range' => 720 ) ) ) : 0;
         if ( false === $ttl ) {
             throw new Campaign_Field_Error( 'ttl_hours', esc_html__( 'Enter a dismissal period between 1 and 720 hours.', 'tickloom-notification-promo-bars' ) );
         }
 
+        $devices = isset( $input['device_controls'] ) ? array_values( array_filter(
+            self::DEVICES,
+            static fn( $device ) => '1' === self::text( $input, 'device_' . $device )
+        ) ) : self::devices( array_replace( $previous, array( 'hide_small' => '1' === self::text( $input, 'hide_small' ) ) ) );
+
+        $close = self::close_position( $previous );
         return array(
             'schema_version' => self::SCHEMA,
             'message_html' => $message,
@@ -118,20 +155,139 @@ final class Campaign {
             'schedule' => $mode,
             'priority' => $priority,
             'paused' => '1' === self::text( $input, 'paused' ),
-            'hide_small' => '1' === self::text( $input, 'hide_small' ),
+            'devices' => $devices ?: self::DEVICES,
             'timezone' => $zone->getName(),
             'start' => $start,
             'end' => $end,
             'weekly' => $hours,
-            'target_posts' => $posts,
-            'include_paths' => self::path_rules( $input, 'include_paths' ),
-            'exclude_paths' => self::path_rules( $input, 'exclude_paths' ),
+            'display_scope' => self::choice( $input, 'display_scope', self::SCOPES, 'site' ),
+            'include_paths' => self::display_rules( $input, 'include_paths', $posts ),
+            'exclude_paths' => self::display_rules( $input, 'exclude_paths' ),
             'dismissal' => $dismissal,
             'ttl_hours' => $ttl,
             'new_tab' => '1' === self::text( $input, 'new_tab' ),
             'custom_css' => self::parse_css( self::text( $input, 'custom_css' ) ),
             'countdown_id' => Countdown::validated_id( $input, $previous ),
+            'cta_style' => self::button_input( 'cta', $input, $previous ),
+            'close_style' => self::button_input( 'close', $input, $previous ),
+            'alignment' => self::choice( $input, 'alignment', self::ALIGNMENTS,
+                in_array( $previous['alignment'] ?? '', self::ALIGNMENTS, true ) ? $previous['alignment'] : '' ),
+            'close_symbol' => self::close_symbol_input( $input, $previous ),
+            'hide_close' => isset( $input['close_controls'] )
+                ? '1' === self::text( $input, 'hide_close' )
+                : true === ( $previous['hide_close'] ?? false ),
+            'close_x' => self::choice( $input, 'close_x', self::CLOSE_X, $close['close_x'] ),
+            'close_y' => self::choice( $input, 'close_y', self::CLOSE_Y, $close['close_y'] ),
         );
+    }
+
+    public static function close_position( array $campaign ): array {
+        return array(
+            'close_x' => in_array( $campaign['close_x'] ?? '', self::CLOSE_X, true ) ? $campaign['close_x'] : self::CLOSE_POSITION['close_x'],
+            'close_y' => in_array( $campaign['close_y'] ?? '', self::CLOSE_Y, true ) ? $campaign['close_y'] : self::CLOSE_POSITION['close_y'],
+        );
+    }
+
+    public static function close_symbol( $value ): ?string {
+        return is_string( $value ) && strlen( $value ) <= 32 && preg_match( '/\A(?=[^\p{C}\p{Z}])\X\z/u', $value )
+            ? $value
+            : null;
+    }
+
+    private static function close_symbol_input( array $input, array $previous ): string {
+        if ( ! isset( $input['close_controls'] ) ) {
+            return self::close_symbol( $previous['close_symbol'] ?? '' ) ?? self::DEFAULT_CLOSE_SYMBOL;
+        }
+        $value = trim( self::text( $input, 'close_symbol' ) );
+        if ( '' === $value ) {
+            return self::DEFAULT_CLOSE_SYMBOL;
+        }
+        if ( null === self::close_symbol( $value ) ) {
+            throw new Campaign_Field_Error( 'close_symbol', esc_html__( 'Enter one visible character for the close button.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $value;
+    }
+
+    public static function alignment( array $campaign ): string {
+        $saved = $campaign['alignment'] ?? '';
+        if ( in_array( $saved, self::ALIGNMENTS, true ) ) {
+            return $saved;
+        }
+        $legacy = $campaign['custom_css']['text-align'] ?? '';
+        return in_array( $legacy, array( 'start', 'center', 'end' ), true ) ? $legacy : 'start';
+    }
+
+    private static function button_input( string $button, array $input, array $previous ): array {
+        if ( ! isset( $input['button_style_controls'] ) ) {
+            return self::button_style( $previous[ $button . '_style' ] ?? array() );
+        }
+        $style = array();
+        foreach ( self::BUTTON_COLORS as $name ) {
+            $key = $button . '_' . $name;
+            if ( '1' === self::text( $input, $key . '_custom' ) ) {
+                $style[ $name ] = self::color( $input, $key );
+            }
+        }
+        foreach ( self::BUTTON_TYPOGRAPHY as $name => $choices ) {
+            $style[ $name ] = self::text( $input, $button . '_' . $name );
+        }
+        if ( 'cta' === $button ) {
+            $saved = self::button_style( $previous['cta_style'] ?? array() );
+            $style['border_width'] = self::choice( $input, 'cta_border_width', self::CTA_BORDER_WIDTHS, $saved['border_width'] ?? '0' );
+            $style['border_color'] = isset( $input['cta_border_color'] ) ? self::color( $input, 'cta_border_color' ) : ( $saved['border_color'] ?? '' );
+            foreach ( self::CTA_SPACING as $key => $maximum ) {
+                $field = 'cta_' . $key;
+                $value = isset( $input[ $field ] ) ? self::text( $input, $field ) : ( $saved[ $key ] ?? '' );
+                if ( '' !== $value && ! self::valid_cta_spacing( $value, $maximum ) ) {
+                    /* translators: %d: maximum pixel value. */
+                    $message = sprintf( esc_html__( 'Enter a whole number from 0 to %d pixels.', 'tickloom-notification-promo-bars' ), $maximum );
+                    // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Fixed field name and escaped translated message.
+                    throw new Campaign_Field_Error( $field, $message );
+                }
+                $style[ $key ] = $value;
+            }
+        }
+        return self::button_style( $style );
+    }
+
+    public static function button_style( $values ): array {
+        if ( ! is_array( $values ) ) {
+            return array();
+        }
+        $style = array();
+        foreach ( self::BUTTON_COLORS as $name ) {
+            $value = $values[ $name ] ?? null;
+            $color = is_string( $value ) ? sanitize_hex_color( $value ) : null;
+            if ( $color ) {
+                $style[ $name ] = $color;
+            }
+        }
+        foreach ( self::BUTTON_TYPOGRAPHY as $name => $choices ) {
+            if ( in_array( $values[ $name ] ?? null, $choices, true ) ) {
+                $style[ $name ] = $values[ $name ];
+            }
+        }
+        if ( in_array( $values['border_width'] ?? null, self::CTA_BORDER_WIDTHS, true ) ) {
+            $style['border_width'] = $values['border_width'];
+        }
+        $border = $values['border_color'] ?? null;
+        if ( is_string( $border ) && sanitize_hex_color( $border ) ) {
+            $style['border_color'] = $border;
+        }
+        foreach ( self::CTA_SPACING as $key => $maximum ) {
+            if ( self::valid_cta_spacing( $values[ $key ] ?? null, $maximum ) ) {
+                $style[ $key ] = $values[ $key ];
+            }
+        }
+        return $style;
+    }
+
+    private static function valid_cta_spacing( $value, int $maximum ): bool {
+        return is_string( $value ) && preg_match( '/^(?:0|[1-9][0-9]?)$/D', $value ) && (int) $value <= $maximum;
+    }
+
+    public static function devices( array $campaign ): array {
+        return $campaign['devices'] ?? ( ! empty( $campaign['hide_small'] ) ? array( 'tablet', 'desktop' ) : self::DEVICES );
     }
 
     private const CSS_RULES = array(
@@ -192,6 +348,9 @@ final class Campaign {
 
     private static function color( array $input, string $key ): string {
         $value = self::text( $input, $key );
+        if ( '' !== $value && ! str_starts_with( $value, '#' ) ) {
+            $value = '#' . $value;
+        }
         $color = sanitize_hex_color( $value );
         if ( null === $color ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
@@ -231,28 +390,50 @@ final class Campaign {
         return rtrim( preg_replace( '~/+~', '/', $decoded ), '/' ) ?: '/';
     }
 
-    private static function path_rules( array $input, string $key ): array {
+    public static function display_rules_text( array $rules ): string {
+        return implode( "\n", array_map(
+            static fn( $rule ) => 'id' === $rule[0] ? (string) $rule[1] : $rule[0] . ' ' . str_replace( '%', '%25', $rule[1] ),
+            $rules
+        ) );
+    }
+
+    private static function display_rules( array $input, string $key, array $rules = array() ): array {
         $value = self::text( $input, $key );
-        if ( strlen( $value ) > 4096 ) {
+        if ( strlen( $value ) > self::DISPLAY_RULE_LIMIT ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-            throw new Campaign_Field_Error( $key, esc_html__( 'The path rules exceed the 4,096-byte limit.', 'tickloom-notification-promo-bars' ) );
+            throw new Campaign_Field_Error( $key, esc_html__( 'Keep each set of display rules within 16,384 bytes.', 'tickloom-notification-promo-bars' ) );
         }
-        $rules = array();
         foreach ( preg_split( '/\R/', $value ) as $line ) {
-            if ( '' === trim( $line ) ) {
+            $line = trim( $line );
+            if ( '' === $line ) {
                 continue;
             }
-            if ( ! preg_match( '/^(exact|prefix)\s+(.+)$/D', trim( $line ), $match ) || null === ( $path = self::path( trim( $match[2] ) ) ) ) {
+            $id = filter_var( $line, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
+            if ( false !== $id ) {
+                $rules[] = array( 'id', $id );
+                continue;
+            }
+            if ( ! preg_match( '/^(exact|prefix)\s+(.+)$/D', $line, $match ) || null === ( $path = self::path( trim( $match[2] ) ) ) ) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-                throw new Campaign_Field_Error( $key, esc_html__( 'Start each path rule with exact or prefix, followed by a path beginning with /.', 'tickloom-notification-promo-bars' ) );
+                throw new Campaign_Field_Error( $key, esc_html__( 'Enter a post or page ID, or use exact or prefix followed by a path beginning with /.', 'tickloom-notification-promo-bars' ) );
             }
             $rules[] = array( $match[1], $path );
+        }
+        if ( strlen( self::display_rules_text( $rules ) ) > self::DISPLAY_RULE_LIMIT ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
+            throw new Campaign_Field_Error( $key, esc_html__( 'Keep each set of display rules within 16,384 bytes.', 'tickloom-notification-promo-bars' ) );
         }
         return $rules;
     }
 
-    private static function matches( array $rules, string $path ): bool {
+    private static function matches( array $rules, string $path, int $post_id ): bool {
         foreach ( $rules as $rule ) {
+            if ( 'id' === $rule[0] ) {
+                if ( $post_id === $rule[1] ) {
+                    return true;
+                }
+                continue;
+            }
             if ( $rule[1] === $path || ( 'prefix' === $rule[0] && ( '/' === $rule[1] || str_starts_with( $path, $rule[1] . '/' ) ) ) ) {
                 return true;
             }
@@ -266,12 +447,13 @@ final class Campaign {
 
     public static function valid_schedule( array $config ): bool {
         if ( 'weekly' !== $config['schedule'] ) {
-            return 'always' === $config['schedule'] || ( 'once' === $config['schedule'] && $config['end'] > $config['start'] );
+            return 'always' === $config['schedule'] || ( 'once' === $config['schedule']
+                && ( ! $config['start'] || ! $config['end'] || $config['end'] > $config['start'] ) );
         }
         $rule = $config['weekly'] ?? array();
         if ( ! is_array( $rule ) || ! is_array( $rule['days'] ?? null ) || ! $rule['days']
             || array_diff( $rule['days'], range( 1, 7 ) ) || ! is_string( $rule['from'] ?? null ) || ! is_string( $rule['to'] ?? null )
-            || $rule['from'] === $rule['to'] || ! self::clock_time( $rule['from'] ) || ! self::clock_time( $rule['to'] )
+            || ! self::clock_time( $rule['from'] ) || ! self::clock_time( $rule['to'] )
             || ! is_string( $config['timezone'] ?? null ) ) {
             return false;
         }
@@ -292,8 +474,11 @@ final class Campaign {
         return $value;
     }
 
-    private static function choice( array $input, string $key, array $options ): string {
+    private static function choice( array $input, string $key, array $options, ?string $default = null ): string {
         $value = self::text( $input, $key );
+        if ( '' === $value && null !== $default ) {
+            return $default;
+        }
         if ( ! in_array( $value, $options, true ) ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
             throw new Campaign_Field_Error( $key, esc_html__( 'One of the campaign selections is invalid.', 'tickloom-notification-promo-bars' ) );
@@ -317,17 +502,11 @@ final class Campaign {
         $occurrence = self::choice( $input + array( $fold => '' ), $fold, array( '', 'earlier', 'later' ) );
         $wall_time = self::text( $input, $field );
         try {
-            $first = self::local_timestamp( $wall_time, $zone, 'earlier' );
-            $last = self::local_timestamp( $wall_time, $zone, 'later' );
+            return self::local_timestamp( $wall_time, $zone, $occurrence );
         } catch ( InvalidArgumentException $error ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the caught message is escaped by local_timestamp and rendered as text.
             throw new Campaign_Field_Error( $field, $error->getMessage() );
         }
-        if ( $first !== $last && '' === $occurrence ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-            throw new Campaign_Field_Error( $fold, esc_html__( 'This hour repeats. Choose the UTC offset for this boundary.', 'tickloom-notification-promo-bars' ) );
-        }
-        return 'later' === $occurrence ? $last : $first;
     }
 
     public static function local_timestamp( string $local, DateTimeZone $zone, string $fold, bool $advance_gap = false ): int {
@@ -404,7 +583,7 @@ final class Campaign {
         $rule = $campaign['weekly'];
         $today = ( new DateTimeImmutable( '@' . $from ) )->setTimezone( $zone )->format( 'Y-m-d' );
         $date = new DateTimeImmutable( $today, new DateTimeZone( 'UTC' ) );
-        $overnight = $rule['from'] > $rule['to'];
+        $overnight = $rule['from'] >= $rule['to'];
         for ( $offset = -1; $offset <= $days; $offset++ ) {
             $day = $date->modify( $offset . ' days' );
             if ( ! in_array( (int) $day->format( 'N' ), $rule['days'], true ) ) {
@@ -421,15 +600,22 @@ final class Campaign {
     }
 
     /** Evaluate stable data against explicit time, including the next change of winner. */
-    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0 ): array {
+    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0, string $post_type = '', bool $front_page = false ): array {
         $until = $now_ms + 60000;
         $winner = null;
         $now = intdiv( $now_ms, 1000 );
         foreach ( $published as $id => $campaign ) {
             $posts = $campaign['target_posts'] ?? array();
             $includes = $campaign['include_paths'] ?? array();
-            if ( self::matches( $campaign['exclude_paths'] ?? array(), $path )
-                || ( ( $posts || $includes ) && ! in_array( $post_id, $posts, true ) && ! self::matches( $includes, $path ) ) ) {
+            $scope_matches = match ( $campaign['display_scope'] ?? 'site' ) {
+                'site' => ! $posts && ! $includes,
+                'posts' => 'post' === $post_type,
+                'pages' => 'page' === $post_type,
+                'homepage' => $front_page,
+                default => false,
+            };
+            if ( self::matches( $campaign['exclude_paths'] ?? array(), $path, $post_id )
+                || ( ! $scope_matches && ! in_array( $post_id, $posts, true ) && ! self::matches( $includes, $path, $post_id ) ) ) {
                 continue;
             }
             list( $state, $boundary ) = self::window( $campaign, $now );

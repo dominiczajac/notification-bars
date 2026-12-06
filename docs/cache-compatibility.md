@@ -2,6 +2,8 @@
 
 Keep the page cache enabled. The HTML contains the loader and route, while the public resolve request selects the current campaign from WordPress. Warm HTML can still show newly eligible campaigns. Purge HTML after activation, removing the plugin, or changing the loader URL.
 
+When upgrading to 0.4.0, refresh cached HTML and the loader before using homepage or new device filters. Homepage-only campaigns require a homepage marker in the HTML. Older loaders can display unrestricted campaigns and the former hide-on-mobile combination.
+
 The resolver sends `Cache-Control: private, no-store, max-age=0`. Configure the page cache and CDN to bypass this route. Check the actual URL printed in the loader. With pretty permalinks it ends in `/wp-json/tickloom-notification-promo-bars/v1/resolve`. With plain permalinks it uses `rest_route=/tickloom-notification-promo-bars/v1/resolve`, which can be URL-encoded. Leave unrelated REST routes cached according to their own policy. Confirm that repeated requests for the **same complete resolver URL** still reflect a campaign pause or publication. A token check rejects cross-request stale JSON, while correctly configured bypass also prevents stale responses when the same URL is replayed.
 
 For WP Rocket and FlyingPress, add the resolver route to the relevant cache exclusions if the installation caches it. If Delay JavaScript Execution delays the initial bar until user interaction, exclude only `tickloom-notification-promo-bars/assets/bar.js`. If Remove Unused CSS discards the asynchronously added markup, keep `tickloom-notification-promo-bars/assets/bar.css` or safelist the `tickloom-pb-` component selectors using the product's supported mechanism.
