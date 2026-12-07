@@ -55,6 +55,7 @@
         const armMemory = new Map();
         let requestedArm = null;
         let visibilityObserver = null;
+        let formObserver = null;
 
         function armFor(id, given) {
             const key = 'tickloom-pb-ab:' + slot.dataset.site + ':' + id;
@@ -81,7 +82,7 @@
         }
 
         function inlineTarget(winner) {
-            if (winner.position === 'header') return document.querySelector('[data-tickloom-pb-header]');
+            if (winner.position === 'header') return document.querySelector('[data-tickloom-pb-header]') || document.body;
             if (winner.position === 'block') return document.querySelector('[data-tickloom-pb-inline="' + winner.id + '"]');
             return null;
         }
@@ -133,6 +134,8 @@
             cartProgress = null;
             visibilityObserver?.disconnect();
             visibilityObserver = null;
+            formObserver?.disconnect();
+            formObserver = null;
             const hadFocus = slot.contains(document.activeElement);
             for (const bar of slot.children) {
                 if (bar.hidePopover && bar.matches(':popover-open')) bar.hidePopover();
@@ -241,7 +244,10 @@
             const fingerprint = JSON.stringify({ ...winner,
                 signup: winner.signup ? { ...winner.signup, token: '' } : undefined,
                 statistics: winner.statistics?.variant, externalForm: winner.externalForm ? { ...winner.externalForm, url: '' } : undefined });
-            if (shown === fingerprint) return;
+            if (shown === fingerprint) {
+                slot.hidden = false;
+                return;
+            }
             if (shown) removeBar();
             const slide = winner.scrollAfter > 0 && !revealed.has(winner.id);
             render(winner, slide);
@@ -370,7 +376,8 @@
             if (inFlow) {
                 const target = inlineTarget(winner);
                 if (!target) return;
-                target.after(slot);
+                if (target === document.body) target.prepend(slot);
+                else target.after(slot);
             } else if (slot.parentNode !== document.body) {
                 document.body.append(slot);
             } else if (!inFlow && slot.nextElementSibling) {
@@ -401,8 +408,26 @@
             inner.append(message);
             if (!slot.dataset.preview) {
                 if (winner.externalForm && slot.dataset.formModule) {
-                    const dismissForm = () => { closedHere.set(key(winner), Infinity); removeBar(); };
-                    import(slot.dataset.formModule).then(module => module.mount(inner, winner.externalForm, dismissForm)).catch(() => {});
+                    const holder = document.createElement('div');
+                    holder.className = 'tickloom-form-host';
+                    inner.append(holder);
+                    const mount = () => {
+                        const dismissForm = () => { closedHere.set(key(winner), Infinity); removeBar(); };
+                        import(slot.dataset.formModule).then(module => {
+                            const current = decision?.winner;
+                            if (holder.isConnected && !holder.firstChild && !document.hidden && current?.id === winner.id && current.externalForm) {
+                                formObserver?.disconnect();
+                                module.mount(holder, current.externalForm, dismissForm);
+                            }
+                        }).catch(() => {});
+                    };
+                    if (window.IntersectionObserver) {
+                        formObserver = new IntersectionObserver(entries => {
+                            if (!entries.some(entry => entry.isIntersecting) || document.hidden) return;
+                            mount();
+                        });
+                        formObserver.observe(region);
+                    } else mount();
                 }
                 if (winner.shipping) shippingProgress(inner, winner.shipping);
                 if (winner.signup) signupForm(inner, winner);
@@ -545,7 +570,7 @@
             url.searchParams.set('deviceTargeting', '1');
             url.searchParams.set('audienceSupport', '1');
             url.searchParams.set('scrollSupport', '1');
-            if (document.querySelector('[data-tickloom-pb-header]')) url.searchParams.set('headerSlot', '1');
+            url.searchParams.set('headerSlot', '1');
             const inlineIds = Array.from(new Set([...document.querySelectorAll('[data-tickloom-pb-inline]')]
                 .map(node => node.dataset.tickloomPbInline).filter(id => /^[1-9][0-9]{0,15}$/.test(id)))).slice(0, 16);
             if (inlineIds.length) url.searchParams.set('inlineIds', inlineIds.join(','));
@@ -633,7 +658,8 @@
             inFlight?.abort();
             inFlight = null;
             decision = null;
-            removeBar(false);
+            if (slot.querySelector('.tickloom-form-host')) slot.hidden = true;
+            else removeBar(false);
         }
 
         for (const event of ['wc-blocks_added_to_cart', 'wc-blocks_removed_from_cart']) {

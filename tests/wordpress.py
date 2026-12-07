@@ -257,7 +257,7 @@ with sync_playwright() as playwright:
     admin.get_by_label('Text color HEX', exact=True).fill('dEf')
     expect(admin.get_by_label('Choose Text color', exact=True)).to_have_value('#ddeeff')
     expect(admin.get_by_label('Use custom colors')).to_be_checked()
-    admin.get_by_label('Button label').fill('Add the URL later')
+    admin.get_by_label('Button label', exact=True).fill('Add the URL later')
     admin.get_by_label('Priority').fill('')
     admin.get_by_role('checkbox', name='Mobile', exact=True).uncheck()
     admin.get_by_role('checkbox', name='Desktop', exact=True).uncheck()
@@ -398,8 +398,8 @@ with sync_playwright() as playwright:
     admin.get_by_label('Campaign name').fill('Private marketing fixture')
     admin.locator('#tickloom_pb_message-html').click()
     admin.locator('#tickloom_pb_message').fill('<p>Oferta <strong>na dziś</strong>. <a href="/details/" title="discard">Szczegóły</a></p>')
-    admin.get_by_label('Button label').fill('See offer')
-    admin.get_by_label('Button URL').fill('/offer/')
+    admin.get_by_label('Button label', exact=True).fill('See offer')
+    admin.get_by_label('Button URL', exact=True).fill('/offer/')
     admin.get_by_label('Border thickness').select_option('3')
     admin.get_by_label('Border color HEX', exact=True).fill('123abc')
     expect(admin.get_by_label('Choose Border color', exact=True)).to_have_value('#123abc')
@@ -453,17 +453,17 @@ with sync_playwright() as playwright:
     expect(pause_campaign).to_be_checked()
     pause_campaign.uncheck()
     bad_url = 'mailto:someone@example.invalid'
-    admin.get_by_label('Button URL').fill(bad_url)
+    admin.get_by_label('Button URL', exact=True).fill(bad_url)
     with admin.expect_response(lambda response: 'admin.php?page=' in response.url and response.request.method == 'POST') as rejected:
         admin.get_by_role('button', name='Save campaign').click()
     check(rejected.value.status == 422 and decision(visitor)[0]['winner'] is None,
           'Invalid CTA leaves the previously saved campaign paused')
-    expect(admin.get_by_label('Button URL')).to_have_attribute('aria-invalid', 'true')
+    expect(admin.get_by_label('Button URL', exact=True)).to_have_attribute('aria-invalid', 'true')
     expect(admin.locator('#tickloom-pb-error-cta_url')).to_be_visible()
-    check(admin.get_by_label('Button URL').input_value() == bad_url and not pause_campaign.is_checked(),
+    check(admin.get_by_label('Button URL', exact=True).input_value() == bad_url and not pause_campaign.is_checked(),
           'The inline error keeps both the rejected value and the requested pause setting')
 
-    admin.get_by_label('Button URL').fill('/offer/')
+    admin.get_by_label('Button URL', exact=True).fill('/offer/')
     save_campaign(admin)
     public, _ = decision(visitor)
     winner = public['winner']
