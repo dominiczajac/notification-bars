@@ -51,6 +51,41 @@
         document.body.append(slot);
 
         const closedHere = new Map();
+        const measured = new Set();
+        const armMemory = new Map();
+        let requestedArm = null;
+        let visibilityObserver = null;
+
+        function armFor(id, given) {
+            const key = 'tickloom-pb-ab:' + slot.dataset.site + ':' + id;
+            if (armMemory.has(id)) return armMemory.get(id);
+            let arm;
+            try { arm = sessionStorage.getItem(key); } catch {}
+            if (arm !== 'a' && arm !== 'b') {
+                arm = given;
+                try { sessionStorage.setItem(key, arm); } catch {}
+            }
+            armMemory.set(id, arm);
+            return arm;
+        }
+
+        function record(winner, event) {
+            const updated = decision?.winner;
+            const stats = updated?.id === winner.id ? updated.statistics : null;
+            const url = slot.dataset.measure ? sameSite(slot.dataset.measure) : null;
+            if (!url || !stats || document.hidden || !/^[ab]$/.test(stats.variant)
+                || !/^[0-9]{1,10}\.[0-9a-f]{64}$/.test(stats.token)) return;
+            fetch(url, { method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+                redirect: 'error', keepalive: true, headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: winner.id, event, variant: stats.variant, token: stats.token }) }).catch(() => {});
+        }
+
+        function inlineTarget(winner) {
+            if (winner.position === 'header') return document.querySelector('[data-tickloom-pb-header]');
+            if (winner.position === 'block') return document.querySelector('[data-tickloom-pb-inline="' + winner.id + '"]');
+            return null;
+        }
+
         const dismissalPrefix = 'tickloom-pb:' + slot.dataset.site + ':';
         const atLeastTablet = matchMedia('(min-width: 768px)');
         const desktop = matchMedia('(min-width: 1024px)');
@@ -96,6 +131,8 @@
 
         function removeBar(restoreFocus = true) {
             cartProgress = null;
+            visibilityObserver?.disconnect();
+            visibilityObserver = null;
             const hadFocus = slot.contains(document.activeElement);
             for (const bar of slot.children) {
                 if (bar.hidePopover && bar.matches(':popover-open')) bar.hidePopover();
@@ -162,7 +199,7 @@
         function validWinner(winner) {
             return winner === null || (winner && Number.isSafeInteger(winner.id) && winner.id > 0
                 && Number.isSafeInteger(winner.displayRevision) && winner.displayRevision > 0
-                && ['top', 'bottom'].includes(winner.position)
+                && ['top', 'bottom', 'header', 'block'].includes(winner.position)
                 && ['midnight', 'mist', 'coral'].includes(winner.preset)
                 && (winner.scrollAfter === undefined || (Number.isInteger(winner.scrollAfter)
                     && winner.scrollAfter >= 0 && winner.scrollAfter <= 99999))
@@ -201,9 +238,9 @@
                 if (shown) removeBar();
                 return;
             }
-            const fingerprint = JSON.stringify(winner.signup
-                ? { ...winner, signup: { ...winner.signup, token: '' } }
-                : winner);
+            const fingerprint = JSON.stringify({ ...winner,
+                signup: winner.signup ? { ...winner.signup, token: '' } : undefined,
+                statistics: winner.statistics?.variant, externalForm: winner.externalForm ? { ...winner.externalForm, url: '' } : undefined });
             if (shown === fingerprint) return;
             if (shown) removeBar();
             const slide = winner.scrollAfter > 0 && !revealed.has(winner.id);
@@ -329,6 +366,16 @@
 
         function render(winner, slide = false) {
             const region = document.createElement('section');
+            const inFlow = winner.position === 'header' || winner.position === 'block';
+            if (inFlow) {
+                const target = inlineTarget(winner);
+                if (!target) return;
+                target.after(slot);
+            } else if (slot.parentNode !== document.body) {
+                document.body.append(slot);
+            } else if (!inFlow && slot.nextElementSibling) {
+                document.body.append(slot);
+            }
             region.className = 'tickloom-pb-bar tickloom-pb-' + winner.position + ' tickloom-pb-' + winner.preset;
             if (slide) region.classList.add('tickloom-pb-slide');
             const alignment = winner.alignment ?? winner.styles?.['text-align'];
@@ -353,6 +400,10 @@
             message.innerHTML = winner.messageHtml;
             inner.append(message);
             if (!slot.dataset.preview) {
+                if (winner.externalForm && slot.dataset.formModule) {
+                    const dismissForm = () => { closedHere.set(key(winner), Infinity); removeBar(); };
+                    import(slot.dataset.formModule).then(module => module.mount(inner, winner.externalForm, dismissForm)).catch(() => {});
+                }
                 if (winner.shipping) shippingProgress(inner, winner.shipping);
                 if (winner.signup) signupForm(inner, winner);
             }
@@ -428,7 +479,25 @@
             slot.replaceChildren(region);
             slot.hidden = false;
             positionBar();
-            if (region.showPopover) {
+            if (winner.statistics && !slot.dataset.preview) {
+                const viewKey = winner.id + ':' + winner.displayRevision + ':' + winner.statistics.variant;
+                if (!measured.has(viewKey) && window.IntersectionObserver) {
+                    visibilityObserver = new IntersectionObserver(entries => {
+                        if (!entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .1)
+                            || !region.isConnected || document.hidden || getComputedStyle(region).visibility === 'hidden') return;
+                        visibilityObserver?.disconnect();
+                        measured.add(viewKey);
+                        record(winner, 'view');
+                    }, { threshold: .1 });
+                    visibilityObserver.observe(region);
+                }
+                function linkClicked(event) {
+                    if (event.isTrusted && event.target instanceof Element && event.target.closest('a[href]')) record(winner, 'click');
+                }
+                inner.addEventListener('click', linkClicked);
+                inner.addEventListener('auxclick', event => { if (event.button === 1) linkClicked(event); });
+            }
+            if (!inFlow && region.showPopover) {
                 region.setAttribute('popover', 'manual');
                 try { region.showPopover(); } catch { region.removeAttribute('popover'); }
             }
@@ -476,6 +545,20 @@
             url.searchParams.set('deviceTargeting', '1');
             url.searchParams.set('audienceSupport', '1');
             url.searchParams.set('scrollSupport', '1');
+            if (document.querySelector('[data-tickloom-pb-header]')) url.searchParams.set('headerSlot', '1');
+            const inlineIds = Array.from(new Set([...document.querySelectorAll('[data-tickloom-pb-inline]')]
+                .map(node => node.dataset.tickloomPbInline).filter(id => /^[1-9][0-9]{0,15}$/.test(id)))).slice(0, 16);
+            if (inlineIds.length) url.searchParams.set('inlineIds', inlineIds.join(','));
+            url.searchParams.set('measureSupport', '1');
+            if (requestedArm) {
+                url.searchParams.set('abCampaign', requestedArm.id);
+                url.searchParams.set('abVariant', requestedArm.arm);
+            }
+            const query = new URLSearchParams(location.search);
+            for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+                const values = query.getAll(key);
+                if (values.length === 1 && /^[a-z0-9][a-z0-9_.~ -]{0,99}$/i.test(values[0])) url.searchParams.set(key, values[0]);
+            }
             if (visitContext) url.searchParams.set('visit', visitContext);
             if (referrerContext) url.searchParams.set('referrerHost', referrerContext);
             const timeout = setTimeout(() => controller.abort(), 8000);
@@ -508,6 +591,17 @@
                 if (contextChanged) {
                     nextTimer = setTimeout(refresh, 0);
                     return;
+                }
+                const test = data.winner?.statistics;
+                if (test?.experiment === true && (test.variant === 'a' || test.variant === 'b')) {
+                    const id = data.winner.id;
+                    const arm = armFor(id, test.variant);
+                    if (test.variant !== arm && requestedArm?.id !== id) {
+                        requestedArm = { id, arm };
+                        nextTimer = setTimeout(refresh, 0);
+                        return;
+                    }
+                    requestedArm = { id, arm };
                 }
                 failures = 0;
                 decision = { deadline, winner: data.winner };

@@ -6,6 +6,7 @@ function esc_html__( string $message, string $domain ): string {
 }
 
 require __DIR__ . '/../includes/campaign.php';
+require_once __DIR__ . '/../includes/forms.php';
 
 use Tickloom\PromoBars\Campaign;
 use Tickloom\PromoBars\Campaign_Field_Error;

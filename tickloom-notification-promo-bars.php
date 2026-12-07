@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Notification & Promo Bars
  * Description: Show scheduled notification and promotion bars with optional links.
- * Version: 0.5.2
+ * Version: 0.6.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.5.2';
+const VERSION = '0.6.0';
 const FILE = __FILE__;
 const SLUG = 'tickloom-notification-promo-bars';
 const CAPABILITY = 'manage_tickloom_bars';
@@ -24,6 +24,8 @@ const CAPABILITY = 'manage_tickloom_bars';
 require_once __DIR__ . '/includes/campaign.php';
 require_once __DIR__ . '/includes/countdown.php';
 require_once __DIR__ . '/includes/repository.php';
+require_once __DIR__ . '/includes/statistics.php';
+require_once __DIR__ . '/includes/forms.php';
 require_once __DIR__ . '/includes/frontend.php';
 
 register_activation_hook( __FILE__, static function ( bool $network_wide ): void {
@@ -44,6 +46,7 @@ if ( is_dir( __DIR__ . '/languages' ) ) {
     }, 0 );
 }
 Frontend::register();
+Forms::register();
 
 if ( is_admin() ) {
     require_once __DIR__ . '/includes/admin.php';
