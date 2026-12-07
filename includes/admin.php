@@ -18,6 +18,7 @@ final class Admin {
     private static ?\Exception $save_error = null;
 
     public static function register(): void {
+        Admin_Suite::register_review();
         add_action( 'admin_menu', array( self::class, 'menu' ) );
         add_action( 'wp_dashboard_setup', array( self::class, 'register_dashboard_widget' ) );
         add_action( 'admin_post_tickloom_pb_save', array( self::class, 'save' ) );
@@ -276,7 +277,7 @@ final class Admin {
             </header>
             <div class="tickloom-pb-admin-grid">
                 <div><?php self::editor( $post ); ?></div>
-                <aside><?php self::preview_panel(); Admin_Suite::companions(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
+                <aside><?php self::preview_panel(); Admin_Suite::companions(); Admin_Suite::review(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
             </div>
         </div>
         <?php

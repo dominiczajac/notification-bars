@@ -12,6 +12,7 @@ function tickloom_pb_uninstall_site(): void {
     }
 
     global $wpdb;
+    delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'tickloom_pb_review_prompt', '', true );
     $type = 'tickloom_pb';
     register_post_type( $type, array( 'public' => false ) );
     $last = 0;
