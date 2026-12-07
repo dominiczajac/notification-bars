@@ -91,6 +91,20 @@ final class Repository {
         if ( ! is_array( $config['target_posts'] ?? array() ) ) {
             return false;
         }
+        if ( isset( $config['utm'] ) && ( ! is_array( $config['utm'] ) || ! Campaign::matches_utm( $config['utm'], $config['utm'] ) ) ) {
+            return false;
+        }
+        if ( ! Forms::valid( $config['external_form'] ?? array() ) ) return false;
+        if ( isset( $config['measure'] ) && ! is_bool( $config['measure'] ) ) {
+            return false;
+        }
+        if ( isset( $config['variant'] ) && ! is_array( $config['variant'] ) ) return false;
+        if ( ! empty( $config['variant'] ) ) {
+            if ( ! is_array( $config['variant'] ) ) return false;
+            foreach ( array( 'message_html' => 4096, 'cta_label' => 120, 'cta_url' => 2048 ) as $key => $limit ) {
+                if ( ! is_string( $config['variant'][ $key ] ?? null ) || strlen( $config['variant'][ $key ] ) > $limit ) return false;
+            }
+        }
         $scroll = $config['scroll_after'] ?? 0;
         if ( ! is_int( $scroll ) || $scroll < 0 || $scroll > Campaign::MAX_SCROLL_AFTER ) {
             return false;
@@ -126,7 +140,7 @@ final class Repository {
         return is_bool( $config['paused'] ?? null ) && strlen( $config['message_html'] ) <= 4096
             && strlen( $config['cta_label'] ) <= 120 && strlen( $config['cta_url'] ) <= 2048
             && $config['config_revision'] > 0 && $config['display_revision'] > 0
-            && isset( Campaign::PALETTES[ $config['preset'] ] ) && in_array( $config['position'], array( 'top', 'bottom' ), true )
+            && isset( Campaign::PALETTES[ $config['preset'] ] ) && in_array( $config['position'], array( 'top', 'bottom', 'header', 'block' ), true )
             && Campaign::valid_schedule( $config );
     }
 
@@ -154,11 +168,11 @@ final class Repository {
         return $id;
     }
 
-    private static function locked( int $id, callable $callback ): int {
+    public static function locked( int $id, callable $callback, int $wait_seconds = 0 ): int {
         global $wpdb;
         $lock = 'tickloom_pb_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $id );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Session advisory locks must execute on the live database connection.
-        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $lock, $wait_seconds ) ) ) {
             throw new RuntimeException( esc_html__( 'Another request is saving this campaign. Reload the editor and try again.', 'tickloom-notification-promo-bars' ) );
         }
         try {
@@ -213,14 +227,14 @@ final class Repository {
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
             'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false,
-            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'signup_popup' => 0 ) + Campaign::CLOSE_POSITION;
+            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
         // The resolver does not need to rewrite an old record merely to add the immediate default.
         if ( ! array_key_exists( 'scroll_after', $previous ) && 0 === $config['scroll_after'] ) {
             unset( $config['scroll_after'] );
         }
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'signup_popup' => 0 );
-        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'signup_popup' ) );
+        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
+        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'signup_popup', 'variant', 'external_form' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;
         unset( $changed['display_revision'] );

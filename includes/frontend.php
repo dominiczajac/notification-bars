@@ -12,11 +12,32 @@ final class Frontend {
     public static function register(): void {
         add_action( 'rest_api_init', array( self::class, 'routes' ) );
         add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue' ) );
+        add_action( 'wp_body_open', array( self::class, 'header_slot' ), 0 );
+        add_action( 'init', array( self::class, 'register_block' ) );
         add_action( 'wp_footer', array( self::class, 'slot' ) );
         add_filter( 'rest_post_dispatch', array( self::class, 'headers' ), 10, 3 );
     }
 
+    public static function register_block(): void {
+        wp_register_script( SLUG . '-block', plugins_url( 'assets/block.js', FILE ), array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-i18n' ), VERSION, true );
+        register_block_type( 'tickloom/promo-bar', array( 'editor_script' => SLUG . '-block',
+            'attributes' => array( 'campaignId' => array( 'type' => 'number', 'default' => 0 ) ),
+            'render_callback' => array( self::class, 'block_slot' ) ) );
+    }
+
+    public static function block_slot( array $attributes ): string {
+        $id = absint( $attributes['campaignId'] ?? 0 );
+        return $id ? '<div data-tickloom-pb-inline="' . esc_attr( (string) $id ) . '" hidden></div>' : '';
+    }
+
+    public static function header_slot(): void {
+        if ( self::supported() ) {
+            echo '<div data-tickloom-pb-header hidden></div>';
+        }
+    }
+
     private static function supported(): bool {
+        if ( Forms::is_frame() ) return false;
         return ! is_feed() && ! is_embed() && ! is_preview() && ! is_404() && ! is_trackback();
     }
 
@@ -34,8 +55,10 @@ final class Frontend {
         $post = is_singular() ? get_queried_object() : null;
         $id = Campaign::public_post( $post ) ? $post->ID : 0;
         printf(
-            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-site="%s" data-post="%d" data-front-page="%d" data-label="%s" data-close="%s"></div>',
+            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-measure="%s" data-form-module="%s" data-site="%s" data-post="%d" data-front-page="%d" data-label="%s" data-close="%s"></div>',
             esc_url( wp_make_link_relative( rest_url( ltrim( self::ROUTE, '/' ) ) ) ),
+            esc_url( wp_make_link_relative( rest_url( SLUG . '/v1/measure' ) ) ),
+            esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) ),
             esc_attr( substr( hash( 'sha256', home_url( '/' ) . '|' . get_current_blog_id() ), 0, 16 ) ),
             (int) $id,
             (int) is_front_page(),
@@ -61,14 +84,21 @@ final class Frontend {
                     'audienceSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'scrollSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'visit' => array( 'type' => 'string', 'enum' => array( 'new', 'returning' ) ),
+                    'headerSlot' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'inlineIds' => array( 'type' => 'string', 'pattern' => '^[1-9][0-9]{0,15}(?:,[1-9][0-9]{0,15}){0,15}$', 'maxLength' => 271 ),
+                    'measureSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'abCampaign' => array( 'type' => 'integer', 'minimum' => 1 ),
+                    'abVariant' => array( 'type' => 'string', 'enum' => array( 'a', 'b' ) ),
                     'referrerHost' => array( 'type' => 'string', 'maxLength' => 253 ),
-                ),
+                ) + array_fill_keys( Campaign::UTM_KEYS, array( 'type' => 'string', 'maxLength' => 100 ) ),
             )
         );
+        register_rest_route( SLUG . '/v1', '/measure', array( 'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => array( Statistics::class, 'collect' ), 'permission_callback' => '__return_true' ) );
     }
 
     public static function headers( \WP_REST_Response $response, \WP_REST_Server $server, \WP_REST_Request $request ): \WP_REST_Response {
-        if ( self::ROUTE === $request->get_route() ) {
+        if ( in_array( $request->get_route(), array( self::ROUTE, '/' . SLUG . '/v1/measure' ), true ) ) {
             $response->header( 'Cache-Control', 'private, no-store, max-age=0' );
             $response->header( 'X-Content-Type-Options', 'nosniff' );
         }
@@ -109,12 +139,22 @@ final class Frontend {
                 $needs_referrer = $needs_referrer || '' !== ( $campaign['referrer_host'] ?? '' );
             }
         }
-        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page, $visit, $referrer );
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page, $visit, $referrer, array_intersect_key( $request->get_query_params(), array_flip( Campaign::UTM_KEYS ) ), array(
+            'header' => '1' === $request['headerSlot'], 'blocks' => array_map( 'intval', explode( ',', (string) $request['inlineIds'] ) ),
+        ) );
         if ( $winner && '1' !== $request['deviceTargeting'] ) {
             $devices = Campaign::devices( $winner );
             // Legacy loaders can show all widths or both tablet and desktop.
             if ( ! in_array( 'tablet', $devices, true ) || ! in_array( 'desktop', $devices, true ) ) {
                 $winner = null;
+            }
+        }
+        $statistics = null;
+        if ( $winner && ! empty( $winner['measure'] ) && '1' === $request['measureSupport'] ) {
+            $preferred = (int) $request['abCampaign'] === $winner['id'] ? (string) $request['abVariant'] : '';
+            $statistics = Statistics::decision( $winner['id'], $winner, $preferred );
+            if ( 'b' === $statistics['variant'] ) {
+                $winner = array_filter( array_intersect_key( $winner['variant'], array_flip( array( 'message_html', 'cta_label', 'cta_url' ) ) ), 'strlen' ) + $winner;
             }
         }
         return rest_ensure_response(
@@ -127,7 +167,7 @@ final class Frontend {
                 'configRevision' => $winner['config_revision'] ?? 0,
                 'visitorTargeting' => $needs_visit,
                 'referrerTargeting' => $needs_referrer,
-                'winner' => $winner ? self::presentation( $winner ) : null,
+                'winner' => $winner ? self::presentation( $winner ) + ( $statistics ? array( 'statistics' => $statistics ) : array() ) : null,
             )
         );
     }
@@ -180,6 +220,13 @@ final class Frontend {
                 'remaining' => __( 'Spend %s more to reach the free shipping goal.', 'tickloom-notification-promo-bars' ),
                 'complete' => __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
             );
+        }
+        if ( ! $snapshot ) {
+            $form = Forms::offer( $winner['id'], $winner );
+            if ( $form ) {
+                $presentation['externalForm'] = $form;
+                return $presentation;
+            }
         }
         if ( ! $snapshot && ! empty( $winner['signup_popup'] ) && is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) {
             $form = \Tickloom\Popups\Leads::embedded_form( (int) $winner['signup_popup'] );

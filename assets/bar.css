@@ -87,3 +87,16 @@ img.tickloom-pb-timer { object-fit: contain; }
     margin-inline-start: .25rem;
     max-width: 100%;
 }
+
+.tickloom-pb-bar.tickloom-pb-header,
+.tickloom-pb-bar.tickloom-pb-block {
+    position: relative; z-index: auto; inset: auto; width: 100%; max-height: none;
+    box-shadow: none; overflow: visible;
+}
+
+.tickloom-pb-bar .tickloom-form-host { flex: 1 1 22rem; max-width: 100%; }
+.tickloom-pb-bar .tickloom-provider-frame { width: 100%; max-width: 100%; border: 0; }
+
+.tickloom-pb-preview-page { margin: 0; color: #23324a; font: 1rem system-ui, sans-serif; }
+.tickloom-pb-preview-heading { padding: .6rem 1rem; background: #e6ebf0; font-weight: 650; }
+.tickloom-pb-preview-content { min-height: 7rem; padding: 0 1rem; }

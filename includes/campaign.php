@@ -17,6 +17,37 @@ final class Campaign_Field_Error extends InvalidArgumentException {
 }
 
 final class Campaign {
+    public const UTM_KEYS = array( 'utm_source', 'utm_medium', 'utm_campaign' );
+
+    public static function utm_value( $value ): string {
+        return is_string( $value ) && preg_match( '/^[a-zA-Z0-9][a-zA-Z0-9_.~ -]{0,99}$/D', $value ) ? strtolower( $value ) : '';
+    }
+
+    public static function utm_input( array $input, array $previous ): array {
+        $rules = array();
+        foreach ( self::UTM_KEYS as $key ) {
+            $value = $input[ $key ] ?? ( $previous[ $key ] ?? '' );
+            $value = is_string( $value ) ? trim( $value ) : '';
+            if ( '' !== $value ) {
+                $normalized = self::utm_value( $value );
+                if ( '' === $normalized ) {
+                    throw new \InvalidArgumentException( esc_html__( 'Use up to 100 letters, numbers, spaces, dots, underscores or hyphens in each UTM value.', 'tickloom-notification-promo-bars' ) );
+                }
+                $rules[ $key ] = $normalized;
+            }
+        }
+        return $rules;
+    }
+
+    public static function matches_utm( array $rules, array $query ): bool {
+        foreach ( $rules as $key => $expected ) {
+            if ( ! in_array( $key, self::UTM_KEYS, true ) || '' === $expected || $expected !== self::utm_value( $query[ $key ] ?? null ) ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public const SCHEMA = 1;
     public const MAX_SCROLL_AFTER = 99999;
     public const CLOSE_X = array( 'left', 'center', 'right' );
@@ -73,7 +104,7 @@ final class Campaign {
             $url = self::cta_url( $url );
         }
 
-        $position = self::choice( $input, 'position', array( 'bottom', 'top' ), 'bottom' );
+        $position = self::choice( $input, 'position', array( 'bottom', 'top', 'header', 'block' ), 'bottom' );
         $preset = self::choice( $input, 'preset', array_keys( self::PALETTES ), 'midnight' );
         $custom_colors = ! isset( $input['color_pickers'] ) || '1' === self::text( $input, 'use_custom_colors' );
         $background = $custom_colors ? self::color( $input, 'background' ) : '';
@@ -150,8 +181,30 @@ final class Campaign {
         if ( '' !== $referrer && '' === self::referrer_host( $referrer ) ) {
             throw new Campaign_Field_Error( 'referrer_host', esc_html__( 'Enter a domain such as example.com, without a scheme, port or path.', 'tickloom-notification-promo-bars' ) );
         }
+        $variant = $previous['variant'] ?? array();
+        if ( isset( $input['test_controls'] ) ) {
+            $variant = array();
+            $variant_message = self::text( $input, 'variant_message' );
+            $variant_label = sanitize_text_field( self::text( $input, 'variant_label' ) );
+            $variant_url = trim( self::text( $input, 'variant_url' ) );
+            if ( strlen( $variant_message ) > 4096 || strlen( $variant_label ) > 120 || strlen( $variant_url ) > 2048 ) {
+                throw new Campaign_Field_Error( 'variant_message', esc_html__( 'Variant B exceeds the message or button length limit.', 'tickloom-notification-promo-bars' ) );
+            }
+            $variant_message = self::message_html( $variant_message );
+            if ( '' !== $variant_message || '' !== $variant_label || '' !== $variant_url ) {
+                $variant = array( 'message_html' => $variant_message, 'cta_label' => $variant_label, 'cta_url' => '' === $variant_url ? '' : self::cta_url( $variant_url ) );
+                $base = array( 'message_html' => $message, 'cta_label' => $label, 'cta_url' => $url );
+                if ( array_filter( $variant, 'strlen' ) === array_intersect_key( $base, array_filter( $variant, 'strlen' ) ) ) {
+                    $variant = array();
+                }
+            }
+        }
         return array(
             'schema_version' => self::SCHEMA,
+            'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
+            'variant' => $variant,
+            'measure' => isset( $input['test_controls'] ) ? '1' === self::text( $input, 'measure' ) : ( $previous['measure'] ?? false ),
+            'utm' => self::utm_input( $input, $previous['utm'] ?? array() ),
             'message_html' => $message,
             'cta_label' => $label,
             'cta_url' => $url,
@@ -653,11 +706,19 @@ final class Campaign {
     }
 
     /** Evaluate stable data against explicit time, including the next change of winner. */
-    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0, string $post_type = '', bool $front_page = false, string $visit = '', string $referrer = '' ): array {
+    public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0, string $post_type = '', bool $front_page = false, string $visit = '', string $referrer = '', array $utm = array(), array $placements = array() ): array {
         $until = $now_ms + 60000;
         $winner = null;
         $now = intdiv( $now_ms, 1000 );
         foreach ( $published as $id => $campaign ) {
+            $position = $campaign['position'] ?? 'bottom';
+            if ( ( 'block' === $position && ! in_array( $id, $placements['blocks'] ?? array(), true ) )
+                || ( 'header' === $position && empty( $placements['header'] ) ) ) {
+                continue;
+            }
+            if ( ! self::matches_utm( $campaign['utm'] ?? array(), $utm ) ) {
+                continue;
+            }
             $audience = $campaign['visit_audience'] ?? 'all';
             $host = $campaign['referrer_host'] ?? '';
             if ( ( 'all' !== $audience && $audience !== $visit )
