@@ -95,4 +95,11 @@ check( 1 === Campaign::resolve( array( 1 => $legacy ), 120000, '/', 60 )[0]['id'
     && array( 'tablet', 'desktop' ) === Campaign::devices( $legacy ), 'Legacy targeting and mobile visibility still work.' );
 check( '/żółć' === Campaign::path( '/%C5%BC%C3%B3%C5%82%C4%87/' ) && null === Campaign::path( '/shop?source=foo' ), 'Paths accept UTF-8 encoding and reject queries.' );
 check( array( 'border-radius' => '12px' ) === Campaign::safe_css( array( 'border-radius' => '12px', 'background-image' => 'url(/anything)', 'position' => 'fixed' ) ), 'Style output is limited to supported scoped declarations.' );
+$utm = Campaign::utm_input( array( 'utm_source' => 'Google', 'utm_medium' => 'CPC' ), array() );
+check( $utm === array( 'utm_source' => 'google', 'utm_medium' => 'cpc' ), 'UTM matching normalizes letter case.' );
+check( Campaign::matches_utm( $utm, array( 'utm_source' => 'GOOGLE', 'utm_medium' => 'cpc' ) ) && ! Campaign::matches_utm( $utm, array( 'utm_source' => 'google' ) ), 'Every configured UTM is required.' );
+check( ! Campaign::matches_utm( $utm, array( 'utm_source' => array( 'google' ), 'utm_medium' => 'cpc' ) ), 'Array parameters cannot match a UTM.' );
+$inline = $always + array( 'position' => 'block', 'utm' => $utm );
+check( null === Campaign::resolve( array( 7 => $inline ), 120000, '/', 0, '', false, '', '', $utm )[0], 'No inline promotion without a matching block.' );
+check( 7 === Campaign::resolve( array( 7 => $inline ), 120000, '/', 0, '', false, '', '', $utm, array( 'blocks' => array( 7 ) ) )[0]['id'], 'A matching block makes the promotion eligible.' );
 echo "PASS explicit time, offset, DST, boundaries, paused state and deterministic ranking\n";

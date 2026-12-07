@@ -41,12 +41,6 @@ With WooCommerce active, enter a Free shipping goal in the campaign editor. It c
 
 With Tickloom Popups active, enter the ID of an active popup with email subscriptions enabled to show that form inline. The bar decides where the form appears. The popup supplies the consent statement, local subscription storage and optional webhook.
 
-== Privacy ==
-
-To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. The plugin does not record visits, impressions or clicks. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
-
-Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
-
 = Can I target campaign links with UTM parameters? =
 
 Use the Display rules tab to match any combination of utm_source, utm_medium and utm_campaign. All nonempty values must match the current page URL, irrespective of letter case. Values are not carried to other pages or stored by Tickloom.
@@ -58,6 +52,12 @@ In Integrations, pick a published Contact Form 7 or WPForms form that you can ed
 = What do A/B statistics count? =
 
 Enable local statistics in Results and optionally add variant B message or button fields. One display is counted per campaign variant on the page once the bar enters the viewport. Link clicks are counted as events after a visitor clicks a link. Both variants share the same rules and schedule. Totals are stored per campaign without recording identities and the tab only remembers its A/B choice. No winner or sales attribution is calculated.
+
+== Privacy ==
+
+To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. With optional measurement enabled, only aggregate displays and clicks are recorded locally without visitor identifiers. An A/B variant is held in the current tab. Configured UTM rules use the current URL and do not persist values across pages. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
+
+Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
 
 == Changelog ==
 

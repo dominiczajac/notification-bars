@@ -558,7 +558,7 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'Optional. Enter the ID of an active Tickloom Popups campaign with an email form. The bar shows that form inline using the bar’s display rules.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
             </section>
-            <section class="tickloom-pb-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ); ?></section>
+            <section class="tickloom-pb-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ?? array() ); ?></section>
             </div>
             <?php submit_button( __( 'Save campaign', 'tickloom-notification-promo-bars' ) ); ?>
         </form>

@@ -98,6 +98,7 @@ final class Repository {
         if ( isset( $config['measure'] ) && ! is_bool( $config['measure'] ) ) {
             return false;
         }
+        if ( isset( $config['variant'] ) && ! is_array( $config['variant'] ) ) return false;
         if ( ! empty( $config['variant'] ) ) {
             if ( ! is_array( $config['variant'] ) ) return false;
             foreach ( array( 'message_html' => 4096, 'cta_label' => 120, 'cta_url' => 2048 ) as $key => $limit ) {

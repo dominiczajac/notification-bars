@@ -154,7 +154,7 @@ final class Frontend {
             $preferred = (int) $request['abCampaign'] === $winner['id'] ? (string) $request['abVariant'] : '';
             $statistics = Statistics::decision( $winner['id'], $winner, $preferred );
             if ( 'b' === $statistics['variant'] ) {
-                $winner = array_filter( $winner['variant'], 'strlen' ) + $winner;
+                $winner = array_filter( array_intersect_key( $winner['variant'], array_flip( array( 'message_html', 'cta_label', 'cta_url' ) ) ), 'strlen' ) + $winner;
             }
         }
         return rest_ensure_response(
