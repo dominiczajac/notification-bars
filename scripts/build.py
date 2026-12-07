@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-notification-promo-bars'
 FILES = (
     'LICENSE', 'readme.txt', 'uninstall.php', f'{SLUG}.php',
-    'includes/admin.php', 'includes/campaign.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
-    'assets/admin.css', 'assets/admin.js', 'assets/bar.css', 'assets/bar.js',
+    'includes/admin.php', 'includes/admin-suite.php', 'includes/campaign.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
+    'assets/admin.css', 'assets/admin.js', 'assets/admin-tabs.js', 'assets/bar.css', 'assets/bar.js',
 )
 TRANSLATIONS = (
     f'languages/{SLUG}-pl_PL.po', f'languages/{SLUG}-pl_PL.mo',
