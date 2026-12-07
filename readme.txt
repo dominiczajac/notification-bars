@@ -50,7 +50,7 @@ Optional audience rules store a visit marker and a tab-session classification in
 == Changelog ==
 
 = 0.5.2 =
-* Add editor tabs and companion plugin links in the sidebar.
+* Add editor tabs and official companion installs from sidebar banners.
 
 = 0.5.1 =
 * Reveal a bar after an optional scroll threshold, with a slide-in animation that respects reduced-motion preferences.
