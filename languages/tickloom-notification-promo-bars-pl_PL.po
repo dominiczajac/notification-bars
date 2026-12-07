@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-3.0-only.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Notification & Promo Bars 0.4.14\n"
+"Project-Id-Version: Tickloom Notification & Promo Bars 0.5.1\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -844,3 +844,19 @@ msgstr "WordPress nie mógł zmienić statusu kampanii."
 #: includes/admin.php:96
 msgid "You are not allowed to manage promo bars."
 msgstr "Nie masz uprawnień do zarządzania paskami promocyjnymi."
+
+#: includes/admin.php:473
+msgid "Show after scrolling (px)"
+msgstr "Pokaż po przewinięciu (px)"
+
+#: includes/admin.php:474
+msgid ""
+"Use 0 to show immediately. Otherwise the bar waits until the visitor reaches"
+" this distance from the top of the page."
+msgstr ""
+"Wpisz 0, aby pokazać pasek od razu. Inna wartość określa, ile pikseli od "
+"góry strony trzeba przewinąć, aby pasek się pojawił."
+
+#: includes/campaign.php:623
+msgid "Enter a whole number from 0 to 99999 pixels."
+msgstr "Wpisz całkowitą liczbę pikseli od 0 do 99999."

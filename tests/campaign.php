@@ -8,6 +8,7 @@ function esc_html__( string $message, string $domain ): string {
 require __DIR__ . '/../includes/campaign.php';
 
 use Tickloom\PromoBars\Campaign;
+use Tickloom\PromoBars\Campaign_Field_Error;
 
 function check( bool $value, string $description ): void {
     if ( ! $value ) {
@@ -16,6 +17,16 @@ function check( bool $value, string $description ): void {
 }
 
 $zone = new DateTimeZone( 'Europe/Warsaw' );
+check( 0 === Campaign::scroll_after( '' ) && 0 === Campaign::scroll_after( '0' )
+    && 600 === Campaign::scroll_after( '600' ) && 99999 === Campaign::scroll_after( '99999' ), 'Scroll settings accept an immediate default and whole-pixel thresholds.' );
+foreach ( array( '-1', '1.5', '100000', '1e3' ) as $bad_scroll ) {
+    try {
+        Campaign::scroll_after( $bad_scroll );
+        throw new RuntimeException( 'Invalid scroll depth should be rejected.' );
+    } catch ( Campaign_Field_Error $expected ) {
+        check( 'scroll_after' === $expected->field, 'Invalid scroll depth is attached to the scroll field.' );
+    }
+}
 check( '↗' === Campaign::close_symbol( '↗' ) && '👩‍💻' === Campaign::close_symbol( '👩‍💻' ), 'Symbols and joined emoji can be used as one close character.' );
 check( '0' === Campaign::close_symbol( '0' ) && null === Campaign::close_symbol( 'AB' ) && null === Campaign::close_symbol( "\n" ), 'The close character retains zero and rejects several characters or invisible controls.' );
 check( array( 'padding_block' => '0', 'radius' => '48' ) === Campaign::button_style( array( 'padding_block' => '0', 'padding_inline' => '49', 'radius' => '48' ) ),

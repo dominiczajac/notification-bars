@@ -18,6 +18,7 @@ final class Campaign_Field_Error extends InvalidArgumentException {
 
 final class Campaign {
     public const SCHEMA = 1;
+    public const MAX_SCROLL_AFTER = 99999;
     public const CLOSE_X = array( 'left', 'center', 'right' );
     public const CLOSE_Y = array( 'top', 'bottom' );
     public const CLOSE_POSITION = array( 'close_x' => 'right', 'close_y' => 'top' );
@@ -167,6 +168,8 @@ final class Campaign {
             'end' => $end,
             'weekly' => $hours,
             'display_scope' => self::choice( $input, 'display_scope', self::SCOPES, 'site' ),
+            'scroll_after' => self::scroll_after( array_key_exists( 'scroll_after', $input )
+                ? self::text( $input, 'scroll_after' ) : (string) ( $previous['scroll_after'] ?? 0 ) ),
             'visit_audience' => self::choice( $input, 'visit_audience', array( 'all', 'new', 'returning' ), $previous['visit_audience'] ?? 'all' ),
             'referrer_host' => self::referrer_host( $referrer ),
             'shipping_goal' => self::shipping_goal( array_key_exists( 'shipping_goal', $input )
@@ -611,7 +614,17 @@ final class Campaign {
         }
     }
 
-    /** Evaluate stable data against explicit time, including the next change of winner. */
+    public static function scroll_after( string $value ): int {
+        $value = trim( $value );
+        if ( '' === $value ) {
+            return 0;
+        }
+        if ( ! preg_match( '/^[0-9]{1,5}$/D', $value ) || (int) $value > self::MAX_SCROLL_AFTER ) {
+            throw new Campaign_Field_Error( 'scroll_after', esc_html__( 'Enter a whole number from 0 to 99999 pixels.', 'tickloom-notification-promo-bars' ) );
+        }
+        return (int) $value;
+    }
+
     public static function shipping_goal( string $value ): string {
         $value = str_replace( ',', '.', trim( $value ) );
         if ( '' === $value || '0' === $value ) {
@@ -639,6 +652,7 @@ final class Campaign {
             ? $host : '';
     }
 
+    /** Evaluate stable data against explicit time, including the next change of winner. */
     public static function resolve( array $published, int $now_ms, string $path = '/', int $post_id = 0, string $post_type = '', bool $front_page = false, string $visit = '', string $referrer = '' ): array {
         $until = $now_ms + 60000;
         $winner = null;

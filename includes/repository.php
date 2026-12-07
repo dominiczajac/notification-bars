@@ -91,6 +91,10 @@ final class Repository {
         if ( ! is_array( $config['target_posts'] ?? array() ) ) {
             return false;
         }
+        $scroll = $config['scroll_after'] ?? 0;
+        if ( ! is_int( $scroll ) || $scroll < 0 || $scroll > Campaign::MAX_SCROLL_AFTER ) {
+            return false;
+        }
         if ( ! in_array( $config['display_scope'] ?? 'site', Campaign::SCOPES, true )
             || ! in_array( $config['visit_audience'] ?? 'all', array( 'all', 'new', 'returning' ), true )
             || ( isset( $config['referrer_host'] ) && ( ! is_string( $config['referrer_host'] )
@@ -210,6 +214,10 @@ final class Repository {
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
             'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false,
             'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'signup_popup' => 0 ) + Campaign::CLOSE_POSITION;
+        // The resolver does not need to rewrite an old record merely to add the immediate default.
+        if ( ! array_key_exists( 'scroll_after', $previous ) && 0 === $config['scroll_after'] ) {
+            unset( $config['scroll_after'] );
+        }
         unset( $comparable['config_revision'], $comparable['display_revision'] );
         $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'signup_popup' => 0 );
         $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'signup_popup' ) );
