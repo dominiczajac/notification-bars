@@ -65,6 +65,8 @@
         let visitContext = null;
         let referrerContext = null;
         let cartProgress = null;
+        let farthestScroll = Math.max(0, window.scrollY);
+        const revealed = new Set();
 
         function visitAudience() {
             const key = 'tickloom-pb-audience:' + slot.dataset.site;
@@ -162,6 +164,8 @@
                 && Number.isSafeInteger(winner.displayRevision) && winner.displayRevision > 0
                 && ['top', 'bottom'].includes(winner.position)
                 && ['midnight', 'mist', 'coral'].includes(winner.preset)
+                && (winner.scrollAfter === undefined || (Number.isInteger(winner.scrollAfter)
+                    && winner.scrollAfter >= 0 && winner.scrollAfter <= 99999))
                 && typeof winner.hideSmall === 'boolean'
                 && (winner.devices === undefined || (Array.isArray(winner.devices) && winner.devices.length > 0
                     && winner.devices.every(device => ['mobile', 'tablet', 'desktop'].includes(device))))
@@ -182,9 +186,10 @@
 
         function paint() {
             clearTimeout(dismissalTimer);
+            farthestScroll = Math.max(farthestScroll, window.scrollY);
             const winner = decision?.winner;
             if (!winner || decision.deadline <= performance.now() || document.hidden || suspended
-                || !deviceMatches(winner)) {
+                || !deviceMatches(winner) || (winner.scrollAfter ?? 0) > farthestScroll) {
                 if (shown) removeBar();
                 return;
             }
@@ -201,7 +206,9 @@
                 : winner);
             if (shown === fingerprint) return;
             if (shown) removeBar();
-            render(winner);
+            const slide = winner.scrollAfter > 0 && !revealed.has(winner.id);
+            render(winner, slide);
+            if (slide) revealed.add(winner.id);
             shown = fingerprint;
         }
 
@@ -320,9 +327,10 @@
             inner.append(form);
         }
 
-        function render(winner) {
+        function render(winner, slide = false) {
             const region = document.createElement('section');
             region.className = 'tickloom-pb-bar tickloom-pb-' + winner.position + ' tickloom-pb-' + winner.preset;
+            if (slide) region.classList.add('tickloom-pb-slide');
             const alignment = winner.alignment ?? winner.styles?.['text-align'];
             region.dataset.alignment = ['left', 'center', 'right', 'start', 'end'].includes(alignment) ? alignment : 'start';
             region.setAttribute('aria-label', slot.dataset.label);
@@ -467,6 +475,7 @@
             if (slot.dataset.frontPage !== undefined) url.searchParams.set('frontPage', slot.dataset.frontPage);
             url.searchParams.set('deviceTargeting', '1');
             url.searchParams.set('audienceSupport', '1');
+            url.searchParams.set('scrollSupport', '1');
             if (visitContext) url.searchParams.set('visit', visitContext);
             if (referrerContext) url.searchParams.set('referrerHost', referrerContext);
             const timeout = setTimeout(() => controller.abort(), 8000);
@@ -556,6 +565,10 @@
             frame = requestAnimationFrame(() => { frame = null; positionBar(); });
         }
         addEventListener('scroll', () => {
+            const prior = farthestScroll;
+            farthestScroll = Math.max(prior, window.scrollY);
+            const threshold = decision?.winner?.scrollAfter;
+            if (threshold > prior && threshold <= farthestScroll) paint();
             if (slot.firstElementChild?.classList.contains('tickloom-pb-top')) queuePosition();
         }, { passive: true });
         addEventListener('resize', () => { paint(); queuePosition(); });

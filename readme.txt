@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule, countdown
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -22,6 +22,8 @@ The bar appears as an overlay, so it can cover a portion of the viewport. Visito
 3. Save and follow View website to see the bar. New campaigns are published by default. Use Pause this campaign in Schedule and status to save a campaign for later.
 
 The Tickloom bars widget on the WordPress Dashboard can also publish a new bar with a color preset and an optional timer. It opens the campaign editor after saving.
+
+In Display rules, set Show after scrolling (px) to wait until the visitor reaches that distance from the top of the page. Enter 0 to show immediately. After appearing, the bar stays visible when scrolling back up, unless it is dismissed or becomes ineligible. Scroll depth stays in the current page and is not sent to the server.
 
 == Frequently Asked Questions ==
 
@@ -46,6 +48,9 @@ To select a public bar, the browser sends the page path and, where available, th
 Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
 
 == Changelog ==
+
+= 0.5.1 =
+* Reveal a bar after an optional scroll threshold, with a slide-in animation that respects reduced-motion preferences.
 
 = 0.5.0 =
 * Add browser and referrer targeting, WooCommerce shipping goals and inline email signup with Tickloom Popups.

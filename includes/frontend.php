@@ -59,6 +59,7 @@ final class Frontend {
                     'frontPage' => array( 'type' => 'string', 'enum' => array( '0', '1' ) ),
                     'deviceTargeting' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'audienceSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'scrollSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'visit' => array( 'type' => 'string', 'enum' => array( 'new', 'returning' ) ),
                     'referrerHost' => array( 'type' => 'string', 'maxLength' => 253 ),
                 ),
@@ -77,6 +78,10 @@ final class Frontend {
     public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
         $path = Campaign::path( $request['path'] );
         $campaigns = null === $path ? array() : Repository::published();
+        if ( '1' !== $request['scrollSupport'] ) {
+            // An older script from cached HTML cannot enforce a scroll trigger.
+            $campaigns = array_filter( $campaigns, static fn( $campaign ) => empty( $campaign['scroll_after'] ) );
+        }
         $id = 0;
         $type = '';
         if ( $request['postId'] ) {
@@ -143,6 +148,7 @@ final class Frontend {
                 'ctaLabel' => sanitize_text_field( $winner['cta_label'] ),
                 'ctaUrl' => esc_url_raw( $winner['cta_url'], array( 'http', 'https' ) ),
                 'position' => $winner['position'],
+                'scrollAfter' => $winner['scroll_after'] ?? 0,
                 'preset' => $winner['preset'],
                 'hideSmall' => ! in_array( 'mobile', $devices, true ),
                 'devices' => $devices,

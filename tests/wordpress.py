@@ -319,6 +319,38 @@ with sync_playwright() as playwright:
         wp('post', 'delete', str(audience_id), '--force')
     check(True, 'First and returning browser visits select separate bars across tab sessions')
     admin.goto(blank_campaign_url)
+    scroll_input = admin.get_by_label('Show after scrolling (px)', exact=True)
+    expect(scroll_input).to_have_value('0')
+    scroll_input.fill('600')
+    save_campaign(admin)
+    expect(scroll_input).to_have_value('600')
+    scroll_winner, _ = decision(visitor, frontPage='1', scrollSupport='1')
+    check(scroll_winner['winner']['scrollAfter'] == 600
+          and decision(visitor, frontPage='1')[0]['winner'] is None,
+          'Resolver returns the saved threshold only to loaders that support it')
+
+    scroll_page = visitor.new_page()
+    scroll_page.emulate_media(reduced_motion='reduce')
+    with scroll_page.expect_response(lambda response: 'resolve' in response.url and 'scrollSupport=1' in response.url):
+        scroll_page.goto(homepage)
+    scroll_page.add_style_tag(content='html { scroll-behavior: auto !important } body { min-height: 3000px }')
+    delayed_bar = scroll_page.get_by_role('region', name='Site announcement')
+    expect(delayed_bar).to_have_count(0)
+    scroll_page.evaluate('async () => { scrollTo(0, 599); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); }')
+    expect(delayed_bar).to_have_count(0)
+    scroll_page.evaluate('scrollTo(0, 600)')
+    expect(delayed_bar).to_be_visible()
+    check(delayed_bar.evaluate('bar => getComputedStyle(bar).animationName') == 'none',
+          'Scroll reveal respects reduced motion')
+    scroll_page.evaluate('scrollTo(0, 0)')
+    expect(delayed_bar).to_be_visible()
+    delayed_bar.get_by_role('button', name='Dismiss announcement').click()
+    scroll_page.evaluate('scrollTo(0, 800)')
+    expect(delayed_bar).to_have_count(0)
+    scroll_page.close()
+    check(True, 'Bar appears at the configured pixel, stays visible on return and respects dismissal')
+    scroll_input.fill('0')
+    save_campaign(admin)
     campaign_id = int(admin.locator('.tickloom-pb-admin-form input[name=campaign_id]').input_value())
     wp('eval', f'''
         $settings = get_post_meta({campaign_id}, "_tickloom_pb_config", true);
