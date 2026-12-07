@@ -243,7 +243,7 @@
             }
             const fingerprint = JSON.stringify({ ...winner,
                 signup: winner.signup ? { ...winner.signup, token: '' } : undefined,
-                statistics: winner.statistics?.variant, externalForm: winner.externalForm ? { ...winner.externalForm, url: '' } : undefined });
+                statistics: winner.statistics ? [winner.statistics.group, winner.statistics.variant] : undefined, externalForm: winner.externalForm ? { ...winner.externalForm, url: '' } : undefined });
             if (shown === fingerprint) {
                 slot.hidden = false;
                 return;
@@ -505,7 +505,7 @@
             slot.hidden = false;
             positionBar();
             if (winner.statistics && !slot.dataset.preview) {
-                const viewKey = winner.id + ':' + winner.displayRevision + ':' + winner.statistics.variant;
+                const viewKey = winner.id + ':' + winner.statistics.group + ':' + winner.statistics.variant;
                 if (!measured.has(viewKey) && window.IntersectionObserver) {
                     visibilityObserver = new IntersectionObserver(entries => {
                         if (!entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .1)

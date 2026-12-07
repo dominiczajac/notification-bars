@@ -24,7 +24,7 @@ final class Statistics {
         $experiment = ! empty( $config['variant'] );
         $arm = $experiment ? ( in_array( $preferred, array( 'a', 'b' ), true ) ? $preferred : ( random_int( 0, 1 ) ? 'a' : 'b' ) ) : 'a';
         $slot = intdiv( time(), self::TOKEN_SECONDS );
-        return array( 'variant' => $arm, 'experiment' => $experiment, 'token' => $slot . '.' . self::signature( $id, $config, $arm, $slot ) );
+        return array( 'variant' => $arm, 'experiment' => $experiment, 'group' => substr( self::group( $config ), 0, 24 ), 'token' => $slot . '.' . self::signature( $id, $config, $arm, $slot ) );
     }
 
     public static function totals( int $id, array $config ): array {
