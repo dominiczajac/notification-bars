@@ -277,7 +277,7 @@ final class Admin {
             </header>
             <div class="tickloom-pb-admin-grid">
                 <div><?php self::editor( $post ); ?></div>
-                <aside><?php self::preview_panel(); Admin_Suite::companions(); Admin_Suite::review(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
+                <aside><?php self::preview_panel(); Admin_Suite::companions(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
             </div>
         </div>
         <?php

@@ -3,7 +3,7 @@ Tags: notification bar, promo bar, announcement, schedule, countdown
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.6.1
+Stable tag: 0.6.2
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -60,6 +60,9 @@ To select a public bar, the browser sends the page path and, where available, th
 Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
 
 == Changelog ==
+
+= 0.6.2 =
+* Show one dismissible review prompt across the WordPress admin.
 
 = 0.6.1 =
 * Show companion plugin status and add an optional review reminder.
