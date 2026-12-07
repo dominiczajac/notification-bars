@@ -417,13 +417,14 @@
                             const current = decision?.winner;
                             if (holder.isConnected && !holder.firstChild && !document.hidden && current?.id === winner.id && current.externalForm) {
                                 formObserver?.disconnect();
+                                formObserver = null;
                                 module.mount(holder, current.externalForm, dismissForm);
                             }
                         }).catch(() => {});
                     };
                     if (window.IntersectionObserver) {
                         formObserver = new IntersectionObserver(entries => {
-                            if (!entries.some(entry => entry.isIntersecting) || document.hidden) return;
+                            if (!entries.some(entry => entry.isIntersecting) || document.hidden || getComputedStyle(region).visibility === 'hidden') return;
                             mount();
                         });
                         formObserver.observe(region);
@@ -511,6 +512,7 @@
                         if (!entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .1)
                             || !region.isConnected || document.hidden || getComputedStyle(region).visibility === 'hidden') return;
                         visibilityObserver?.disconnect();
+                        visibilityObserver = null;
                         measured.add(viewKey);
                         record(winner, 'view');
                     }, { threshold: .1 });
@@ -675,6 +677,18 @@
             refresh();
         }
 
+        document.addEventListener('close', event => {
+            if (!(event.target instanceof HTMLDialogElement) || (!visibilityObserver && !formObserver)) return;
+            requestAnimationFrame(() => {
+                const region = slot.firstElementChild;
+                if (!region || slot.hidden || document.hidden) return;
+                // Modal visibility can change without altering the intersection rectangle.
+                for (const observer of [visibilityObserver, formObserver]) {
+                    observer?.unobserve(region);
+                    observer?.observe(region);
+                }
+            });
+        }, true);
         document.addEventListener('visibilitychange', () => document.hidden ? stop() : resume());
         addEventListener('pagehide', stop);
         addEventListener('pageshow', event => { if (event.persisted) resume(); });
