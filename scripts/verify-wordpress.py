@@ -97,6 +97,9 @@ def verify_one(lab, engine, run_plugin_check):
         if minimum:
             cli('core', 'update', f'/opt/bars-lab/{MINIMUM_CORE[0]}', '--force')
             cli('core', 'update-db')
+        else:
+            cli('core', 'update', '--version=7.2', '--force')
+            cli('core', 'update-db')
         cli('option', 'update', 'show_avatars', '0')
         state = {'web': web, 'base': base, 'version': cli('core', 'version').stdout.strip(),
                  'php': cli('eval', 'echo PHP_VERSION;').stdout.strip()}
