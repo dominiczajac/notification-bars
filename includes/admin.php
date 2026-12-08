@@ -52,7 +52,7 @@ final class Admin {
                 <label for="tickloom-pb-quick-name"><?php esc_html_e( 'Campaign name (optional)', 'tickloom-notification-promo-bars' ); ?></label>
                 <input id="tickloom-pb-quick-name" class="widefat" name="campaign_name" type="text" maxlength="160">
             </p>
-            <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), 'midnight', Presets::builtins() + Presets::choices() ); ?>
+            <?php self::select( 'preset', __( 'Campaign preset', 'tickloom-notification-promo-bars' ), 'midnight', Presets::builtins() + Presets::choices() ); ?>
             <?php if ( $timers ) : ?>
                 <input type="hidden" name="include_countdown" value="1">
                 <?php self::select( 'countdown_id', __( 'Countdown timer', 'tickloom-notification-promo-bars' ), '', array( '' => __( 'No timer', 'tickloom-notification-promo-bars' ) ) + $timers ); ?>

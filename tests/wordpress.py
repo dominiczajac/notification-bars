@@ -188,7 +188,7 @@ with sync_playwright() as playwright:
     expect(widget.get_by_role('heading', name='Tickloom bars', exact=True)).to_be_visible()
     expect(widget.get_by_label('Countdown timer')).to_have_count(0)
     expect(widget.get_by_text('Install and activate Tickloom Countdown Timers', exact=False)).to_be_visible()
-    widget.get_by_label('Color preset').select_option('mist')
+    widget.get_by_label('Campaign preset').select_option('mist')
     widget.get_by_role('button', name='Create and publish bar').click()
     expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
     quick_id = int(parse_qs(urlsplit(fallback.url).query)['edit'][0])
@@ -243,7 +243,7 @@ with sync_playwright() as playwright:
     check(failed_nonce.status == 403, 'The preset endpoint requires its own valid nonce')
 
     fallback.goto(dashboard)
-    widget.get_by_label('Color preset').select_option(label='Seasonal design')
+    widget.get_by_label('Campaign preset').select_option(label='Seasonal design')
     widget.get_by_label('Campaign name (optional)').fill('A real seasonal campaign')
     widget.get_by_role('button', name='Create and publish bar').click()
     expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
@@ -259,6 +259,18 @@ with sync_playwright() as playwright:
     check(decision(visitor)[0]['winner']['id'] == quick_id, 'Deleting a preset does not change existing campaigns')
     wp('post', 'delete', str(quick_id), '--force')
     draft.close()
+    duplicate = wp('eval', r'''
+        $preset = \Tickloom\PromoBars\Presets::save( 'Große Aktion', array() );
+        add_filter( 'locale', static fn() => 'de_DE' );
+        try {
+            \Tickloom\PromoBars\Presets::save( 'Grose Aktion', array() );
+        } catch ( \InvalidArgumentException $error ) {
+            echo $error->getMessage();
+        } finally {
+            \Tickloom\PromoBars\Presets::remove( $preset['id'] );
+        }
+    ''')
+    check(duplicate == 'A preset with this name already exists.', 'A language switch does not change duplicate-name detection')
 
     subscriber = 'bars-subscriber-' + suffix
     wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
@@ -289,7 +301,7 @@ with sync_playwright() as playwright:
         expect(timer_select.locator('option')).to_have_count(2)
         timer_select.select_option(label='Dashboard fixture timer')
         widget.get_by_label('Campaign name (optional)').fill('Dashboard launch')
-        widget.get_by_label('Color preset').select_option('coral')
+        widget.get_by_label('Campaign preset').select_option('coral')
         widget.get_by_role('button', name='Create and publish bar').click()
         expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
         saved_timer = fallback.get_by_label('Countdown timer')

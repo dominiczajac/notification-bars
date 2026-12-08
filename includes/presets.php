@@ -109,7 +109,8 @@ final class Presets {
     }
 
     private static function normalized_name( string $name ): string {
-        $name = remove_accents( $name );
+        // Compare site-local names consistently across site and user language changes.
+        $name = remove_accents( $name, 'en_US' );
         return function_exists( 'mb_strtolower' ) ? mb_strtolower( $name, 'UTF-8' ) : strtolower( $name );
     }
 

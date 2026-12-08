@@ -164,7 +164,11 @@ msgstr "Położenie przycisku zamykania w pionie"
 msgid "Close character"
 msgstr "Znak zamykania"
 
-#: includes/admin.php:50 includes/admin.php:420
+#: includes/admin.php:55
+msgid "Campaign preset"
+msgstr "Szablon kampanii"
+
+#: includes/admin.php:490
 msgid "Color preset"
 msgstr "Wstępnie ustawiony kolor"
 
