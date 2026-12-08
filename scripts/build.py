@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Build the installer from the explicit runtime file list."""
 import argparse
+import gettext
 import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -20,6 +22,24 @@ FILES = (
 TRANSLATIONS = (
     f'languages/{SLUG}-pl_PL.po', f'languages/{SLUG}-pl_PL.mo',
 )
+
+
+def check_catalog(path):
+    payload = path.read_bytes()
+    if len(payload) < 28:
+        raise ValueError('Polish MO catalog is truncated')
+    magic, revision, count, originals, translations, hash_count, hash_offset = struct.unpack_from('<7I', payload)
+    if (magic != 0x950412de or revision != 0 or count == 0 or originals != 28
+            or translations != originals + count * 8 or hash_offset != translations + count * 8
+            or hash_offset + hash_count * 4 > len(payload)):
+        raise ValueError('Polish MO catalog has an invalid GNU index header')
+    with path.open('rb') as handle:
+        catalog = gettext.GNUTranslations(handle)
+    if catalog.gettext('Tickloom bars') != 'Tickloom paski':
+        raise ValueError('Polish MO catalog does not contain the expected menu translation')
+
+
+check_catalog(ROOT / f'languages/{SLUG}-pl_PL.mo')
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--directory', action='store_true', help='Build a WordPress.org ZIP without bundled translations')
 parser.add_argument('--output', type=Path)
