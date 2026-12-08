@@ -2,7 +2,7 @@
 
 Format PHP changes consistently with the surrounding WordPress code. Keep the frontend assets in plain CSS and JavaScript and make the plugin work without a remote runtime service.
 
-Run the focused domain checks with `php tests/campaign.php` and check JavaScript with `node --check assets/bar.js`. Build an installable archive and manifest with `python3 scripts/build.py`. Compare the archive hash before and after a reproducibility check.
+Run the focused domain checks with `php tests/campaign.php` and `php tests/statistics.php`, and check JavaScript with `node --check assets/bar.js`. Build an installable archive and manifest with `python3 scripts/build.py`. Compare the archive hash before and after a reproducibility check.
 
 Run `python3 scripts/verify-wordpress.py --engine chromium --engine webkit` after building the archive. Install Playwright 1.62.0 and its Chromium and WebKit browsers first. The runner uses local Docker to create a fresh, loopback-only WordPress site per browser, installs the exact ZIP, and performs Plugin Check on the verified installer. Evidence is written to `dist/`. The Verify plugin GitHub workflow runs the same commands.
 
