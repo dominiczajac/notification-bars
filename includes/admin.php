@@ -206,7 +206,12 @@ final class Admin {
         if ( ! is_string( $submitted ) || ! ctype_digit( $submitted ) || (string) $revision !== $submitted ) {
             wp_die( esc_html__( 'The analytics setting changed in another tab. Reload and try again.', 'tickloom-notification-promo-bars' ), '', array( 'response' => 409, 'back_link' => true ) );
         }
-        update_option( 'tickloom_pb_datalayer', array( 'enabled' => isset( $_POST['datalayer'] ) && '1' === $_POST['datalayer'], 'revision' => $revision + 1 ), false );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Exact allowlist; unchecked controls are absent.
+        $choice = $_POST['datalayer'] ?? '0';
+        if ( ! is_string( $choice ) || ! in_array( $choice, array( '0', '1' ), true ) ) {
+            wp_die( esc_html__( 'Invalid analytics setting.', 'tickloom-notification-promo-bars' ), '', array( 'response' => 400 ) );
+        }
+        update_option( 'tickloom_pb_datalayer', array( 'enabled' => '1' === $choice, 'revision' => $revision + 1 ), false );
         wp_safe_redirect( self::url() );
         exit;
     }

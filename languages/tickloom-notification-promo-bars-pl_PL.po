@@ -1184,3 +1184,11 @@ msgstr ""
 "wariantem. Menedżer tagów zainstalowany w witrynie może przesłać je "
 "podmiotom trzecim zgodnie z konfiguracją zgód. Sprawdź, czy potrzebujesz "
 "zgody, i opisz faktyczną konfigurację witryny."
+
+msgid "The analytics setting changed in another tab. Reload and try again."
+msgstr ""
+"Ustawienie analityczne zmieniło się w innej karcie. Odśwież stronę i spróbuj"
+" ponownie."
+
+msgid "Invalid analytics setting."
+msgstr "Nieprawidłowe ustawienie analityczne."
