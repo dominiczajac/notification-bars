@@ -89,7 +89,7 @@ Yes. Set a dismissal for the current browser tab or for a chosen number of hours
 
 = Does Tickloom Promo Bars support GDPR and ePrivacy compliance? =
 
-No developer telemetry or tracking cookies. Dismissal, new/returning targeting and A/B tests can use browser storage. For storage-free bars, choose page-only dismissal and leave audience targeting and measurement off. Optional statistics store aggregate counts. Review notices and any required consent before enabling these features. Forms follow the provider’s settings. Popups signups can be forwarded via its webhook. Hosting and CDN logs are separate. No plugin alone ensures compliance.
+No developer telemetry or tracking cookies. Dismissal, new/returning targeting and A/B tests can use browser storage. For storage-free bars, choose page-only dismissal and leave audience targeting and measurement off. Optional statistics store aggregate counts. If you connect the optional data layer to GA4, require analytics consent in GTM. Review notices and any required consent before enabling these features. Forms follow the provider’s settings. Popups signups can be forwarded via its webhook. Hosting and CDN logs are separate. No plugin alone ensures compliance.
 
 == Screenshots ==
 
