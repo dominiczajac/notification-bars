@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-notification-promo-bars'
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
 MYSQL_IMAGE = 'mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902'
-WORDPRESS_IMAGE = 'wordpress@sha256:63dbbdf2c9ea29a2e4f417c0d4e7c4b821725d115127f70838dbbc5051ee4db0'
+WORDPRESS_IMAGE = 'wordpress@sha256:2bf7573f4d7fc3b5ba7ed97d27bdeb0c0fa94c1a46c7700fcb0086fbaf70f003'
 PHP_81_IMAGE = 'wordpress@sha256:4c64df591c9a52a22eb14893ad0e842f43406dd67ce3b012ff433ab930f10695'
 MINIMUM_CORE = ('wordpress-6.4.zip', 'https://wordpress.org/wordpress-6.4.zip',
                 '91b2ea1843541e58baca15fa0545f098c8cc5496572e1fa08c0b5f2a630a59ed')
@@ -97,11 +97,16 @@ def verify_one(lab, engine, run_plugin_check):
         if minimum:
             cli('core', 'update', f'/opt/bars-lab/{MINIMUM_CORE[0]}', '--force')
             cli('core', 'update-db')
+        else:
+            cli('core', 'update', '--version=7.2', '--force')
+            cli('core', 'update-db')
         cli('option', 'update', 'show_avatars', '0')
         state = {'web': web, 'base': base, 'version': cli('core', 'version').stdout.strip(),
                  'php': cli('eval', 'echo PHP_VERSION;').stdout.strip()}
         if minimum and (state['version'] != '6.4' or not state['php'].startswith('8.1.')):
             raise RuntimeError('The minimum profile requires WordPress 6.4.0 and PHP 8.1.')
+        if not minimum and not state['version'].startswith('7.2'):
+            raise RuntimeError('The current profile requires WordPress 7.2.')
         print(f'Verifying {engine} on WordPress {state["version"]}, PHP {state["php"]}', flush=True)
         (lab / 'state.json').write_text(json.dumps(state))
         (lab / 'auth.json').touch(mode=0o600)
