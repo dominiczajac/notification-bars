@@ -473,6 +473,16 @@ with sync_playwright() as playwright:
     for audience_id in audience_ids:
         wp('post', 'delete', str(audience_id), '--force')
     check(True, 'First and returning browser visits select separate bars across tab sessions')
+    protected_id = int(wp('eval', r'echo \Tickloom\PromoBars\Repository::save(0,0,"Page-only fixture","publish",'
+                          + 'array("dismissal"=>"page","priority"=>"900"));'))
+    try:
+        modern_winner = decision(visitor, frontPage='1', pageOnlyDismissalSupport='1')[0]['winner']
+        cached_winner = decision(visitor, frontPage='1')[0]['winner']
+        check(modern_winner and modern_winner['id'] == protected_id and modern_winner['dismissOnPageOnly'] is True
+              and (cached_winner is None or cached_winner['id'] != protected_id),
+              'The resolver withholds page-only bars from old loaders unable to enforce the policy')
+    finally:
+        wp('post', 'delete', str(protected_id), '--force')
     admin.goto(blank_campaign_url)
     scroll_input = admin.get_by_label('Show after scrolling (px)', exact=True)
     expect(scroll_input).to_have_value('0')

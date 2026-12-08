@@ -579,6 +579,7 @@
             url.searchParams.set('deviceTargeting', '1');
             url.searchParams.set('audienceSupport', '1');
             url.searchParams.set('scrollSupport', '1');
+            url.searchParams.set('pageOnlyDismissalSupport', '1');
             url.searchParams.set('headerSlot', '1');
             const inlineIds = Array.from(new Set([...document.querySelectorAll('[data-tickloom-pb-inline]')]
                 .map(node => node.dataset.tickloomPbInline).filter(id => /^[1-9][0-9]{0,15}$/.test(id)))).slice(0, 16);
