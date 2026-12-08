@@ -132,12 +132,12 @@ with sync_playwright() as playwright:
           'Empty site emits a cacheable loader and an empty resolver decision')
     check('data-resolver="/' in cached_html and 'data-resolver="//' not in cached_html,
           'The frontend markup keeps the REST endpoint relative to the public origin')
-    check('data-datalayer="0"' in cached_html and wp('eval', 'echo get_option("tickloom_pb_datalayer", "0");') == '0',
+    check('data-datalayer="0"' in cached_html and wp('eval', 'echo empty(((array)get_option("tickloom_pb_datalayer",array()))["enabled"]) ? "off" : "on";') == 'off',
           'Analytics data layer is disabled by default')
     analytics_id = int(wp('eval', r'echo \Tickloom\PromoBars\Repository::save(0,0,"Analytics fixture","publish",'
                           + 'array("message_html"=>"<p>Analytics fixture</p>","priority"=>"1000"));'))
     try:
-        wp('option', 'update', 'tickloom_pb_datalayer', '1')
+        wp('eval', 'update_option("tickloom_pb_datalayer",array("enabled"=>true,"revision"=>1),false);')
         tracked = visitor.new_page()
         tracked.goto(homepage)
         expect(tracked.get_by_role('region', name='Site announcement')).to_be_visible()
@@ -149,7 +149,7 @@ with sync_playwright() as playwright:
               'Opt-in dataLayer reports one visible view and an actual close without visitor data')
         tracked.close()
     finally:
-        wp('option', 'update', 'tickloom_pb_datalayer', '0')
+        wp('option', 'delete', 'tickloom_pb_datalayer')
         wp('post', 'delete', str(analytics_id), '--force')
     check('private' in headers['cache-control'] and 'no-store' in headers['cache-control'] and headers['x-content-type-options'] == 'nosniff',
           'Public resolver disables response caching and sets nosniff')
@@ -1020,6 +1020,23 @@ with sync_playwright() as playwright:
     save_campaign(admin)
     check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
           'Unchecking Pause activates an old draft without creating a new campaign')
+    settings_admin = browser.new_page()
+    settings_admin.goto(base + '/wp-login.php')
+    settings_admin.locator('#user_login').fill(auth['username'])
+    settings_admin.locator('#user_pass').fill(auth['password'])
+    settings_admin.locator('#wp-submit').click()
+    settings_admin.wait_for_url('**/wp-admin/**')
+    settings_admin.goto(screen)
+    analytics_form = settings_admin.locator('form:has(input[name="action"][value="tickloom_pb_datalayer_setting"])')
+    values = analytics_form.evaluate('form => Object.fromEntries(new FormData(form))')
+    values['datalayer'] = '1'
+    first = settings_admin.request.post(base + '/wp-admin/admin-post.php', form=values, max_redirects=0)
+    stale = settings_admin.request.post(base + '/wp-admin/admin-post.php', form=dict(values, datalayer=''), max_redirects=0)
+    check(first.status == 302 and stale.status == 409
+          and wp('eval', 'echo !empty(((array)get_option("tickloom_pb_datalayer",array()))["enabled"]) ? "on" : "off";') == 'on',
+          'A stale analytics settings form cannot turn off a newer opt-in choice')
+    wp('option', 'delete', 'tickloom_pb_datalayer')
+    settings_admin.close()
     browser.close()
 
 debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')

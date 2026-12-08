@@ -199,7 +199,14 @@ final class Admin {
         }
         self::require_post();
         check_admin_referer( 'tickloom_pb_datalayer_setting' );
-        update_option( 'tickloom_pb_datalayer', isset( $_POST['datalayer'] ) && '1' === $_POST['datalayer'] ? '1' : '0', false );
+        $settings = (array) get_option( 'tickloom_pb_datalayer', array() );
+        $revision = max( 0, (int) ( $settings['revision'] ?? 0 ) );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict decimal and revision comparison below.
+        $submitted = $_POST['settings_revision'] ?? null;
+        if ( ! is_string( $submitted ) || ! ctype_digit( $submitted ) || (string) $revision !== $submitted ) {
+            wp_die( esc_html__( 'The analytics setting changed in another tab. Reload and try again.', 'tickloom-notification-promo-bars' ), '', array( 'response' => 409, 'back_link' => true ) );
+        }
+        update_option( 'tickloom_pb_datalayer', array( 'enabled' => isset( $_POST['datalayer'] ) && '1' === $_POST['datalayer'], 'revision' => $revision + 1 ), false );
         wp_safe_redirect( self::url() );
         exit;
     }
@@ -409,12 +416,14 @@ final class Admin {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
+        $settings = (array) get_option( 'tickloom_pb_datalayer', array() );
         ?>
         <form class="tickloom-pb-admin-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
             <h2><?php esc_html_e( 'Analytics data layer', 'tickloom-notification-promo-bars' ); ?></h2>
             <?php wp_nonce_field( 'tickloom_pb_datalayer_setting' ); ?>
             <input type="hidden" name="action" value="tickloom_pb_datalayer_setting">
-            <p><label><input type="checkbox" name="datalayer" value="1" <?php checked( '1', get_option( 'tickloom_pb_datalayer', '0' ) ); ?>> <?php esc_html_e( 'Push visible bar views, link clicks and closes to dataLayer', 'tickloom-notification-promo-bars' ); ?></label></p>
+            <input type="hidden" name="settings_revision" value="<?php echo esc_attr( (string) max( 0, (int) ( $settings['revision'] ?? 0 ) ) ); ?>">
+            <p><label><input type="checkbox" name="datalayer" value="1" <?php checked( ! empty( $settings['enabled'] ) ); ?>> <?php esc_html_e( 'Push visible bar views, link clicks and closes to dataLayer', 'tickloom-notification-promo-bars' ); ?></label></p>
             <p class="description"><?php esc_html_e( 'Off by default. In Google Tag Manager, create Custom Event triggers for tickloom_bar_view, tickloom_bar_click and tickloom_bar_close. Map tickloom_id and tickloom_variant to GA4 event parameters. Require analytics consent in GTM before firing GA4. The plugin does not load Google Analytics or include visitor identifiers.', 'tickloom-notification-promo-bars' ); ?></p>
             <?php submit_button( __( 'Save analytics setting', 'tickloom-notification-promo-bars' ), 'secondary', 'submit', false ); ?>
         </form>
