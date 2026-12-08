@@ -47,6 +47,7 @@ verified = wp('eval', 'echo wp_json_encode(array_map(static fn($f) => hash_file(
 assert json.loads(verified) == list(report['files'].values())
 endpoint = wp('eval', f'echo rest_url("{slug}/v1/resolve");')
 screen = f'{base}/wp-admin/admin.php?page={slug}'
+help_screen = screen + '-troubleshooting'
 homepage = base + '/'
 route = f'**/*{slug}*v1*resolve*'
 token = 'b' * 32
@@ -160,6 +161,12 @@ with sync_playwright() as playwright:
     tabbed.get_by_role('button', name='Show all sections').click()
     expect(tabbed.locator('#tickloom-panel-general')).to_be_visible()
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_visible()
+    tabbed.wait_for_load_state('load')
+    help_nav = tabbed.get_by_role('navigation', name='Tickloom navigation')
+    help_nav.get_by_role('link', name='Troubleshooting').click()
+    tabbed.wait_for_url(help_screen)
+    expect(help_nav.get_by_role('link', name='Troubleshooting')).to_have_attribute('aria-current', 'page')
+    check(True, 'The campaign navigation link opens the troubleshooting screen')
     tabbed.close()
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
     reviewer = browser.new_context()
@@ -195,6 +202,28 @@ with sync_playwright() as playwright:
     quick_winner = decision(visitor)[0]['winner']
     check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'mist' and not quick_winner['timerUrl'],
           'A bars editor can publish a preset from the Dashboard without JavaScript, a name or Countdown Timers')
+    settings_nav = fallback.get_by_role('navigation', name='Tickloom navigation')
+    help_link = settings_nav.get_by_role('link', name='Troubleshooting')
+    expect(help_link).to_be_visible()
+    expect(help_link).to_have_attribute('href', help_screen)
+    # Follow the normal href in a no-JS context to verify server rendering independently of click hit-testing.
+    help_response = fallback.goto(help_link.get_attribute('href'))
+    assert help_response and help_response.ok
+    expect(settings_nav.get_by_role('link', name='Troubleshooting')).to_have_attribute('aria-current', 'page')
+    expect(fallback.locator('#adminmenu').get_by_role('link', name='Troubleshooting', exact=True)).to_be_visible()
+    help_content = fallback.locator('.tickloom-pb-troubleshooting')
+    for heading in ('Start here', 'Server and WordPress', 'WP Rocket, FlyingPress, and LiteSpeed Cache', 'Cloudflare', 'Placement and WooCommerce'):
+        expect(help_content.get_by_role('heading', name=heading, exact=True)).to_be_visible()
+    expect(help_content.get_by_text(f'/wp-json/{slug}/v1/resolve', exact=True)).to_be_visible()
+    expect(help_content.get_by_text(f'?rest_route=/{slug}/v1/resolve', exact=True)).to_be_visible()
+    expect(help_content.get_by_text(f'?rest_route=%2F{slug}%2Fv1%2Fresolve', exact=True)).to_be_visible()
+    expect(help_content.locator('form')).to_have_count(0)
+    campaigns_link = settings_nav.get_by_role('link', name='Campaigns')
+    expect(campaigns_link).to_have_attribute('href', screen + '#tickloom-pb-campaigns')
+    campaigns_response = fallback.goto(campaigns_link.get_attribute('href'))
+    assert campaigns_response and campaigns_response.ok
+    expect(settings_nav.get_by_role('link', name='Campaigns')).to_have_attribute('aria-current', 'page')
+    check(decision(visitor)[0]['winner']['id'] == quick_id, 'The read-only troubleshooting tab works without JavaScript and leaves the published campaign unchanged')
     wp('post', 'delete', str(quick_id), '--force')
 
     draft = admin.context.new_page()
@@ -284,6 +313,9 @@ with sync_playwright() as playwright:
     restricted.goto(dashboard)
     expect(restricted.locator('#tickloom_pb_quick_create')).to_have_count(0)
     check(True, 'The Dashboard quick-create widget is hidden from subscribers')
+    forbidden_help = restricted.goto(help_screen)
+    check(forbidden_help.status == 403 and restricted.locator('.tickloom-pb-troubleshooting').count() == 0,
+          'Subscribers cannot access the troubleshooting screen directly')
     restricted.context.close()
 
     if (lab / 'tickloom-countdown-timers.zip').is_file():
