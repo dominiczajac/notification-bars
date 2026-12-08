@@ -197,6 +197,69 @@ with sync_playwright() as playwright:
           'A bars editor can publish a preset from the Dashboard without JavaScript, a name or Countdown Timers')
     wp('post', 'delete', str(quick_id), '--force')
 
+    draft = admin.context.new_page()
+    draft.goto(screen + '#tickloom-all')
+    draft.locator('#tickloom_pb_message-tmce').click()
+    draft.wait_for_function("() => window.tinymce?.get('tickloom_pb_message') && !tinymce.get('tickloom_pb_message').isHidden()")
+    draft.evaluate("""() => {
+        tinymce.get('tickloom_pb_message').setContent('<p><strong>Spring offer</strong></p>');
+        document.getElementById('tickloom_pb_message').value = 'Stale textarea';
+    }""")
+    draft.get_by_label('Campaign name', exact=True).fill('Unsaved campaign')
+    draft.locator('select[name=preset]').select_option('mist')
+    draft.get_by_label('Button label', exact=True).fill('See the offer')
+    draft.get_by_label('Button URL', exact=True).fill('/spring')
+    draft.locator('select[name=position]').select_option('header')
+    draft.locator('select[name=display_scope]').select_option('posts')
+    draft.get_by_label('Priority', exact=True).fill('17')
+    draft.locator('#tickloom-pb-preset-name').fill('Seasonal design')
+    draft.locator('#tickloom-pb-preset-name').press('Enter')
+    expect(draft.locator('#tickloom-pb-preset-save-status')).to_have_text('Preset saved. The campaign was not changed.')
+    expect(draft.get_by_label('Campaign name', exact=True)).to_have_value('Unsaved campaign')
+    check(decision(visitor)[0]['winner'] is None, 'Saving the unsaved visual editor as a preset does not publish a campaign')
+    draft.locator('#tickloom-pb-preset-name').fill('seasonal design')
+    draft.locator('#tickloom-pb-save-preset').click()
+    expect(draft.locator('#tickloom-pb-preset-save-status')).to_have_text('A preset with this name already exists.')
+    stored = json.loads(wp('option', 'get', 'tickloom_pb_presets', '--format=json'))
+    check(len(stored) == 1 and 'Spring offer' in next(iter(stored.values()))['fields']['message_html'],
+          'Duplicate names are rejected and the preset captures unsaved TinyMCE content')
+
+    draft.get_by_label('Background color HEX', exact=True).fill('#fff')
+    draft.get_by_label('Button label', exact=True).fill('Changed button')
+    draft.evaluate("tinymce.get('tickloom_pb_message').setContent('<p>Different text</p>')")
+    draft.locator('#tickloom-pb-apply-preset').click()
+    expect(draft.locator('#tickloom-pb-preset-status')).to_contain_text('Preset applied to the editor.')
+    check('Spring offer' in draft.evaluate("tinymce.get('tickloom_pb_message').getContent()"), 'The active visual editor displays the applied message')
+    expect(draft.get_by_label('Button label', exact=True)).to_have_value('See the offer')
+    expect(draft.get_by_label('Use custom colors')).not_to_be_checked()
+    expect(draft.get_by_label('Background color HEX', exact=True)).to_have_value('#e1f1ed')
+    expect(draft.locator('select[name=position]')).to_have_value('header')
+    expect(draft.locator('select[name=display_scope]')).to_have_value('posts')
+    expect(draft.get_by_label('Priority', exact=True)).to_have_value('17')
+    check(decision(visitor)[0]['winner'] is None, 'Applying a preset changes presentation without publishing or changing campaign settings')
+    failed_nonce = admin.request.post(base + '/wp-admin/admin-ajax.php', form={
+        'action': 'tickloom_pb_preset', 'preset_operation': 'read', 'preset_id': next(iter(stored)), 'preset_nonce': 'invalid',
+    })
+    check(failed_nonce.status == 403, 'The preset endpoint requires its own valid nonce')
+
+    fallback.goto(dashboard)
+    widget.get_by_label('Color preset').select_option(label='Seasonal design')
+    widget.get_by_label('Campaign name (optional)').fill('A real seasonal campaign')
+    widget.get_by_role('button', name='Create and publish bar').click()
+    expect(fallback.get_by_text('Campaign saved.', exact=True)).to_be_visible()
+    quick_id = int(parse_qs(urlsplit(fallback.url).query)['edit'][0])
+    quick_winner = decision(visitor)[0]['winner']
+    check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'mist' and quick_winner['position'] == 'bottom'
+          and 'Spring offer' in quick_winner['messageHtml'] and quick_winner['ctaLabel'] == 'See the offer'
+          and not quick_winner['timerUrl'] and not quick_winner['background'],
+          'Without JavaScript the Dashboard materializes the saved bar design using the built-in frontend palette and no integrations')
+    draft.once('dialog', lambda dialog: dialog.accept())
+    draft.locator('#tickloom-pb-delete-preset').click()
+    expect(draft.locator('#tickloom-pb-preset-status')).to_contain_text('Preset deleted.')
+    check(decision(visitor)[0]['winner']['id'] == quick_id, 'Deleting a preset does not change existing campaigns')
+    wp('post', 'delete', str(quick_id), '--force')
+    draft.close()
+
     subscriber = 'bars-subscriber-' + suffix
     wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
     restricted = browser.new_context().new_page()

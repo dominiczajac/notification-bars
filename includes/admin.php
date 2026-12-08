@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/admin-suite.php';
+require_once __DIR__ . '/presets.php';
 
 final class Admin {
     private static ?array $submitted = null;
@@ -24,6 +25,7 @@ final class Admin {
         add_action( 'admin_post_tickloom_pb_save', array( self::class, 'save' ) );
         add_action( 'admin_post_tickloom_pb_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_pb_cleanup_setting', array( self::class, 'cleanup_setting' ) );
+        add_action( 'wp_ajax_tickloom_pb_preset', array( self::class, 'preset_request' ) );
         add_action( 'admin_init', array( self::class, 'privacy' ) );
     }
 
@@ -50,7 +52,7 @@ final class Admin {
                 <label for="tickloom-pb-quick-name"><?php esc_html_e( 'Campaign name (optional)', 'tickloom-notification-promo-bars' ); ?></label>
                 <input id="tickloom-pb-quick-name" class="widefat" name="campaign_name" type="text" maxlength="160">
             </p>
-            <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), 'midnight', self::presets() ); ?>
+            <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), 'midnight', Presets::builtins() + Presets::choices() ); ?>
             <?php if ( $timers ) : ?>
                 <input type="hidden" name="include_countdown" value="1">
                 <?php self::select( 'countdown_id', __( 'Countdown timer', 'tickloom-notification-promo-bars' ), '', array( '' => __( 'No timer', 'tickloom-notification-promo-bars' ) ) + $timers ); ?>
@@ -84,6 +86,7 @@ final class Admin {
             wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
             wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
             wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), array(), VERSION, true );
+            wp_enqueue_script( SLUG . '-admin-presets', plugins_url( 'assets/admin-presets.js', FILE ), array( SLUG . '-admin' ), VERSION, true );
             $editor = wp_enqueue_code_editor( array( 'type' => 'text/css', 'codemirror' => array( 'lint' => false ) ) );
             if ( $editor ) {
                 wp_add_inline_script( 'code-editor', 'document.addEventListener("DOMContentLoaded", function () { if (document.getElementById("tickloom-pb-css")) wp.codeEditor.initialize("tickloom-pb-css", ' . wp_json_encode( $editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); });' );
@@ -149,6 +152,48 @@ final class Admin {
         self::process_save( false );
     }
 
+    public static function preset_request(): void {
+        self::require_access();
+        self::require_post();
+        check_ajax_referer( 'tickloom_pb_preset', 'preset_nonce' );
+        try {
+            $operation = self::preset_field( 'preset_operation', 16 );
+            if ( 'save' === $operation ) {
+                $input = array();
+                foreach ( Presets::fields() as $key => $allowed ) {
+                    if ( isset( $_POST[ $key ] ) ) {
+                        $input[ $key ] = self::preset_field( $key );
+                    }
+                }
+                wp_send_json_success( Presets::save( self::preset_field( 'preset_name', 256 ), $input ) );
+            }
+            $id = self::preset_field( 'preset_id', 32 );
+            if ( 'read' === $operation ) {
+                wp_send_json_success( Presets::get( $id ) );
+            }
+            if ( 'delete' === $operation ) {
+                Presets::remove( $id );
+                wp_send_json_success();
+            }
+            wp_send_json_error( array( 'message' => __( 'Choose a supported preset action.', 'tickloom-notification-promo-bars' ) ), 400 );
+        } catch ( InvalidArgumentException | RuntimeException $error ) {
+            wp_send_json_error( array( 'message' => $error->getMessage() ), 422 );
+        }
+    }
+
+    private static function preset_field( string $key, int $limit = 8192 ): string {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by the authenticated preset action after check_ajax_referer().
+        if ( ! isset( $_POST[ $key ] ) ) {
+            return '';
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate raw types and size before unescaping.
+        if ( ! is_string( $_POST[ $key ] ) || strlen( $_POST[ $key ] ) > $limit ) {
+            throw new InvalidArgumentException( esc_html__( 'A preset field has an invalid type or is too long.', 'tickloom-notification-promo-bars' ) );
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The preset store reuses the campaign validators for every allowlisted field.
+        return wp_unslash( $_POST[ $key ] );
+    }
+
     private static function process_save( bool $in_editor ): void {
         self::require_access();
         self::require_post();
@@ -165,6 +210,11 @@ final class Admin {
             $post = $id ? Repository::get( $id ) : null;
             if ( false === $id || false === $revision || ( $id && ! $post ) ) {
                 throw new InvalidArgumentException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
+            }
+            $preset = Campaign::text( $input, 'preset' );
+            if ( ! $in_editor && ! $id && Presets::is_custom( $preset ) ) {
+                // Materialize the template into real campaign fields. No custom selector ID is persisted.
+                $input = Presets::get( $preset ) + $input;
             }
             // An editor opened before the update may still submit the old status field.
             if ( ! in_array( $legacy_status, array( '', 'draft', 'publish' ), true ) ) {
@@ -368,6 +418,7 @@ final class Admin {
             <input type="hidden" name="action" value="tickloom_pb_save">
             <input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $id ); ?>">
             <input type="hidden" name="config_revision" value="<?php echo esc_attr( self::value( 'config_revision', (string) ( $config['config_revision'] ?? 0 ) ) ); ?>">
+            <?php self::preset_picker(); ?>
             <?php if ( self::$save_error ) : ?>
                 <div class="notice notice-error inline" role="alert"><p>
                     <?php if ( self::$save_error instanceof Campaign_Field_Error ) : ?>
@@ -436,7 +487,7 @@ final class Admin {
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'position', __( 'Position', 'tickloom-notification-promo-bars' ), $config['position'] ?? 'bottom', array( 'bottom' => __( 'Bottom', 'tickloom-notification-promo-bars' ), 'top' => __( 'Top', 'tickloom-notification-promo-bars' ), 'header' => __( 'In page flow above the header', 'tickloom-notification-promo-bars' ), 'block' => __( 'In a Tickloom Promo Bar block', 'tickloom-notification-promo-bars' ) ) ); ?>
                     <p class="description"><?php esc_html_e( 'In-flow bars move the page content instead of covering it. Choose the 320 px preview to check mobile wrapping. For block placement, insert a Tickloom Promo Bar block and enter this campaign ID.', 'tickloom-notification-promo-bars' ); ?> <?php echo esc_html( $post ? (string) $post->ID : '' ); ?></p>
-                    <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), $config['preset'] ?? 'midnight', self::presets() ); ?>
+                    <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), $config['preset'] ?? 'midnight', Presets::builtins() ); ?>
                 </div>
                 <?php self::color_settings( $config ); ?>
                 <?php self::button_settings( $config ); ?>
@@ -561,8 +612,44 @@ final class Admin {
             </section>
             <section class="tickloom-pb-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ?? array() ); ?></section>
             </div>
-            <?php submit_button( __( 'Save campaign', 'tickloom-notification-promo-bars' ) ); ?>
+            <div class="tickloom-pb-editor-actions">
+                <?php submit_button( __( 'Save campaign', 'tickloom-notification-promo-bars' ), 'primary', 'submit', false ); ?>
+                <div class="tickloom-pb-preset-actions" id="tickloom-pb-preset-save-controls" hidden>
+                    <label class="screen-reader-text" for="tickloom-pb-preset-name"><?php esc_html_e( 'Preset name', 'tickloom-notification-promo-bars' ); ?></label>
+                    <input type="text" id="tickloom-pb-preset-name" maxlength="<?php echo esc_attr( (string) Presets::NAME_LIMIT ); ?>" placeholder="<?php esc_attr_e( 'Preset name', 'tickloom-notification-promo-bars' ); ?>" autocomplete="off">
+                    <button class="button" type="button" id="tickloom-pb-save-preset"><?php esc_html_e( 'Save as preset', 'tickloom-notification-promo-bars' ); ?></button>
+                </div>
+            </div>
+            <p id="tickloom-pb-preset-save-status" class="tickloom-pb-preset-status" role="status"></p>
         </form>
+        <?php
+    }
+
+    private static function preset_picker(): void {
+        ?>
+        <div id="tickloom-pb-preset-controls" class="tickloom-pb-admin-card" hidden
+            data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
+            data-nonce="<?php echo esc_attr( wp_create_nonce( 'tickloom_pb_preset' ) ); ?>"
+            data-fields="<?php echo esc_attr( wp_json_encode( array_keys( Presets::fields() ) ) ); ?>"
+            data-saved="<?php esc_attr_e( 'Preset saved. The campaign was not changed.', 'tickloom-notification-promo-bars' ); ?>"
+            data-applied="<?php esc_attr_e( 'Preset applied to the editor. Save the campaign to publish your changes.', 'tickloom-notification-promo-bars' ); ?>"
+            data-deleted="<?php esc_attr_e( 'Preset deleted. Existing campaigns were not changed.', 'tickloom-notification-promo-bars' ); ?>"
+            data-error="<?php esc_attr_e( 'The preset request failed. Try again.', 'tickloom-notification-promo-bars' ); ?>"
+            data-confirm="<?php esc_attr_e( 'Delete this saved preset? Existing campaigns will not change.', 'tickloom-notification-promo-bars' ); ?>">
+            <div class="tickloom-pb-preset-actions">
+                <label for="tickloom-pb-saved-preset"><?php esc_html_e( 'Saved preset', 'tickloom-notification-promo-bars' ); ?></label>
+                <select id="tickloom-pb-saved-preset">
+                    <option value=""><?php esc_html_e( 'Select a saved preset', 'tickloom-notification-promo-bars' ); ?></option>
+                    <?php foreach ( Presets::choices() as $id => $name ) : ?>
+                        <option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $name ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="button" type="button" id="tickloom-pb-apply-preset" disabled><?php esc_html_e( 'Apply preset', 'tickloom-notification-promo-bars' ); ?></button>
+                <button class="button" type="button" id="tickloom-pb-delete-preset" disabled><?php esc_html_e( 'Delete preset', 'tickloom-notification-promo-bars' ); ?></button>
+            </div>
+            <p class="description"><?php esc_html_e( 'Saved presets reuse the bar message, button and appearance. They do not change placement, schedules, display rules or integrations.', 'tickloom-notification-promo-bars' ); ?></p>
+            <p id="tickloom-pb-preset-status" class="tickloom-pb-preset-status" role="status"></p>
+        </div>
         <?php
     }
 
@@ -863,14 +950,6 @@ final class Admin {
                 <?php if ( null !== $maximum ) : ?>min="0" max="<?php echo esc_attr( (string) $maximum ); ?>" step="1"<?php endif; ?>>
         </label><?php self::field_error( $key ); ?></div>
         <?php
-    }
-
-    private static function presets(): array {
-        return array(
-            'midnight' => __( 'Midnight', 'tickloom-notification-promo-bars' ),
-            'mist' => __( 'Mist', 'tickloom-notification-promo-bars' ),
-            'coral' => __( 'Coral', 'tickloom-notification-promo-bars' ),
-        );
     }
 
     private static function select( string $key, string $label, string $current, array $choices ): void {

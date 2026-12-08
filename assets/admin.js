@@ -53,6 +53,10 @@
             text.dispatchEvent(new Event('input', { bubbles: true }));
         });
         enabled?.addEventListener('change', updatePattern);
+        pickers.form.addEventListener('tickloom-pb-preset-applied', () => {
+            updatePattern();
+            syncPicker(control);
+        });
         updatePattern();
         syncPicker(control);
         pickerLabel.hidden = false;
