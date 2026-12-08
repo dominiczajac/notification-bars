@@ -981,3 +981,79 @@ msgstr "Już oceniłem"
 #: includes/admin-suite.php
 msgid "Dismiss review notice"
 msgstr "Zamknij prośbę o ocenę"
+
+#: includes/admin.php
+msgid "Troubleshooting"
+msgstr "Rozwiązywanie problemów"
+
+#: includes/admin.php
+msgid "Tickloom navigation"
+msgstr "Nawigacja Tickloom"
+
+#: includes/admin-troubleshooting.php
+msgid "Start here"
+msgstr "Zacznij tutaj"
+
+#: includes/admin-troubleshooting.php
+msgid "Open the affected page in a private window while logged out. Use the original campaign link with its UTM parameters. A previous dismissal or visit can affect what you see."
+msgstr "Otwórz stronę, na której występuje problem, w oknie prywatnym bez logowania. Użyj oryginalnego linku kampanii z parametrami UTM. Wcześniejsza wizyta lub zamknięcie paska może wpłynąć na to, co zobaczysz."
+
+#: includes/admin-troubleshooting.php
+msgid "Check whether the bar is paused, scheduled, or ended. Compare the campaign time zone and schedule with the time you are testing. Check page and device targeting, UTM rules, and campaign priority. Scroll far enough to pass any configured threshold."
+msgstr "Sprawdź, czy pasek nie został wstrzymany i czy jego kampania nie czeka na rozpoczęcie lub już się nie zakończyła. Porównaj strefę czasową oraz harmonogram kampanii z porą testu. Sprawdź reguły dotyczące stron, urządzeń i UTM oraz priorytet kampanii. Jeśli ustawiono próg przewijania, przewiń stronę dostatecznie daleko."
+
+#: includes/admin-troubleshooting.php
+msgid "If you suspect stale HTML or assets, clear one cache layer at a time and retest the same page after each change. Keep normal page caching enabled."
+msgstr "Jeśli podejrzewasz, że strona korzysta ze starszego HTML-u lub plików, czyść po jednej warstwie pamięci podręcznej i po każdej zmianie ponownie sprawdzaj tę samą stronę. Nie wyłączaj zwykłego buforowania stron."
+
+#: includes/admin-troubleshooting.php
+msgid "Server and WordPress"
+msgstr "Serwer i WordPress"
+
+#: includes/admin-troubleshooting.php
+msgid "Ask a site administrator to check Tools → Site Health for REST API errors. On the affected public page, open the browser’s Network tab and find the request ending in /resolve. Inspect the actual request instead of opening the route without the query parameters."
+msgstr "Poproś administratora witryny o sprawdzenie błędów REST API w sekcji Narzędzia → Stan witryny. Na publicznej stronie, na której występuje problem, otwórz zakładkę Sieć w narzędziach deweloperskich przeglądarki i znajdź żądanie z końcówką /resolve. Sprawdź rzeczywiste żądanie zamiast otwierać sam adres bez parametrów."
+
+#: includes/admin-troubleshooting.php
+msgid "A successful request returns JSON, even when no campaign is eligible. A 403 can come from the host or a firewall. A 404 can point to REST routing or rewrites. For a 5xx response, check the WordPress, PHP, and hosting error logs. Use the request time and URL to locate the exact event before changing a rule."
+msgstr "Prawidłowa odpowiedź ma format JSON, nawet jeśli żadna kampania nie spełnia warunków wyświetlenia. Błąd 403 może pochodzić z hostingu lub zapory. Błąd 404 może wskazywać na problem z adresami REST lub regułami przepisywania adresów. Przy błędach 5xx sprawdź logi WordPressa, PHP i hostingu. Zanim zmienisz regułę, znajdź zdarzenie po czasie żądania i jego adresie."
+
+#: includes/admin-troubleshooting.php
+msgid "WP Rocket, FlyingPress, and LiteSpeed Cache"
+msgstr "WP Rocket, FlyingPress i LiteSpeed Cache"
+
+#: includes/admin-troubleshooting.php
+msgid "If the bar appears only after you click or scroll and no scroll threshold is set, test the script delay setting. In WP Rocket, check Delay JavaScript Execution. In FlyingPress, check Delay All JavaScript. In LiteSpeed Cache, check the deferred or delayed JavaScript exclusions. If confirmed, exclude only this script from the implicated option:"
+msgstr "Jeśli pasek pojawia się dopiero po kliknięciu lub przewinięciu mimo braku ustawionego progu, sprawdź opóźnianie skryptów. W WP Rocket sprawdź Delay JavaScript Execution, w FlyingPress opcję Delay All JavaScript, a w LiteSpeed Cache wyjątki dla odroczonych lub opóźnionych skryptów. Jeśli znajdziesz przyczynę, wyklucz z danego ustawienia tylko ten plik:"
+
+#: includes/admin-troubleshooting.php
+msgid "If the bar loads but is unstyled after removing unused CSS, keep this stylesheet or safelist the bar’s component selectors. Purge the relevant plugin cache and retest in a private window. If the host also caches the page, purge that layer separately."
+msgstr "Jeśli pasek się pojawia, ale po usunięciu nieużywanego CSS traci wygląd, zachowaj ten arkusz stylów lub dodaj selektory paska do wyjątków. Wyczyść pamięć podręczną odpowiedniej wtyczki i sprawdź stronę ponownie w oknie prywatnym. Jeśli hosting ma osobną pamięć podręczną, wyczyść ją w kolejnym kroku."
+
+#: includes/admin-troubleshooting.php
+msgid "If a Cache Everything or Edge TTL rule caches the resolver, bypass cache only for the matching route. Use the actual WordPress path prefix on your site. With plain permalinks, match the decoded rest_route query value rather than the whole home page."
+msgstr "Jeśli reguła Cache Everything lub Edge TTL buforuje żądanie wyboru kampanii, pomiń pamięć podręczną tylko dla tego adresu. Uwzględnij katalog, w którym działa Twój WordPress. Przy prostych bezpośrednich odnośnikach dopasuj zdekodowaną wartość parametru rest_route, a nie całą stronę główną."
+
+#: includes/admin-troubleshooting.php
+msgid "Keep the full query string intact, including UTM parameters. Retest the same complete request after pausing or enabling a campaign. The response should honor Cache-Control: private, no-store. On a Cloudflare-proxied site, a cache HIT or an outdated response warrants checking rule order."
+msgstr "Zachowaj wszystkie parametry adresu, w tym UTM. Po wstrzymaniu lub ponownym włączeniu kampanii ponów to samo pełne żądanie. Odpowiedź nie powinna być buforowana zgodnie z nagłówkiem Cache-Control: private, no-store. Jeśli witryna korzysta z proxy Cloudflare, stan HIT lub nieaktualna odpowiedź to powód do sprawdzenia kolejności reguł."
+
+#: includes/admin-troubleshooting.php
+msgid "Cache bypass does not bypass the firewall. If Cloudflare returns a block or challenge, inspect Security Events and adjust only the rule that matches the verified request. Do not disable the proxy or firewall for the whole site."
+msgstr "Pominięcie pamięci podręcznej nie omija zapory. Jeśli Cloudflare blokuje żądanie lub wyświetla weryfikację, sprawdź Security Events i zmień tylko regułę, która dotyczy potwierdzonego żądania. Nie wyłączaj proxy ani zapory dla całej witryny."
+
+#: includes/admin-troubleshooting.php
+msgid "Placement and WooCommerce"
+msgstr "Położenie paska i WooCommerce"
+
+#: includes/admin-troubleshooting.php
+msgid "If a fixed bar covers the menu or mobile content, try an in-flow bar above the header or a Tickloom Promo Bar block. For block placement, check that the block on the public page points to the campaign and test at a phone width."
+msgstr "Jeśli stały pasek zasłania menu lub treść na telefonie, wypróbuj pasek w układzie strony nad nagłówkiem lub blok Tickloom Promo Bar. Sprawdź, czy blok na publicznej stronie wskazuje właściwą kampanię, i przetestuj widok przy szerokości ekranu telefonu."
+
+#: includes/admin-troubleshooting.php
+msgid "If the free-shipping amount does not update, change quantities in a test cart and inspect the WooCommerce Store API cart request. Keep this response uncached per shopper and preserve the WooCommerce session. Confirm the shipping threshold in WooCommerce itself."
+msgstr "Jeśli pozostała kwota do darmowej dostawy się nie zmienia, zmień liczbę sztuk w koszyku testowym i sprawdź żądanie koszyka WooCommerce Store API. Nie buforuj odpowiedzi dotyczącej konkretnego klienta i nie usuwaj sesji WooCommerce. Sprawdź próg darmowej dostawy w samym WooCommerce."
+
+#: includes/admin-troubleshooting.php
+msgid "If only the countdown fails, check that Tickloom Countdown Timers is active and the timer is still available. Inspect the timer frame separately from the bar resolver."
+msgstr "Jeśli nie działa tylko licznik, upewnij się, że Tickloom Countdown Timers jest włączona i licznik jest nadal dostępny. Sprawdź żądanie ramki licznika oddzielnie od żądania wyboru paska."

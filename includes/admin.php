@@ -89,10 +89,54 @@ final class Admin {
                 wp_add_inline_script( 'code-editor', 'document.addEventListener("DOMContentLoaded", function () { if (document.getElementById("tickloom-pb-css")) wp.codeEditor.initialize("tickloom-pb-css", ' . wp_json_encode( $editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); });' );
             }
         } );
+        add_submenu_page(
+            SLUG,
+            __( 'Tickloom bars', 'tickloom-notification-promo-bars' ),
+            __( 'Campaigns', 'tickloom-notification-promo-bars' ),
+            CAPABILITY,
+            SLUG
+        );
+        $help_screen = add_submenu_page(
+            SLUG,
+            __( 'Troubleshooting', 'tickloom-notification-promo-bars' ),
+            __( 'Troubleshooting', 'tickloom-notification-promo-bars' ),
+            CAPABILITY,
+            SLUG . '-troubleshooting',
+            array( self::class, 'render_troubleshooting' )
+        );
+        if ( $help_screen ) {
+            add_action( 'load-' . $help_screen, static function (): void {
+                wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
+            } );
+        }
     }
 
     private static function url( array $args = array() ): string {
         return add_query_arg( array( 'page' => SLUG ) + $args, admin_url( 'admin.php' ) );
+    }
+
+    private static function troubleshooting_url(): string {
+        return add_query_arg( 'page', SLUG . '-troubleshooting', admin_url( 'admin.php' ) );
+    }
+
+    private static function navigation( bool $troubleshooting = false ): void {
+        ?>
+        <nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'Tickloom navigation', 'tickloom-notification-promo-bars' ); ?>">
+            <a class="nav-tab<?php echo $troubleshooting ? '' : ' nav-tab-active'; ?>" href="<?php echo esc_url( self::url() . '#tickloom-pb-campaigns' ); ?>" <?php if ( ! $troubleshooting ) : ?>aria-current="page"<?php endif; ?>><?php esc_html_e( 'Campaigns', 'tickloom-notification-promo-bars' ); ?></a>
+            <a class="nav-tab<?php echo $troubleshooting ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( self::troubleshooting_url() ); ?>" <?php if ( $troubleshooting ) : ?>aria-current="page"<?php endif; ?>><?php esc_html_e( 'Troubleshooting', 'tickloom-notification-promo-bars' ); ?></a>
+        </nav>
+        <?php
+    }
+
+    public static function render_troubleshooting(): void {
+        self::require_access();
+        ?>
+        <div class="wrap tickloom-pb-admin">
+            <h1><?php esc_html_e( 'Tickloom bars', 'tickloom-notification-promo-bars' ); ?></h1>
+            <?php self::navigation( true ); ?>
+            <?php require __DIR__ . '/admin-troubleshooting.php'; ?>
+        </div>
+        <?php
     }
 
     private static function require_access(): void {
@@ -271,10 +315,10 @@ final class Admin {
                 <div><h1><?php esc_html_e( 'Tickloom bars', 'tickloom-notification-promo-bars' ); ?></h1>
                     <p><?php esc_html_e( 'Manage scheduled announcements and offers for your website.', 'tickloom-notification-promo-bars' ); ?></p></div>
                 <nav aria-label="<?php esc_attr_e( 'Campaign navigation', 'tickloom-notification-promo-bars' ); ?>">
-                    <a href="<?php echo esc_url( self::url( array() ) . '#tickloom-pb-campaigns' ); ?>"><?php esc_html_e( 'Campaigns', 'tickloom-notification-promo-bars' ); ?></a>
                     <a class="button" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'New campaign', 'tickloom-notification-promo-bars' ); ?></a>
                 </nav>
             </header>
+            <?php self::navigation(); ?>
             <div class="tickloom-pb-admin-grid">
                 <div><?php self::editor( $post ); ?></div>
                 <aside><?php self::preview_panel(); Admin_Suite::companions(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
