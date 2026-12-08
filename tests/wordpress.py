@@ -74,11 +74,14 @@ if report.get('profile') == 'directory':
           'The directory installer has no bundled translation directory')
     wp('eval', f'wp_mkdir_p(WP_LANG_DIR . "/plugins"); if (!copy("/opt/bars-lab/{slug}-pl_PL.mo", '
                f'WP_LANG_DIR . "/plugins/{slug}-pl_PL.mo")) WP_CLI::error("Could not install fixture translation");')
-    # WP-CLI runs with the installation's default locale unless the current request
-    # explicitly selects another language. The plugin catalog is loaded lazily.
-    locale_lookup = f'add_filter("pre_determine_locale", static fn() => "pl_PL"); echo __("Tickloom bars", "{slug}");'
+    # WP-CLI booted in English before wp eval runs. Reset the domain so the
+    # translation registry resolves it again under the selected request locale.
+    locale_lookup = (f'add_filter("locale", static fn() => "pl_PL"); '
+                     f'add_filter("pre_determine_locale", static fn() => "pl_PL"); '
+                     f'unload_textdomain("{slug}", true); '
+                     f'echo get_locale()."|".determine_locale()."|".__("Tickloom bars", "{slug}");')
     actual = wp('eval', locale_lookup)
-    check(actual == 'Tickloom paski',
+    check(actual == 'pl_PL|pl_PL|Tickloom paski',
           f'WordPress loads the Polish catalog from its standard plugin language directory (got {actual!r})')
 
 
