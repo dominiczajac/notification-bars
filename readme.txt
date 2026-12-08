@@ -99,6 +99,7 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 
 = 0.7.1 =
 * Add page-only dismissal without browser storage.
+* Explain benefits on the Plugins screen.
 
 = 0.7.0 =
 * Save and reuse named presets for bar designs and messages.

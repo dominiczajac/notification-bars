@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Tickloom Notification & Promo Bars
- * Description: Show scheduled notification and promotion bars with optional links.
+ * Description: Put offers, alerts and free-shipping goals where visitors will see them. Schedule targeted promo bars and add live countdowns without editing your theme.
  * Version: 0.7.1
  * Requires at least: 6.4
  * Requires PHP: 8.1
