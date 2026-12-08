@@ -7,7 +7,7 @@ Stable tag: 0.7.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Guide shoppers to free shipping or a deadline with lightweight promo bars, live countdowns, and local A/B testing. Always free.
+Schedule sticky notification bars and promo banners. Show WooCommerce free shipping progress and A/B test messages with local stats.
 
 == Description ==
 
