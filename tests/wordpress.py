@@ -132,6 +132,25 @@ with sync_playwright() as playwright:
           'Empty site emits a cacheable loader and an empty resolver decision')
     check('data-resolver="/' in cached_html and 'data-resolver="//' not in cached_html,
           'The frontend markup keeps the REST endpoint relative to the public origin')
+    check('data-datalayer="0"' in cached_html and wp('eval', 'echo get_option("tickloom_pb_datalayer", "0");') == '0',
+          'Analytics data layer is disabled by default')
+    analytics_id = int(wp('eval', r'echo \Tickloom\PromoBars\Repository::save(0,0,"Analytics fixture","publish",'
+                          + 'array("message_html"=>"<p>Analytics fixture</p>","priority"=>"1000"));'))
+    try:
+        wp('option', 'update', 'tickloom_pb_datalayer', '1')
+        tracked = visitor.new_page()
+        tracked.goto(homepage)
+        expect(tracked.get_by_role('region', name='Site announcement')).to_be_visible()
+        tracked.wait_for_function("window.dataLayer?.some(item => item.event === 'tickloom_bar_view')")
+        tracked.get_by_role('button', name='Dismiss announcement').click()
+        events = tracked.evaluate("window.dataLayer.filter(item => item.tickloom_plugin === 'bars')")
+        check([item['event'] for item in events] == ['tickloom_bar_view', 'tickloom_bar_close']
+              and all(item['tickloom_id'] == analytics_id for item in events),
+              'Opt-in dataLayer reports one visible view and an actual close without visitor data')
+        tracked.close()
+    finally:
+        wp('option', 'update', 'tickloom_pb_datalayer', '0')
+        wp('post', 'delete', str(analytics_id), '--force')
     check('private' in headers['cache-control'] and 'no-store' in headers['cache-control'] and headers['x-content-type-options'] == 'nosniff',
           'Public resolver disables response caching and sets nosniff')
     invalid = visitor.request.get(endpoint, params={'path': '/', 'token': 'bad'})
