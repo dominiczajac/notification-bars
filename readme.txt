@@ -3,7 +3,7 @@ Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping b
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -27,7 +27,7 @@ Give visitors one clear next step without redesigning the page. Guide shoppers t
 
 = Fast, self-hosted, and private by design =
 
-The deferred script and local styles total about 10 KiB gzipped, before integrations. Keep page caching on with the setup below. No hosted widget or developer tracking. Core Web Vitals depend on the theme, bar placement, and integrations.
+The deferred script and styles total about 10 KiB gzipped before integrations. Keep page caching on. Core Web Vitals depend on the theme, placement and integrations.
 
 Carry a deadline from email to your site with [Tickloom Countdown Timers](https://wordpress.org/plugins/tickloom-countdown-timers/), or give a message more room with [Tickloom Popups](https://wordpress.org/plugins/tickloom-popups/). Each works independently.
 
@@ -84,9 +84,9 @@ Enable measurement in Results and fill in the variant B message or button. A vie
 
 Yes. Set a dismissal for the current browser tab or for a chosen number of hours. You can change the close button or hide it for a specific campaign.
 
-== Privacy ==
+= Does Tickloom Promo Bars support GDPR and ePrivacy compliance? =
 
-Tickloom does not send telemetry to its developer, set tracking cookies, or build visitor profiles. The campaign lookup sends context such as the page path and public post ID to your site. Optional audience targeting and dismissal use browser storage. Optional A/B testing stores the variant in the tab and aggregate results in WordPress. Built-in Popups signups can store subscriptions on your site and send them to a webhook you configure. Other form providers handle their own submissions and configured integrations. Host and CDN access logs are separate.
+No developer telemetry or tracking cookies. Dismissal, new/returning targeting and A/B tests can use browser storage. For storage-free bars, choose page-only dismissal and leave audience targeting and measurement off. Optional statistics store aggregate counts. Review notices and any required consent before enabling these features. Forms follow the provider’s settings. Popups signups can be forwarded via its webhook. Hosting and CDN logs are separate. No plugin alone ensures compliance.
 
 == Screenshots ==
 
@@ -96,6 +96,10 @@ Tickloom does not send telemetry to its developer, set tracking cookies, or buil
 4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.7.1 =
+* Add page-only dismissal without browser storage.
+* Explain benefits on the Plugins screen.
 
 = 0.7.0 =
 * Save and reuse named presets for bar designs and messages.

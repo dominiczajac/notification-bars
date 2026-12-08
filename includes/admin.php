@@ -159,7 +159,7 @@ final class Admin {
     public static function privacy(): void {
         wp_add_privacy_policy_content(
             'Tickloom Notification & Promo Bars',
-            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional local statistics count visible displays and link clicks, without recording visitor identifiers. An A/B variant is stored in the browser tab when enabled. Dismissing a bar stores a campaign-specific entry in browser session storage for the current tab or an expiry time in local storage. The plugin removes expired local entries when it checks them on an open page or when a visitor opens another public page that loads the plugin.', 'tickloom-notification-promo-bars' ) )
+            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
         );
     }
 
@@ -552,7 +552,7 @@ final class Admin {
                 <p class="description"><?php esc_html_e( 'The highest priority wins. If priorities match, the earliest campaign wins.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php self::device_settings( $config ); ?>
                 <div class="tickloom-pb-fields">
-                    <?php self::select( 'dismissal', __( 'Remember dismissal', 'tickloom-notification-promo-bars' ), $config['dismissal'] ?? 'session', array( 'session' => __( 'This tab session', 'tickloom-notification-promo-bars' ), 'ttl' => __( 'For a set number of hours', 'tickloom-notification-promo-bars' ) ) ); ?>
+                    <?php self::select( 'dismissal', __( 'Remember dismissal', 'tickloom-notification-promo-bars' ), $config['dismissal'] ?? 'session', array( 'page' => __( 'This page only (no browser storage)', 'tickloom-notification-promo-bars' ), 'session' => __( 'This tab session', 'tickloom-notification-promo-bars' ), 'ttl' => __( 'For a set number of hours', 'tickloom-notification-promo-bars' ) ) ); ?>
                     <?php self::field( 'ttl_hours', __( 'Hours remembered in this browser', 'tickloom-notification-promo-bars' ), (string) ( ( $config['ttl_hours'] ?? 0 ) ?: 24 ), 'number' ); ?>
                 </div>
                 <?php self::select( 'display_scope', __( 'Display on', 'tickloom-notification-promo-bars' ), $config['display_scope'] ?? 'site', array(

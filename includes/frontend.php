@@ -83,6 +83,7 @@ final class Frontend {
                     'deviceTargeting' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'audienceSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'scrollSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                    'pageOnlyDismissalSupport' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'visit' => array( 'type' => 'string', 'enum' => array( 'new', 'returning' ) ),
                     'headerSlot' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                     'inlineIds' => array( 'type' => 'string', 'pattern' => '^[1-9][0-9]{0,15}(?:,[1-9][0-9]{0,15}){0,15}$', 'maxLength' => 271 ),
@@ -111,6 +112,10 @@ final class Frontend {
         if ( '1' !== $request['scrollSupport'] ) {
             // An older script from cached HTML cannot enforce a scroll trigger.
             $campaigns = array_filter( $campaigns, static fn( $campaign ) => empty( $campaign['scroll_after'] ) );
+        }
+        if ( '1' !== $request['pageOnlyDismissalSupport'] ) {
+            // An older cached loader would mistake page-only dismissal for a tab preference.
+            $campaigns = array_filter( $campaigns, static fn( $campaign ) => 'page' !== ( $campaign['dismissal'] ?? '' ) );
         }
         $id = 0;
         $type = '';
@@ -193,6 +198,7 @@ final class Frontend {
                 'hideSmall' => ! in_array( 'mobile', $devices, true ),
                 'devices' => $devices,
                 'dismissHours' => 'ttl' === ( $winner['dismissal'] ?? '' ) ? max( 1, min( 720, (int) ( $winner['ttl_hours'] ?? 1 ) ) ) : 0,
+                'dismissOnPageOnly' => 'page' === ( $winner['dismissal'] ?? '' ),
                 'newTab' => true === ( $winner['new_tab'] ?? false ),
                 'background' => $custom_colors ? ( $background ?: $default_background ) : '',
                 'foreground' => $custom_colors ? ( $foreground ?: $default_foreground ) : '',

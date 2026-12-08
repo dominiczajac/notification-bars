@@ -74,10 +74,18 @@ if report.get('profile') == 'directory':
           'The directory installer has no bundled translation directory')
     wp('eval', f'wp_mkdir_p(WP_LANG_DIR . "/plugins"); if (!copy("/opt/bars-lab/{slug}-pl_PL.mo", '
                f'WP_LANG_DIR . "/plugins/{slug}-pl_PL.mo")) WP_CLI::error("Could not install fixture translation");')
-    # The plugin loads its post type labels at init, before the CLI eval runs.
-    locale_lookup = f'add_filter("pre_determine_locale", static fn() => "pl_PL"); unload_textdomain("{slug}", true); echo __("Tickloom bars", "{slug}");'
-    check(wp('eval', locale_lookup) == 'Tickloom paski',
-          'WordPress loads the Polish catalog from its standard plugin language directory')
+    # WP-CLI booted in English before wp eval runs. Reset the domain so the
+    # translation registry resolves it under the selected request locale. WP 6.4
+    # needs an explicit load after this late locale switch in the same process.
+    locale_lookup = (f'add_filter("locale", static fn() => "pl_PL"); '
+                     f'add_filter("pre_determine_locale", static fn() => "pl_PL"); '
+                     f'unload_textdomain("{slug}", true); '
+                     f'if (version_compare(get_bloginfo("version"), "6.5", "<")) '
+                     f'load_textdomain("{slug}", WP_LANG_DIR . "/plugins/{slug}-pl_PL.mo"); '
+                     f'echo get_locale()."|".determine_locale()."|".__("Tickloom bars", "{slug}");')
+    actual = wp('eval', locale_lookup)
+    check(actual == 'pl_PL|pl_PL|Tickloom paski',
+          f'WordPress loads the Polish catalog from its standard plugin language directory (got {actual!r})')
 
 
 def check_button_styles(bar):
@@ -228,6 +236,11 @@ with sync_playwright() as playwright:
 
     draft = admin.context.new_page()
     draft.goto(screen + '#tickloom-all')
+    show_all = draft.locator('[data-tickloom-show-all]')
+    expect(show_all).to_be_visible()
+    if show_all.get_attribute('aria-pressed') != 'true':
+        show_all.click()
+    expect(show_all).to_have_attribute('aria-pressed', 'true')
     draft.locator('#tickloom_pb_message-tmce').click()
     draft.wait_for_function("() => window.tinymce?.get('tickloom_pb_message') && !tinymce.get('tickloom_pb_message').isHidden()")
     draft.evaluate("""() => {
@@ -473,6 +486,16 @@ with sync_playwright() as playwright:
     for audience_id in audience_ids:
         wp('post', 'delete', str(audience_id), '--force')
     check(True, 'First and returning browser visits select separate bars across tab sessions')
+    protected_id = int(wp('eval', r'echo \Tickloom\PromoBars\Repository::save(0,0,"Page-only fixture","publish",'
+                          + 'array("dismissal"=>"page","priority"=>"900"));'))
+    try:
+        modern_winner = decision(visitor, frontPage='1', pageOnlyDismissalSupport='1')[0]['winner']
+        cached_winner = decision(visitor, frontPage='1')[0]['winner']
+        check(modern_winner and modern_winner['id'] == protected_id and modern_winner['dismissOnPageOnly'] is True
+              and (cached_winner is None or cached_winner['id'] != protected_id),
+              'The resolver withholds page-only bars from old loaders unable to enforce the policy')
+    finally:
+        wp('post', 'delete', str(protected_id), '--force')
     admin.goto(blank_campaign_url)
     scroll_input = admin.get_by_label('Show after scrolling (px)', exact=True)
     expect(scroll_input).to_have_value('0')
@@ -691,6 +714,33 @@ with sync_playwright() as playwright:
     active_key = f'tickloom-pb:{site}:{winner["id"]}:{winner["displayRevision"]}'
     expired_key = f'tickloom-pb:{site}:{winner["id"]}:9999'
     foreign_key = 'other-plugin:fixture'
+    no_store_context = browser.new_context()
+    no_store = no_store_context.new_page()
+    no_store.add_init_script('''
+        window.storageReads = [];
+        for (const name of ['sessionStorage', 'localStorage']) {
+            const store = window[name];
+            Object.defineProperty(window, name, {
+                get() { if (new Error().stack.includes('/assets/bar.js')) window.storageReads.push(name); return store; }
+            });
+        }
+    ''')
+    def page_only_response(request):
+        parameters = parse_qs(urlsplit(request.request.url).query)
+        decision = dict(winner, dismissHours=0, dismissOnPageOnly=True, hideClose=False)
+        decision.pop('statistics', None)
+        request.fulfill(json=dict(public, token=parameters['token'][0], winner=decision))
+    no_store.route(route, page_only_response)
+    no_store.goto(homepage)
+    plain_banner = no_store.get_by_role('region', name='Site announcement')
+    expect(plain_banner).to_be_visible()
+    plain_banner.get_by_role('button', name='Dismiss announcement').click()
+    expect(plain_banner).to_be_hidden()
+    check(no_store.evaluate('window.storageReads') == [], 'Page-only dismissal does not access browser storage')
+    no_store.reload()
+    expect(plain_banner).to_be_visible()
+    check(no_store.evaluate('window.storageReads') == [], 'Page-only dismissal is forgotten on reload without storage')
+    no_store_context.close()
     for storage_enabled, hours in ((True, 1), (False, 720)):
         timed_context = browser.new_context()
         timed = timed_context.new_page()

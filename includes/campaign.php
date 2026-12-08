@@ -163,7 +163,7 @@ final class Campaign {
                 $posts[] = array( 'id', $post->ID );
             }
         }
-        $dismissal = self::choice( $input, 'dismissal', array( 'session', 'ttl' ), 'session' );
+        $dismissal = self::choice( $input, 'dismissal', array( 'page', 'session', 'ttl' ), 'session' );
         $ttl = 'ttl' === $dismissal ? filter_var( self::text( $input, 'ttl_hours' ) ?: '24', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1, 'max_range' => 720 ) ) ) : 0;
         if ( false === $ttl ) {
             throw new Campaign_Field_Error( 'ttl_hours', esc_html__( 'Enter a dismissal period between 1 and 720 hours.', 'tickloom-notification-promo-bars' ) );
