@@ -74,9 +74,9 @@ if report.get('profile') == 'directory':
           'The directory installer has no bundled translation directory')
     wp('eval', f'wp_mkdir_p(WP_LANG_DIR . "/plugins"); if (!copy("/opt/bars-lab/{slug}-pl_PL.mo", '
                f'WP_LANG_DIR . "/plugins/{slug}-pl_PL.mo")) WP_CLI::error("Could not install fixture translation");')
-    # The plugin loads its post type labels at init, before the CLI eval runs.
-    locale_lookup = f'add_filter("pre_determine_locale", static fn() => "pl_PL"); unload_textdomain("{slug}", true); echo __("Tickloom bars", "{slug}");'
-    check(wp('eval', locale_lookup) == 'Tickloom paski',
+    # Boot WordPress in Polish after installing the pack, as a localized site does.
+    locale_lookup = f'echo __("Tickloom bars", "{slug}");'
+    check(wp('--locale=pl_PL', 'eval', locale_lookup) == 'Tickloom paski',
           'WordPress loads the Polish catalog from its standard plugin language directory')
 
 
