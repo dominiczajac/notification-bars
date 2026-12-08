@@ -691,6 +691,33 @@ with sync_playwright() as playwright:
     active_key = f'tickloom-pb:{site}:{winner["id"]}:{winner["displayRevision"]}'
     expired_key = f'tickloom-pb:{site}:{winner["id"]}:9999'
     foreign_key = 'other-plugin:fixture'
+    no_store_context = browser.new_context()
+    no_store = no_store_context.new_page()
+    no_store.add_init_script('''
+        window.storageReads = [];
+        for (const name of ['sessionStorage', 'localStorage']) {
+            const store = window[name];
+            Object.defineProperty(window, name, {
+                get() { if (new Error().stack.includes('/assets/bar.js')) window.storageReads.push(name); return store; }
+            });
+        }
+    ''')
+    def page_only_response(request):
+        parameters = parse_qs(urlsplit(request.request.url).query)
+        decision = dict(winner, dismissHours=0, dismissOnPageOnly=True, hideClose=False)
+        decision.pop('statistics', None)
+        request.fulfill(json=dict(public, token=parameters['token'][0], winner=decision))
+    no_store.route(route, page_only_response)
+    no_store.goto(homepage)
+    plain_banner = no_store.get_by_role('region', name='Site announcement')
+    expect(plain_banner).to_be_visible()
+    plain_banner.get_by_role('button', name='Dismiss announcement').click()
+    expect(plain_banner).to_be_hidden()
+    check(no_store.evaluate('window.storageReads') == [], 'Page-only dismissal does not access browser storage')
+    no_store.reload()
+    expect(plain_banner).to_be_visible()
+    check(no_store.evaluate('window.storageReads') == [], 'Page-only dismissal is forgotten on reload without storage')
+    no_store_context.close()
     for storage_enabled, hours in ((True, 1), (False, 720)):
         timed_context = browser.new_context()
         timed = timed_context.new_page()

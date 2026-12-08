@@ -96,6 +96,7 @@
         let nextTimer;
         let expiryTimer;
         let dismissalTimer;
+        let checkedExpiredDismissals = false;
         let failures = 0;
         let suspended = false;
         let visitContext = null;
@@ -191,6 +192,11 @@
             const id = key(winner);
             const until = closedHere.get(id) ?? 0;
             if (until <= now) closedHere.delete(id);
+            if (winner.dismissOnPageOnly === true || winner.hideClose === true) return until;
+            if (!checkedExpiredDismissals) {
+                checkedExpiredDismissals = true;
+                clearExpiredDismissals();
+            }
             if (!winner.dismissHours && until === Infinity) return until;
             try {
                 if (winner.dismissHours) return Math.max(until, storedDismissal(id, now));
@@ -211,6 +217,7 @@
                     && winner.devices.every(device => ['mobile', 'tablet', 'desktop'].includes(device))))
                 && (winner.dismissHours === undefined || (Number.isInteger(winner.dismissHours)
                     && winner.dismissHours >= 0 && winner.dismissHours <= 720))
+                && (winner.dismissOnPageOnly === undefined || typeof winner.dismissOnPageOnly === 'boolean')
                 && (winner.newTab === undefined || typeof winner.newTab === 'boolean')
                 && typeof winner.messageHtml === 'string' && winner.messageHtml.length <= 4096
                 && typeof winner.ctaLabel === 'string' && winner.ctaLabel.length <= 120
@@ -488,11 +495,12 @@
                 styleButton(close, winner.closeStyle);
                 close.addEventListener('click', () => {
                     const id = key(winner);
-                    const timed = !slot.dataset.preview && winner.dismissHours;
+                    const remember = !slot.dataset.preview && winner.dismissOnPageOnly !== true;
+                    const timed = remember && winner.dismissHours;
                     const until = timed ? Date.now() + winner.dismissHours * 3600000 : Infinity;
                     closedHere.set(id, until);
                     try {
-                        if (!slot.dataset.preview) {
+                        if (remember) {
                             if (timed) localStorage.setItem(id, String(until));
                             else sessionStorage.setItem(id, '1');
                         }
@@ -544,7 +552,6 @@
         }
 
         if (!window.crypto?.getRandomValues || !slot.dataset.resolver) return;
-        clearExpiredDismissals();
         let restEndpoint;
         try {
             restEndpoint = new URL(slot.dataset.resolver, location.href);
