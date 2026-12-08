@@ -164,7 +164,11 @@ msgstr "Położenie przycisku zamykania w pionie"
 msgid "Close character"
 msgstr "Znak zamykania"
 
-#: includes/admin.php:50 includes/admin.php:420
+#: includes/admin.php:55
+msgid "Campaign preset"
+msgstr "Szablon kampanii"
+
+#: includes/admin.php:490
 msgid "Color preset"
 msgstr "Wstępnie ustawiony kolor"
 
@@ -1011,8 +1015,8 @@ msgid "Server and WordPress"
 msgstr "Serwer i WordPress"
 
 #: includes/admin-troubleshooting.php
-msgid "Ask a site administrator to check Tools → Site Health for REST API errors. On the affected public page, open the browser’s Network tab and find the request ending in /resolve. Inspect the actual request instead of opening the route without the query parameters."
-msgstr "Poproś administratora witryny o sprawdzenie błędów REST API w sekcji Narzędzia → Stan witryny. Na publicznej stronie, na której występuje problem, otwórz zakładkę Sieć w narzędziach deweloperskich przeglądarki i znajdź żądanie z końcówką /resolve. Sprawdź rzeczywiste żądanie zamiast otwierać sam adres bez parametrów."
+msgid "Ask a site administrator to check Tools → Site Health for REST API errors. On the affected public page, open the browser’s Network tab and find the promo bars resolve request. Inspect the request shown there instead of opening the route without the query parameters."
+msgstr "Poproś administratora witryny o sprawdzenie błędów REST API w sekcji Narzędzia → Stan witryny. Na publicznej stronie, na której występuje problem, otwórz zakładkę Sieć w narzędziach deweloperskich przeglądarki i znajdź żądanie wyboru paska (resolve). Sprawdź widoczne tam żądanie zamiast otwierać sam adres bez parametrów."
 
 #: includes/admin-troubleshooting.php
 msgid "A successful request returns JSON, even when no campaign is eligible. A 403 can come from the host or a firewall. A 404 can point to REST routing or rewrites. For a 5xx response, check the WordPress, PHP, and hosting error logs. Use the request time and URL to locate the exact event before changing a rule."
@@ -1031,8 +1035,8 @@ msgid "If the bar loads but is unstyled after removing unused CSS, keep this sty
 msgstr "Jeśli pasek się pojawia, ale po usunięciu nieużywanego CSS traci wygląd, zachowaj ten arkusz stylów lub dodaj selektory paska do wyjątków. Wyczyść pamięć podręczną odpowiedniej wtyczki i sprawdź stronę ponownie w oknie prywatnym. Jeśli hosting ma osobną pamięć podręczną, wyczyść ją w kolejnym kroku."
 
 #: includes/admin-troubleshooting.php
-msgid "If a Cache Everything or Edge TTL rule caches the resolver, bypass cache only for the matching route. Use the actual WordPress path prefix on your site. With plain permalinks, match the decoded rest_route query value rather than the whole home page."
-msgstr "Jeśli reguła Cache Everything lub Edge TTL buforuje żądanie wyboru kampanii, pomiń pamięć podręczną tylko dla tego adresu. Uwzględnij katalog, w którym działa Twój WordPress. Przy prostych bezpośrednich odnośnikach dopasuj zdekodowaną wartość parametru rest_route, a nie całą stronę główną."
+msgid "If a Cache Everything or Edge TTL rule caches the resolver, bypass cache only for that route. Use your actual WordPress path prefix. With plain permalinks, match only the rest_route value shown in the Network tab, including its URL-encoded form when present. Do not bypass cache for the whole home page."
+msgstr "Jeśli reguła Cache Everything lub Edge TTL buforuje żądanie wyboru kampanii, pomiń pamięć podręczną tylko dla tego adresu. Uwzględnij katalog, w którym działa Twój WordPress. Przy prostych bezpośrednich odnośnikach dopasuj wartość parametru rest_route widoczną w zakładce Sieć, również w postaci zakodowanej, jeśli występuje. Nie wykluczaj z pamięci podręcznej całej strony głównej."
 
 #: includes/admin-troubleshooting.php
 msgid "Keep the full query string intact, including UTM parameters. Retest the same complete request after pausing or enabling a campaign. The response should honor Cache-Control: private, no-store. On a Cloudflare-proxied site, a cache HIT or an outdated response warrants checking rule order."
@@ -1051,9 +1055,66 @@ msgid "If a fixed bar covers the menu or mobile content, try an in-flow bar abov
 msgstr "Jeśli stały pasek zasłania menu lub treść na telefonie, wypróbuj pasek w układzie strony nad nagłówkiem lub blok Tickloom Promo Bar. Sprawdź, czy blok na publicznej stronie wskazuje właściwą kampanię, i przetestuj widok przy szerokości ekranu telefonu."
 
 #: includes/admin-troubleshooting.php
-msgid "If the free-shipping amount does not update, change quantities in a test cart and inspect the WooCommerce Store API cart request. Keep this response uncached per shopper and preserve the WooCommerce session. Confirm the shipping threshold in WooCommerce itself."
-msgstr "Jeśli pozostała kwota do darmowej dostawy się nie zmienia, zmień liczbę sztuk w koszyku testowym i sprawdź żądanie koszyka WooCommerce Store API. Nie buforuj odpowiedzi dotyczącej konkretnego klienta i nie usuwaj sesji WooCommerce. Sprawdź próg darmowej dostawy w samym WooCommerce."
+msgid "If the free-shipping amount does not update, change quantities in a test cart and inspect the WooCommerce Store API cart request. Keep cart responses uncached and preserve the WooCommerce session. Check the bar’s Free shipping goal in Integrations and verify shipping eligibility and rates separately in WooCommerce."
+msgstr "Jeśli pozostała kwota do darmowej dostawy się nie zmienia, zmień liczbę sztuk w koszyku testowym i sprawdź żądanie koszyka WooCommerce Store API. Nie buforuj odpowiedzi koszyka i nie usuwaj sesji WooCommerce. Sprawdź próg darmowej dostawy w sekcji Integracje paska, a warunki i stawki wysyłki osobno w WooCommerce."
 
 #: includes/admin-troubleshooting.php
 msgid "If only the countdown fails, check that Tickloom Countdown Timers is active and the timer is still available. Inspect the timer frame separately from the bar resolver."
 msgstr "Jeśli nie działa tylko licznik, upewnij się, że Tickloom Countdown Timers jest włączona i licznik jest nadal dostępny. Sprawdź żądanie ramki licznika oddzielnie od żądania wyboru paska."
+
+msgid "Choose a supported preset action."
+msgstr "Wybierz obsługiwaną czynność dla szablonu."
+
+msgid "A preset field has an invalid type or is too long."
+msgstr "Pole szablonu ma nieprawidłowy typ lub jest za długie."
+
+msgid "Preset name"
+msgstr "Nazwa szablonu"
+
+msgid "Save as preset"
+msgstr "Zapisz jako szablon"
+
+msgid "Preset saved. The campaign was not changed."
+msgstr "Szablon został zapisany. Kampania nie została zmieniona."
+
+msgid "Preset applied to the editor. Save the campaign to publish your changes."
+msgstr "Szablon został zastosowany w edytorze. Zapisz kampanię, by opublikować zmiany."
+
+msgid "Preset deleted. Existing campaigns were not changed."
+msgstr "Szablon został usunięty. Istniejące kampanie nie zostały zmienione."
+
+msgid "The preset request failed. Try again."
+msgstr "Nie udało się wykonać czynności dla szablonu. Spróbuj ponownie."
+
+msgid "Delete this saved preset? Existing campaigns will not change."
+msgstr "Czy usunąć zapisany szablon? Istniejące kampanie nie ulegną zmianie."
+
+msgid "Saved preset"
+msgstr "Zapisany szablon"
+
+msgid "Select a saved preset"
+msgstr "Wybierz zapisany szablon"
+
+msgid "Apply preset"
+msgstr "Zastosuj szablon"
+
+msgid "Delete preset"
+msgstr "Usuń szablon"
+
+msgid "Saved presets reuse the bar message, button and appearance. They do not change placement, schedules, display rules or integrations."
+msgstr "Zapisane szablony zawierają treść paska, przycisk i wygląd. Nie zmieniają położenia, harmonogramu, reguł wyświetlania ani integracji."
+
+msgid "This preset is no longer available."
+msgstr "Ten szablon nie jest już dostępny."
+
+msgid "Enter a preset name of up to 80 bytes."
+msgstr "Podaj nazwę szablonu o długości do 80 bajtów."
+
+msgid "A preset with this name already exists."
+msgstr "Szablon o tej nazwie już istnieje."
+
+msgid "You can save up to 30 presets. Delete one before adding another."
+msgstr "Możesz zapisać maksymalnie 30 szablonów. Usuń jeden, zanim dodasz kolejny."
+
+msgid "The saved presets could not be updated."
+msgstr "Nie udało się zaktualizować zapisanych szablonów."

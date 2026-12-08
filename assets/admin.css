@@ -30,6 +30,10 @@
 .tickloom-pb-campaign-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid #dcdcde; }
 .tickloom-pb-campaign-list li span { color: #50575e; }
 .tickloom-pb-admin-card nav { display: flex; gap: 12px; flex-wrap: wrap; }
+.tickloom-pb-editor-actions, .tickloom-pb-preset-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.tickloom-pb-editor-actions { margin-top: 1rem; }
+.tickloom-pb-preset-actions[hidden], #tickloom-pb-preset-controls[hidden], .tickloom-pb-preset-status:empty { display: none; }
+.tickloom-pb-preset-actions :is(select, input) { max-width: 100%; }
 @media (max-width: 900px) { .tickloom-pb-admin-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .tickloom-pb-fields { grid-template-columns: minmax(0, 1fr); } }
 .tickloom-pb-day { display: inline-block; margin: 4px 10px 4px 0; }

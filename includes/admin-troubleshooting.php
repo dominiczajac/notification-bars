@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     </section>
     <section class="tickloom-pb-admin-card" aria-labelledby="tickloom-pb-help-server">
         <h2 id="tickloom-pb-help-server"><?php esc_html_e( 'Server and WordPress', 'tickloom-notification-promo-bars' ); ?></h2>
-        <p><?php esc_html_e( 'Ask a site administrator to check Tools → Site Health for REST API errors. On the affected public page, open the browser’s Network tab and find the request ending in /resolve. Inspect the actual request instead of opening the route without the query parameters.', 'tickloom-notification-promo-bars' ); ?></p>
+        <p><?php esc_html_e( 'Ask a site administrator to check Tools → Site Health for REST API errors. On the affected public page, open the browser’s Network tab and find the promo bars resolve request. Inspect the request shown there instead of opening the route without the query parameters.', 'tickloom-notification-promo-bars' ); ?></p>
         <p><?php esc_html_e( 'A successful request returns JSON, even when no campaign is eligible. A 403 can come from the host or a firewall. A 404 can point to REST routing or rewrites. For a 5xx response, check the WordPress, PHP, and hosting error logs. Use the request time and URL to locate the exact event before changing a rule.', 'tickloom-notification-promo-bars' ); ?></p>
     </section>
     <section class="tickloom-pb-admin-card" aria-labelledby="tickloom-pb-help-cache">
@@ -27,10 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
     </section>
     <section class="tickloom-pb-admin-card" aria-labelledby="tickloom-pb-help-cloudflare">
         <h2 id="tickloom-pb-help-cloudflare">Cloudflare</h2>
-        <p><?php esc_html_e( 'If a Cache Everything or Edge TTL rule caches the resolver, bypass cache only for the matching route. Use the actual WordPress path prefix on your site. With plain permalinks, match the decoded rest_route query value rather than the whole home page.', 'tickloom-notification-promo-bars' ); ?></p>
+        <p><?php esc_html_e( 'If a Cache Everything or Edge TTL rule caches the resolver, bypass cache only for that route. Use your actual WordPress path prefix. With plain permalinks, match only the rest_route value shown in the Network tab, including its URL-encoded form when present. Do not bypass cache for the whole home page.', 'tickloom-notification-promo-bars' ); ?></p>
         <ul class="ul-disc">
             <li><code>/wp-json/tickloom-notification-promo-bars/v1/resolve</code></li>
             <li><code>?rest_route=/tickloom-notification-promo-bars/v1/resolve</code></li>
+            <li><code>?rest_route=%2Ftickloom-notification-promo-bars%2Fv1%2Fresolve</code></li>
         </ul>
         <p><?php esc_html_e( 'Keep the full query string intact, including UTM parameters. Retest the same complete request after pausing or enabling a campaign. The response should honor Cache-Control: private, no-store. On a Cloudflare-proxied site, a cache HIT or an outdated response warrants checking rule order.', 'tickloom-notification-promo-bars' ); ?></p>
         <p><?php esc_html_e( 'Cache bypass does not bypass the firewall. If Cloudflare returns a block or challenge, inspect Security Events and adjust only the rule that matches the verified request. Do not disable the proxy or firewall for the whole site.', 'tickloom-notification-promo-bars' ); ?></p>
@@ -39,7 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         <h2 id="tickloom-pb-help-specific"><?php esc_html_e( 'Placement and WooCommerce', 'tickloom-notification-promo-bars' ); ?></h2>
         <ul class="ul-disc">
             <li><?php esc_html_e( 'If a fixed bar covers the menu or mobile content, try an in-flow bar above the header or a Tickloom Promo Bar block. For block placement, check that the block on the public page points to the campaign and test at a phone width.', 'tickloom-notification-promo-bars' ); ?></li>
-            <li><?php esc_html_e( 'If the free-shipping amount does not update, change quantities in a test cart and inspect the WooCommerce Store API cart request. Keep this response uncached per shopper and preserve the WooCommerce session. Confirm the shipping threshold in WooCommerce itself.', 'tickloom-notification-promo-bars' ); ?> <code>/wp-json/wc/store/v1/cart</code></li>
+            <li><?php esc_html_e( 'If the free-shipping amount does not update, change quantities in a test cart and inspect the WooCommerce Store API cart request. Keep cart responses uncached and preserve the WooCommerce session. Check the bar’s Free shipping goal in Integrations and verify shipping eligibility and rates separately in WooCommerce.', 'tickloom-notification-promo-bars' ); ?> <code>/wp-json/wc/store/v1/cart</code></li>
             <li><?php esc_html_e( 'If only the countdown fails, check that Tickloom Countdown Timers is active and the timer is still available. Inspect the timer frame separately from the bar resolver.', 'tickloom-notification-promo-bars' ); ?> <code>ecd_action=frame</code></li>
         </ul>
     </section>
