@@ -40,6 +40,9 @@ Carry a deadline from email to your site with [Tickloom Countdown Timers](https:
 
 == Frequently Asked Questions ==
 
+= How do I send bar views and clicks to GA4? =
+Enable the optional **Analytics data layer** setting and clear affected page caches. Visible bars push `tickloom_bar_view`; link clicks push `tickloom_bar_click`; close-button clicks push `tickloom_bar_close`. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`. In Google Tag Manager, add Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
+
 = Do I need coding skills or a shop? =
 
 No coding required. Ordinary bars work without WooCommerce or a companion. WooCommerce is only needed for shipping goals.

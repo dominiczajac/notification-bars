@@ -55,7 +55,7 @@ final class Frontend {
         $post = is_singular() ? get_queried_object() : null;
         $id = Campaign::public_post( $post ) ? $post->ID : 0;
         printf(
-            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-measure="%s" data-form-module="%s" data-site="%s" data-post="%d" data-front-page="%d" data-label="%s" data-close="%s"></div>',
+            '<div id="tickloom-pb-slot" hidden data-resolver="%s" data-measure="%s" data-form-module="%s" data-site="%s" data-post="%d" data-front-page="%d" data-label="%s" data-close="%s" data-datalayer="%s"></div>',
             esc_url( wp_make_link_relative( rest_url( ltrim( self::ROUTE, '/' ) ) ) ),
             esc_url( wp_make_link_relative( rest_url( SLUG . '/v1/measure' ) ) ),
             esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) ),
@@ -63,7 +63,8 @@ final class Frontend {
             (int) $id,
             (int) is_front_page(),
             esc_attr__( 'Site announcement', 'tickloom-notification-promo-bars' ),
-            esc_attr__( 'Dismiss announcement', 'tickloom-notification-promo-bars' )
+            esc_attr__( 'Dismiss announcement', 'tickloom-notification-promo-bars' ),
+            '1' === get_option( 'tickloom_pb_datalayer', '0' ) ? '1' : '0'
         );
     }
 

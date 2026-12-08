@@ -25,6 +25,7 @@ final class Admin {
         add_action( 'admin_post_tickloom_pb_save', array( self::class, 'save' ) );
         add_action( 'admin_post_tickloom_pb_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_pb_cleanup_setting', array( self::class, 'cleanup_setting' ) );
+        add_action( 'admin_post_tickloom_pb_datalayer_setting', array( self::class, 'datalayer_setting' ) );
         add_action( 'wp_ajax_tickloom_pb_preset', array( self::class, 'preset_request' ) );
         add_action( 'admin_init', array( self::class, 'privacy' ) );
     }
@@ -159,7 +160,7 @@ final class Admin {
     public static function privacy(): void {
         wp_add_privacy_policy_content(
             'Tickloom Notification & Promo Bars',
-            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
+            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. If enabled, the analytics data layer adds bar view, link click and close events with campaign ID and variant to the page. A site-installed tag manager may send these events to third parties, subject to your consent configuration. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
         );
     }
 
@@ -188,6 +189,17 @@ final class Admin {
         self::require_post();
         check_admin_referer( 'tickloom_pb_cleanup_setting' );
         update_option( 'tickloom_pb_clean_uninstall', isset( $_POST['clean_uninstall'] ) && '1' === $_POST['clean_uninstall'] ? '1' : '0', false );
+        wp_safe_redirect( self::url() );
+        exit;
+    }
+
+    public static function datalayer_setting(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( '', '', array( 'response' => 403 ) );
+        }
+        self::require_post();
+        check_admin_referer( 'tickloom_pb_datalayer_setting' );
+        update_option( 'tickloom_pb_datalayer', isset( $_POST['datalayer'] ) && '1' === $_POST['datalayer'] ? '1' : '0', false );
         wp_safe_redirect( self::url() );
         exit;
     }
@@ -371,7 +383,7 @@ final class Admin {
             <?php self::navigation(); ?>
             <div class="tickloom-pb-admin-grid">
                 <div><?php self::editor( $post ); ?></div>
-                <aside><?php self::preview_panel(); Admin_Suite::companions(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
+                <aside><?php self::preview_panel(); Admin_Suite::companions(); self::datalayer_panel(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
             </div>
         </div>
         <?php
@@ -389,6 +401,22 @@ final class Admin {
             <p><label><input type="checkbox" name="clean_uninstall" value="1" <?php checked( '1', get_option( 'tickloom_pb_clean_uninstall', '0' ) ); ?>>
                 <?php esc_html_e( 'Delete this site’s campaigns when the plugin is uninstalled', 'tickloom-notification-promo-bars' ); ?></label></p>
             <?php submit_button( __( 'Save uninstall setting', 'tickloom-notification-promo-bars' ), 'secondary', 'submit', false ); ?>
+        </form>
+        <?php
+    }
+
+    private static function datalayer_panel(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        ?>
+        <form class="tickloom-pb-admin-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+            <h2><?php esc_html_e( 'Analytics data layer', 'tickloom-notification-promo-bars' ); ?></h2>
+            <?php wp_nonce_field( 'tickloom_pb_datalayer_setting' ); ?>
+            <input type="hidden" name="action" value="tickloom_pb_datalayer_setting">
+            <p><label><input type="checkbox" name="datalayer" value="1" <?php checked( '1', get_option( 'tickloom_pb_datalayer', '0' ) ); ?>> <?php esc_html_e( 'Push visible bar views, link clicks and closes to dataLayer', 'tickloom-notification-promo-bars' ); ?></label></p>
+            <p class="description"><?php esc_html_e( 'Off by default. In Google Tag Manager, create Custom Event triggers for tickloom_bar_view, tickloom_bar_click and tickloom_bar_close. Map tickloom_id and tickloom_variant to GA4 event parameters. Require analytics consent in GTM before firing GA4. The plugin does not load Google Analytics or include visitor identifiers.', 'tickloom-notification-promo-bars' ); ?></p>
+            <?php submit_button( __( 'Save analytics setting', 'tickloom-notification-promo-bars' ), 'secondary', 'submit', false ); ?>
         </form>
         <?php
     }
