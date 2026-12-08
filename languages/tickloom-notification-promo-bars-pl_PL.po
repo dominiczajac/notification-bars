@@ -1128,3 +1128,67 @@ msgstr "Przeglądarka pobiera aktywny pasek z tej witryny za pomocą ścieżki i
 #: tickloom-notification-promo-bars.php:4
 msgid "Put offers, alerts and free-shipping goals where visitors will see them. Schedule targeted promo bars and add live countdowns without editing your theme."
 msgstr "Pokaż odwiedzającym oferty, komunikaty i progi darmowej dostawy. Planuj paski dla wybranych odbiorców i dodawaj liczniki bez edycji motywu."
+
+msgid "Analytics data layer"
+msgstr "Warstwa danych analitycznych"
+
+
+msgid "Push visible bar views, link clicks and closes to dataLayer"
+msgstr ""
+"Przekazuj wyświetlenia paska, kliknięcia linków i zamknięcia do dataLayer"
+
+
+msgid ""
+"Off by default. In Google Tag Manager, create Custom Event triggers for "
+"tickloom_bar_view, tickloom_bar_click and tickloom_bar_close. Map "
+"tickloom_id and tickloom_variant to GA4 event parameters. Require analytics "
+"consent in GTM before firing GA4. The plugin does not load Google Analytics "
+"or include visitor identifiers."
+msgstr ""
+"Domyślnie wyłączone. W Menedżerze tagów Google utwórz wyzwalacze zdarzeń "
+"niestandardowych tickloom_bar_view, tickloom_bar_click i tickloom_bar_close."
+" Przypisz tickloom_id oraz tickloom_variant do parametrów zdarzenia GA4. "
+"Wymagaj zgody analitycznej w GTM przed uruchomieniem GA4. Wtyczka nie ładuje"
+" Google Analytics ani nie dodaje identyfikatorów odwiedzających."
+
+
+msgid "Save analytics setting"
+msgstr "Zapisz ustawienie analityczne"
+
+
+msgid ""
+"The browser requests the active promo bar from this site using the page path"
+" and, where available, the public page or post ID. Optional UTM and referrer"
+" rules use campaign parameters or the referring hostname. New or returning "
+"audience targeting uses a site marker in local storage and a classification "
+"for the browser tab. Optional local statistics count visible displays and "
+"clicks without visitor identifiers. A/B tests remember the trial variant in "
+"the current tab. The dismissal setting can remember a closure only on this "
+"page, for the current tab or in local storage for a limited time. If "
+"enabled, the analytics data layer adds bar view, link click and close events"
+" with campaign ID and variant to the page. A site-installed tag manager may "
+"send these events to third parties, subject to your consent configuration. "
+"Review whether these features require consent and explain the actual "
+"configuration on your site."
+msgstr ""
+"Przeglądarka pobiera aktywny pasek z tej witryny za pomocą ścieżki i, jeśli "
+"jest dostępny, publicznego ID wpisu lub strony. Opcjonalne reguły UTM i "
+"źródła odwiedzin używają parametrów kampanii lub nazwy domeny źródłowej. "
+"Kierowanie do nowych lub powracających odbiorców używa znacznika w pamięci "
+"lokalnej i klasyfikacji w karcie. Opcjonalne statystyki zliczają widoczne "
+"wyświetlenia i kliknięcia bez identyfikatorów odwiedzających. Testy A/B "
+"zapamiętują wariant w bieżącej karcie. Zamknięcie można zapamiętać tylko na "
+"tej stronie, na czas bieżącej karty lub przez określony czas w pamięci "
+"lokalnej. Po włączeniu warstwa danych analitycznych dodaje do strony "
+"zdarzenia wyświetlenia, kliknięcia i zamknięcia paska wraz z ID kampanii i "
+"wariantem. Menedżer tagów zainstalowany w witrynie może przesłać je "
+"podmiotom trzecim zgodnie z konfiguracją zgód. Sprawdź, czy potrzebujesz "
+"zgody, i opisz faktyczną konfigurację witryny."
+
+msgid "The analytics setting changed in another tab. Reload and try again."
+msgstr ""
+"Ustawienie analityczne zmieniło się w innej karcie. Odśwież stronę i spróbuj"
+" ponownie."
+
+msgid "Invalid analytics setting."
+msgstr "Nieprawidłowe ustawienie analityczne."

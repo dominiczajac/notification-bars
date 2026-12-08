@@ -3,7 +3,7 @@ Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping b
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.7.1
+Stable tag: 0.8.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -39,6 +39,9 @@ Carry a deadline from email to your site with [Tickloom Countdown Timers](https:
 4. To place it in content, add the Tickloom Promo Bar block and select the campaign.
 
 == Frequently Asked Questions ==
+
+= How do I send bar views and clicks to GA4? =
+Enable the optional **Analytics data layer** setting and clear affected page caches. Visible bars push `tickloom_bar_view`; link clicks push `tickloom_bar_click`; close-button clicks push `tickloom_bar_close`. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`. In Google Tag Manager, add Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
 
 = Do I need coding skills or a shop? =
 
@@ -86,7 +89,7 @@ Yes. Set a dismissal for the current browser tab or for a chosen number of hours
 
 = Does Tickloom Promo Bars support GDPR and ePrivacy compliance? =
 
-No developer telemetry or tracking cookies. Dismissal, new/returning targeting and A/B tests can use browser storage. For storage-free bars, choose page-only dismissal and leave audience targeting and measurement off. Optional statistics store aggregate counts. Review notices and any required consent before enabling these features. Forms follow the provider’s settings. Popups signups can be forwarded via its webhook. Hosting and CDN logs are separate. No plugin alone ensures compliance.
+No developer telemetry or tracking cookies. Dismissal, new/returning targeting and A/B tests can use browser storage. For storage-free bars, choose page-only dismissal and leave audience targeting and measurement off. Optional statistics store aggregate counts. If you connect the optional data layer to GA4, require analytics consent in GTM. Review notices and any required consent before enabling these features. Forms follow the provider’s settings. Popups signups can be forwarded via its webhook. Hosting and CDN logs are separate. No plugin alone ensures compliance.
 
 == Screenshots ==
 
@@ -96,6 +99,9 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.8.0 =
+* Add optional data layer events for visible bars, link clicks and closes, with GA4 setup guidance.
 
 = 0.7.1 =
 * Add page-only dismissal without browser storage.

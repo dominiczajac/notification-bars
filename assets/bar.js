@@ -71,6 +71,16 @@
         }
 
         function record(winner, event) {
+            if (slot.dataset.datalayer === '1' && !slot.dataset.preview && Number.isSafeInteger(winner.id)) {
+                const layer = window.dataLayer;
+                if (layer === undefined || Array.isArray(layer)) {
+                    window.dataLayer = layer || [];
+                    window.dataLayer.push({ event: 'tickloom_bar_' + event,
+                        tickloom_plugin: 'bars', tickloom_id: winner.id,
+                        tickloom_variant: winner.statistics?.variant || 'a' });
+                }
+            }
+            if (event === 'close') return;
             const updated = decision?.winner;
             const stats = updated?.id === winner.id ? updated.statistics : null;
             const url = slot.dataset.measure ? sameSite(slot.dataset.measure) : null;
@@ -494,6 +504,7 @@
                 close.textContent = typeof symbol === 'string' && symbol.length > 0 && symbol.length <= 32 ? symbol : 'X';
                 styleButton(close, winner.closeStyle);
                 close.addEventListener('click', () => {
+                    record(winner, 'close');
                     const id = key(winner);
                     const remember = !slot.dataset.preview && winner.dismissOnPageOnly !== true;
                     const timed = remember && winner.dismissHours;
@@ -513,8 +524,8 @@
             slot.replaceChildren(region);
             slot.hidden = false;
             positionBar();
-            if (winner.statistics && !slot.dataset.preview) {
-                const viewKey = winner.id + ':' + winner.statistics.group + ':' + winner.statistics.variant;
+            if ((winner.statistics || slot.dataset.datalayer === '1') && !slot.dataset.preview) {
+                const viewKey = winner.id + ':' + (winner.statistics?.group || '') + ':' + (winner.statistics?.variant || 'a');
                 if (!measured.has(viewKey) && window.IntersectionObserver) {
                     visibilityObserver = new IntersectionObserver(entries => {
                         if (!entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .1)
