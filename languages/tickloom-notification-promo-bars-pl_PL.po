@@ -164,7 +164,11 @@ msgstr "Położenie przycisku zamykania w pionie"
 msgid "Close character"
 msgstr "Znak zamykania"
 
-#: includes/admin.php:50 includes/admin.php:420
+#: includes/admin.php:55
+msgid "Campaign preset"
+msgstr "Szablon kampanii"
+
+#: includes/admin.php:490
 msgid "Color preset"
 msgstr "Wstępnie ustawiony kolor"
 
@@ -981,3 +985,60 @@ msgstr "Już oceniłem"
 #: includes/admin-suite.php
 msgid "Dismiss review notice"
 msgstr "Zamknij prośbę o ocenę"
+
+msgid "Choose a supported preset action."
+msgstr "Wybierz obsługiwaną czynność dla szablonu."
+
+msgid "A preset field has an invalid type or is too long."
+msgstr "Pole szablonu ma nieprawidłowy typ lub jest za długie."
+
+msgid "Preset name"
+msgstr "Nazwa szablonu"
+
+msgid "Save as preset"
+msgstr "Zapisz jako szablon"
+
+msgid "Preset saved. The campaign was not changed."
+msgstr "Szablon został zapisany. Kampania nie została zmieniona."
+
+msgid "Preset applied to the editor. Save the campaign to publish your changes."
+msgstr "Szablon został zastosowany w edytorze. Zapisz kampanię, by opublikować zmiany."
+
+msgid "Preset deleted. Existing campaigns were not changed."
+msgstr "Szablon został usunięty. Istniejące kampanie nie zostały zmienione."
+
+msgid "The preset request failed. Try again."
+msgstr "Nie udało się wykonać czynności dla szablonu. Spróbuj ponownie."
+
+msgid "Delete this saved preset? Existing campaigns will not change."
+msgstr "Czy usunąć zapisany szablon? Istniejące kampanie nie ulegną zmianie."
+
+msgid "Saved preset"
+msgstr "Zapisany szablon"
+
+msgid "Select a saved preset"
+msgstr "Wybierz zapisany szablon"
+
+msgid "Apply preset"
+msgstr "Zastosuj szablon"
+
+msgid "Delete preset"
+msgstr "Usuń szablon"
+
+msgid "Saved presets reuse the bar message, button and appearance. They do not change placement, schedules, display rules or integrations."
+msgstr "Zapisane szablony zawierają treść paska, przycisk i wygląd. Nie zmieniają położenia, harmonogramu, reguł wyświetlania ani integracji."
+
+msgid "This preset is no longer available."
+msgstr "Ten szablon nie jest już dostępny."
+
+msgid "Enter a preset name of up to 80 bytes."
+msgstr "Podaj nazwę szablonu o długości do 80 bajtów."
+
+msgid "A preset with this name already exists."
+msgstr "Szablon o tej nazwie już istnieje."
+
+msgid "You can save up to 30 presets. Delete one before adding another."
+msgstr "Możesz zapisać maksymalnie 30 szablonów. Usuń jeden, zanim dodasz kolejny."
+
+msgid "The saved presets could not be updated."
+msgstr "Nie udało się zaktualizować zapisanych szablonów."

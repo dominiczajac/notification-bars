@@ -1,65 +1,104 @@
 === Tickloom Notification & Promo Bars ===
-Tags: notification bar, promo bar, announcement, schedule, countdown
+Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping bar
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.6.2
+Stable tag: 0.7.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Show scheduled sticky promo bars and announcements with optional links and live Tickloom countdowns.
+Guide shoppers to free shipping or a deadline with lightweight promo bars, live countdowns, and local A/B testing. Always free.
 
 == Description ==
 
-Create notification and promotion campaigns with a fixed top or bottom position or in the normal page layout, a shared editor preview, scoped CSS, optional links and weekly or one-time schedules. Choose where the bar appears, then refine the scope with post or page IDs and site paths. Device settings use the window width. Each page shows at most one campaign, with equal priorities favoring the earlier campaign ID. An active Tickloom Countdown Timers installation can supply an optional live countdown.
+Give visitors one clear next step without redesigning the page. Guide shoppers toward free shipping, make a deadline easy to spot, or match an offer to the link a subscriber followed.
 
-Fixed bars appear as overlays. An in-flow bar sits above the theme header or inside a Tickloom Promo Bar block without covering the page. The header position uses WordPress’s wp_body_open hook, with a top-of-body fallback. The block position requires the Tickloom block and its campaign ID. The 320 px preview helps check mobile wrapping. Visitors can dismiss the bar for the current tab session or for the configured number of hours. JavaScript fetches the active campaign from the current site and refreshes the decision during a visible visit. A cached HTML page carries a loader. Keep the resolver outside HTML and API caching.
+**Free now and always.** No paid tier, subscription, or Tickloom account. The companion plugins are free too.
+
+= Get more from the space at the top or bottom of a page =
+
+* **Help shoppers reach free shipping.** Show how much more shoppers need in their WooCommerce cart. Keep shipping rules in WooCommerce.
+* **Make real deadlines visible.** Add a live, self-hosted timer with the free Tickloom Countdown Timers plugin.
+* **See which message earns more clicks.** Compare two messages or buttons. Optional A/B testing counts views and clicks locally without visitor profiles.
+* **Keep the forms you already use.** Use Contact Form 7, WPForms, or a Tickloom Popups signup inline. Choose what happens after a successful submission.
+* **Show the offer that fits the visit.** Target pages, devices, UTM links, referrers, or new and returning browsers. Reveal a bar after scrolling.
+* **Run offers on your schedule.** Use a one-time window or repeat on weekdays. Create from the Dashboard and pause without deleting.
+* **Keep navigation usable.** Use a fixed bar, an in-flow bar above the header, or a block. Preview at phone width and save your own reusable designs.
+
+= Fast, self-hosted, and private by design =
+
+The deferred script and local styles total about 10 KiB gzipped, before integrations. Keep page caching on with the setup below. No hosted widget or developer tracking. Core Web Vitals depend on the theme, bar placement, and integrations.
+
+Carry a deadline from email to your site with [Tickloom Countdown Timers](https://wordpress.org/plugins/tickloom-countdown-timers/), or give a message more room with [Tickloom Popups](https://wordpress.org/plugins/tickloom-popups/). Each works independently.
 
 == Installation ==
 
-1. Upload and activate the ZIP in WordPress. In multisite, activate it on the individual site.
-2. Open Tickloom Bars and choose a color preset. Leave the name, message and button blank if you want to start with an empty bar.
-3. Save and follow View website to see the bar. New campaigns are published by default. Use Pause this campaign in Schedule and status to save a campaign for later.
-
-The Tickloom bars widget on the WordPress Dashboard can also publish a new bar with a color preset and an optional timer. It opens the campaign editor after saving.
-
-In Display rules, set Show after scrolling (px) to wait until the visitor reaches that distance from the top of the page. Enter 0 to show immediately. After appearing, the bar stays visible when scrolling back up, unless it is dismissed or becomes ineligible. Scroll depth stays in the current page and is not sent to the server.
+1. Install and activate the plugin. On multisite, activate it on the individual site.
+2. Open Tickloom Bars, choose a preset, add a message and optional link, then check the preview.
+3. Save and open your site. Campaigns publish by default. Choose Pause this campaign to prepare one without displaying it.
+4. To place it in content, add the Tickloom Promo Bar block and select the campaign.
 
 == Frequently Asked Questions ==
 
-= Will the bar update on cached pages? =
+= Do I need coding skills or a shop? =
 
-Keep page caching enabled and exclude the campaign lookup route from page and CDN caching. With pretty permalinks the route ends in `/wp-json/tickloom-notification-promo-bars/v1/resolve`. With plain permalinks it uses the `rest_route` query parameter. On a cached page, check that the bar appears after publication and disappears after pausing it or reaching its scheduled end. If your optimization plugin delays the bar until interaction or removes its styles, see the [cache setup guide](https://github.com/dominiczajac/notification-bars/blob/main/docs/cache-compatibility.md).
+No coding required. Ordinary bars work without WooCommerce or a companion. WooCommerce is only needed for shipping goals.
 
-= How do I add a countdown timer to a bar? =
+= Why is my bar not showing? =
 
-Activate Tickloom Countdown Timers on the same site and create a timer. Select it in the Tickloom bars Dashboard widget or enable the countdown option in the campaign editor. Countdown Timers 12.9.5 or later supports a transparent timer background.
+Check pausing, the schedule and time zone, targeting, scroll threshold, and placement. Try a private window to rule out dismissal. The highest priority wins, with ties favoring the earlier campaign.
 
-= Can a bar show a free shipping goal or collect emails? =
+= Can I stop a sticky bar from covering my menu? =
 
-With WooCommerce active, enter a Free shipping goal in the campaign editor. It compares the cart subtotal after discounts, before taxes and shipping, with your amount. Configure actual shipping eligibility in WooCommerce. The bar uses your site's WooCommerce Store API and existing cart session.
+Yes. Use an in-flow bar above the header or in a block. Fixed bars overlay the page. Use the 320 px preview and test your theme on a phone.
 
-With Tickloom Popups active, enter the ID of an active popup with email subscriptions enabled to show that form inline. The bar decides where the form appears. The popup supplies the consent statement, local subscription storage and optional webhook.
+= Does it work with page caches and Cloudflare? =
 
-= Can I target campaign links with UTM parameters? =
+Keep the page cache on. Exclude the bar lookup route ending in `/wp-json/tickloom-notification-promo-bars/v1/resolve`, or its `rest_route` equivalent with plain permalinks. If an optimizer delays the bar or removes its styles, see the [cache setup guide](https://github.com/dominiczajac/notification-bars/blob/main/docs/cache-compatibility.md).
 
-Use the Display rules tab to match any combination of utm_source, utm_medium and utm_campaign. All nonempty values must match the current page URL, irrespective of letter case. Values are not carried to other pages or stored by Tickloom.
+= Can I run a weekend offer or show a bar only after scrolling? =
 
-= Can I embed a form I already use? =
+Yes. Set a date range or a weekly window under Schedule. In Display rules, set Show after scrolling (px), or enter 0 to show as soon as the campaign is eligible. Scroll depth stays on the page and reduced-motion preferences are respected.
 
-In Integrations, pick a published Contact Form 7 or WPForms form that you can edit. Tickloom loads it on the same site only when the campaign appears. The form provider keeps its own fields, consent, spam checks and submission processing. A successful submission can keep the provider confirmation, close the campaign or show a public code. WPForms should use a message confirmation for the Tickloom action. Tickloom does not receive submitted form fields. Native form provider integrations may contact third-party services as configured separately.
+= How do I target ads, newsletters, or a particular page? =
 
-= What do A/B statistics count? =
+Use Display rules to include or exclude post IDs or paths. Fill in one or more of `utm_source`, `utm_medium`, and `utm_campaign`. All filled values must match the current URL, ignoring case. They are not carried to the next page. Referrer rules depend on what the browser shares.
 
-Enable local statistics in Results and optionally add variant B message or button fields. One display is counted per campaign variant on the page once the bar enters the viewport. Link clicks are counted as events after a visitor clicks a link. Both variants share the same rules and schedule. Totals are stored per campaign without recording identities and the tab only remembers its A/B choice. No winner or sales attribution is calculated.
+= Does the free shipping bar change my rates? =
+
+No. It compares the cart subtotal after discounts, before taxes and shipping, with the amount you enter. Set rates and eligibility in WooCommerce. The bar uses its Store API and cart session.
+
+= How do I add a live countdown? =
+
+Activate Tickloom Countdown Timers on the same site, create an eligible campaign, and select it in Integrations or in the Tickloom Bars Dashboard widget. The timer loads from your website, not a Tickloom server.
+
+= Can I use my current form or offer a code after signup? =
+
+Select a published Contact Form 7 or WPForms form in Integrations. It loads only when the bar appears. You can keep its confirmation, close the bar, or show a public code after success. WPForms needs a message confirmation for Tickloom's action. Tickloom does not receive those form fields.
+
+= What does the A/B test measure? =
+
+Enable measurement in Results and fill in the variant B message or button. A view counts once per variant on a page when the bar enters the viewport. Clicks and displays are local totals. Both versions use the same targeting and schedule. Choose the winner yourself.
+
+= Can visitors close the bar? =
+
+Yes. Set a dismissal for the current browser tab or for a chosen number of hours. You can change the close button or hide it for a specific campaign.
 
 == Privacy ==
 
-To select a public bar, the browser sends the page path and, where available, the public page or post ID to the same site. The request omits cookies. With optional measurement enabled, only aggregate displays and clicks are recorded locally without visitor identifiers. An A/B variant is held in the current tab. Configured UTM rules use the current URL and do not persist values across pages. When a visitor dismisses a bar, the browser stores a campaign-specific entry for the tab session or saves the expiry time in local storage. Expired local entries are removed when the plugin checks them on an open page or on a later public page visit.
+Tickloom does not send telemetry to its developer, set tracking cookies, or build visitor profiles. The campaign lookup sends context such as the page path and public post ID to your site. Optional audience targeting and dismissal use browser storage. Optional A/B testing stores the variant in the tab and aggregate results in WordPress. Built-in Popups signups can store subscriptions on your site and send them to a webhook you configure. Other form providers handle their own submissions and configured integrations. Host and CDN access logs are separate.
 
-Optional audience rules store a visit marker and a tab-session classification in the browser. The browser sends the classification and, when requested for referrer targeting, the referring hostname to the current site. The plugin stores neither field on the server. Referrer rules depend on what the browser receives from the referring page.
+== Screenshots ==
+
+1. Build a promotional bar and preview its layout.
+2. Set display rules and campaign targeting.
+3. Connect a countdown or form.
+4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.7.0 =
+* Save and reuse named presets for bar designs and messages.
 
 = 0.6.2 =
 * Show one dismissible review prompt across the WordPress admin.
