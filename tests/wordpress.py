@@ -260,6 +260,7 @@ with sync_playwright() as playwright:
     wp('post', 'delete', str(quick_id), '--force')
     draft.close()
     duplicate = wp('eval', r'''
+        require_once dirname( \Tickloom\PromoBars\FILE ) . '/includes/presets.php';
         $preset = \Tickloom\PromoBars\Presets::save( 'Große Aktion', array() );
         add_filter( 'locale', static fn() => 'de_DE' );
         try {
