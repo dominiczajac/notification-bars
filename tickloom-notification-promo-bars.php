@@ -28,6 +28,7 @@ require_once __DIR__ . '/includes/statistics.php';
 require_once __DIR__ . '/includes/forms.php';
 require_once __DIR__ . '/includes/frontend.php';
 require_once __DIR__ . '/includes/woo-shipping.php';
+require_once __DIR__ . '/includes/woo-coupon.php';
 
 register_activation_hook( __FILE__, static function ( bool $network_wide ): void {
     if ( $network_wide ) {

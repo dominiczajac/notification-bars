@@ -40,6 +40,10 @@ Carry a deadline from email to your site with [Tickloom Countdown Timers](https:
 
 == Frequently Asked Questions ==
 
+= Can shoppers apply a WooCommerce coupon from a bar? =
+
+In Integrations, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. WooCommerce checks its own restrictions and the bar shows the outcome. The coupon button uses the bar's CTA style.
+
 = Can the free shipping bar read my WooCommerce settings? =
 
 Under Integrations, use **WooCommerce shipping zones** for the free shipping goal mode. Once WooCommerce resolves the destination of a single shipping package, the bar reads that zone's native free shipping minimum and follows its before or after coupon rule. If the destination, package or method cannot be resolved, or the method has no amount threshold, the bar omits the amount. Manual mode remains available. Keep the WooCommerce Store API cart URL out of your cache.
@@ -106,6 +110,7 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 
 = 0.9.0 =
 * Read the free shipping threshold automatically from the shopper's current WooCommerce shipping zone.
+* Add an optional WooCommerce coupon button with feedback after the shopper clicks.
 
 = 0.8.0 =
 * Add optional data layer events for visible bars, link clicks and closes, with GA4 setup guidance.

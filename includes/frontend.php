@@ -233,6 +233,10 @@ final class Frontend {
             );
         }
         if ( ! $snapshot ) {
+            $coupon = ! empty( $winner['woo_coupon_id'] ) ? Woo_Coupon::offer( (int) $winner['woo_coupon_id'] ) : array();
+            if ( $coupon ) {
+                $presentation['wooCoupon'] = $coupon;
+            }
             $form = Forms::offer( $winner['id'], $winner );
             if ( $form ) {
                 $presentation['externalForm'] = $form;

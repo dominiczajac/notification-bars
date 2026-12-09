@@ -320,7 +320,7 @@ final class Admin {
             'message_html', 'cta_label', 'cta_url', 'test_controls', 'measure', 'variant_message', 'variant_label', 'variant_url', 'position', 'preset', 'background', 'foreground', 'priority', 'hide_small', 'paused',
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
-            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
+            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
         $fields = array_merge( $fields, Campaign::UTM_KEYS, Forms::FIELDS );
@@ -694,6 +694,17 @@ final class Admin {
                     ) ); ?>
                     <?php self::field( 'shipping_goal', __( 'Manual free shipping amount', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
                     <p class="description"><?php esc_html_e( 'In manual mode the shop currency amount is optional and is compared with the cart subtotal after discounts, before tax and shipping. Automatic mode uses the destination zone and its native minimum, and waits for a known destination and a single eligible method. It does not alter checkout.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php endif; ?>
+                <?php if ( Woo_Coupon::available() || ! empty( $config['woo_coupon_id'] ) ) : ?>
+                    <?php
+                    $coupon_id = (int) self::value( 'woo_coupon_id', (string) ( $config['woo_coupon_id'] ?? 0 ) );
+                    $coupons = array( 0 => __( 'No discount button', 'tickloom-notification-promo-bars' ) ) + Woo_Coupon::choices( $coupon_id );
+                    if ( $coupon_id > 0 && ! isset( $coupons[ $coupon_id ] ) ) {
+                        $coupons[ $coupon_id ] = __( 'Current coupon is unavailable', 'tickloom-notification-promo-bars' );
+                    }
+                    self::select( 'woo_coupon_id', __( 'WooCommerce coupon', 'tickloom-notification-promo-bars' ), (string) $coupon_id, $coupons );
+                    ?>
+                    <p class="description"><?php esc_html_e( 'Choose a public promotion coupon from the first 100 published coupons you can edit. Visitors must click Apply discount. WooCommerce checks eligibility and applies the coupon to their cart.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
                 <?php if ( is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) : ?>
                     <?php self::field( 'signup_popup', __( 'Email signup popup ID', 'tickloom-notification-promo-bars' ), (string) ( $config['signup_popup'] ?? 0 ), 'number', 0, 9007199254740991 ); ?>
