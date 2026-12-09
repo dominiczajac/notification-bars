@@ -231,6 +231,7 @@
                 && (winner.newTab === undefined || typeof winner.newTab === 'boolean')
                 && typeof winner.messageHtml === 'string' && winner.messageHtml.length <= 4096
                 && typeof winner.ctaLabel === 'string' && winner.ctaLabel.length <= 120
+                && (winner.sharedPopupId === undefined || (Number.isSafeInteger(winner.sharedPopupId) && winner.sharedPopupId > 0))
                 && typeof winner.ctaUrl === 'string' && winner.ctaUrl.length <= 2048
                 && (!winner.ctaUrl || /^https?:\/\//i.test(winner.ctaUrl)));
         }
@@ -492,10 +493,27 @@
                 inner.append(timer);
             }
         }
-            if (winner.ctaLabel && winner.ctaUrl) {
+            const popupHash = !winner.ctaUrl && !slot.dataset.preview && winner.sharedPopupId
+                ? '#tickloom-popup-' + winner.sharedPopupId : '';
+            if (winner.ctaLabel && (winner.ctaUrl || popupHash)) {
                 const link = document.createElement('a');
                 link.className = 'tickloom-pb-cta';
-                link.href = winner.ctaUrl;
+                if (popupHash) {
+                    // Preserve the browser's page and query even if another script rewrites the URL after painting.
+                    const setPopupUrl = () => { link.href = new URL(popupHash, location.href).href; };
+                    setPopupUrl();
+                    link.addEventListener('click', event => {
+                        setPopupUrl();
+                        if (event.defaultPrevented || event.button !== 0 || winner.newTab || location.hash === popupHash
+                            || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        // Keep the loaded document and let Popups resolve the new fragment as usual.
+                        event.preventDefault();
+                        location.hash = popupHash;
+                    });
+                    link.addEventListener('auxclick', setPopupUrl);
+                } else {
+                    link.href = winner.ctaUrl;
+                }
                 link.textContent = winner.ctaLabel;
                 styleButton(link, winner.ctaStyle, true);
                 if (winner.newTab) {
@@ -631,6 +649,12 @@
             }
             if (visitContext) url.searchParams.set('visit', visitContext);
             if (referrerContext) url.searchParams.set('referrerHost', referrerContext);
+            const popupPage = document.getElementById('tickloom-popup-root')?.dataset.page;
+            if (popupPage && popupPage.length <= 3100) {
+                url.searchParams.set('popupPage', popupPage);
+                // Optional companion context must not make an otherwise valid bar lookup too long.
+                if (url.href.length > 4096) url.searchParams.delete('popupPage');
+            }
             const timeout = setTimeout(() => controller.abort(), 8000);
             try {
                 const response = await fetch(url, {

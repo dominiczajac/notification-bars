@@ -714,6 +714,43 @@ with sync_playwright() as playwright:
           'Desktop coupon buttons follow their label width without splitting ordinary words')
     alternate.close()
 
+    # Exercise the browser-side contract with a linked-popup decision, without assuming Popups is installed.
+    landing = base + '/campaign-landing/?utm_source=newsletter&ref=first%20touch'
+    landing_context = browser.new_context(viewport={'width': 1200, 'height': 850})
+    landing_page = landing_context.new_page()
+    reads = []
+    landing_page.on('request', lambda request: reads.append(request.url) if request.resource_type == 'document' else None)
+    # An isolated page with the installed client makes this a navigation contract, not a check of theme scripts.
+    markup = '<!doctype html><div id="tickloom-pb-slot" hidden data-resolver="/fixture-resolve" data-site="a" ' \
+             'data-label="Site announcement" data-close="Close"></div>' \
+             f'<script src="{escape(base)}/wp-content/plugins/{slug}/assets/bar.js"></script>'
+    landing_page.route(re.compile(r'/campaign-landing/\?'), lambda request: request.fulfill(content_type='text/html', body=markup))
+
+    def linked_decision(request):
+        sent = parse_qs(urlsplit(request.request.url).query)['token'][0]
+        now = int(datetime.now().timestamp() * 1000)
+        offer = {'id':7, 'displayRevision':1, 'position':'bottom', 'preset':'midnight', 'hideSmall':False,
+                 'messageHtml':'Linked campaign fixture', 'ctaLabel':'Open linked popup', 'ctaUrl':'',
+                 'sharedPopupId':42, 'newTab':False}
+        request.fulfill(json={'schemaVersion':1, 'token':sent, 'serverNow':now, 'validUntil':now+60000,
+                              'nextCheckAt':now+52000, 'configRevision':1, 'winner':offer})
+
+    landing_page.route('**/fixture-resolve?*', linked_decision)
+    landing_page.goto(landing)
+    linked_cta = landing_page.get_by_role('link', name='Open linked popup')
+    expect(linked_cta).to_have_attribute('href', landing + '#tickloom-popup-42')
+    landing_page.evaluate("""() => {
+        history.replaceState(null, '', '?utm_source=newsletter&ref=second%20touch');
+        window.landingFixture = true;
+    }""")
+    rewritten = landing.replace('first%20touch', 'second%20touch')
+    expect(landing_page).to_have_url(rewritten)
+    linked_cta.click()
+    expect(landing_page).to_have_url(rewritten + '#tickloom-popup-42')
+    check(reads == [landing] and landing_page.evaluate('window.landingFixture === true'),
+          f'An automatic popup link keeps the current landing and query without a document reload (document requests {len(reads)})')
+    landing_context.close()
+
     page = visitor.new_page()
     page.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=cached_html))
     page.goto(homepage)
