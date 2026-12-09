@@ -46,18 +46,18 @@ Use the **Shared campaign deadline** form in the editor of a saved fixed Countdo
 
 = Can shoppers apply a WooCommerce coupon from a bar? =
 
-In Integrations, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. WooCommerce checks its own restrictions and the bar shows the outcome. The coupon button uses the bar's CTA style.
+In the WooCommerce tab, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. WooCommerce checks its own restrictions and the bar shows the outcome. The coupon button uses the bar's CTA style.
 
 = Can the free shipping bar read my WooCommerce settings? =
 
-Under Integrations, use **WooCommerce shipping zones** for the free shipping goal mode. Once WooCommerce resolves the destination of a single shipping package, the bar reads that zone's native free shipping minimum and follows its before or after coupon rule. If the destination, package or method cannot be resolved, or the method has no amount threshold, the bar omits the amount. Manual mode remains available. Keep the WooCommerce Store API cart URL out of your cache.
+In the WooCommerce tab, use **WooCommerce shipping zones** for the free shipping goal mode. Once WooCommerce resolves the destination of a single shipping package, the bar reads that zone's native free shipping minimum and follows its before or after coupon rule. If the destination, package or method cannot be resolved, or the method has no amount threshold, the bar omits the amount. Manual mode remains available. Keep the WooCommerce Store API cart URL out of your cache.
 
 = How do I send bar views and clicks to GA4? =
 Enable the optional **Analytics data layer** setting and clear affected page caches. Visible bars push `tickloom_bar_view`; link clicks push `tickloom_bar_click`; close-button clicks push `tickloom_bar_close`. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`. In Google Tag Manager, add Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
 
 = Do I need coding skills or a shop? =
 
-No coding required. Ordinary bars work without WooCommerce or a companion. WooCommerce is only needed for shipping goals.
+No coding required. Ordinary bars work without WooCommerce or a companion. Shipping goals and WooCommerce discount buttons need WooCommerce.
 
 = Why is my bar not showing? =
 
@@ -113,6 +113,8 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 == Changelog ==
 
 = 0.9.0 =
+* Put free shipping and discount settings in a dedicated WooCommerce tab.
+* Size buttons to their labels and wrap long labels only when space runs out.
 * Read the free shipping threshold automatically from the shopper's current WooCommerce shipping zone.
 * Add an optional WooCommerce coupon button with feedback after the shopper clicks.
 * Use the original fixed Countdown deadline for companion drafts, with an optional link to a popup.

@@ -100,6 +100,32 @@ def check_button_styles(bar):
         check(actual == expected, selector + ' uses its own saved colors and typography')
 
 
+def coupon_geometry(bar, label):
+    # The coupon module creates this nested flex group. Test its layout without a WooCommerce install.
+    return bar.locator('.tickloom-pb-inner').evaluate("""(inner, label) => {
+        const holder = document.createElement('div');
+        const button = document.createElement('button');
+        holder.className = 'tickloom-pb-coupon';
+        button.className = 'tickloom-pb-cta';
+        button.type = 'button';
+        button.textContent = label;
+        holder.append(button);
+        inner.append(holder);
+        try {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const text = [...range.getClientRects()];
+            const rect = button.getBoundingClientRect();
+            const style = getComputedStyle(inner);
+            const available = inner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return {lines: new Set(text.map(part => part.top)).size, width: rect.width, height: rect.height,
+                fits: rect.width <= available + 1 && text.every(part => part.left >= rect.left - 1 && part.right <= rect.right + 1)};
+        } finally {
+            holder.remove();
+        }
+    }""", label)
+
+
 def decision(context, modern=True, **target):
     parameters = {'path': '/', 'token': token, **target}
     if modern:
@@ -169,6 +195,12 @@ with sync_playwright() as playwright:
     appearance = tabbed.get_by_role('tab', name='Appearance', exact=True)
     expect(general).to_have_attribute('aria-selected', 'true')
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_hidden()
+    woo_tab = tabbed.get_by_role('tab', name='WooCommerce', exact=True)
+    woo_tab.click()
+    woo_panel = tabbed.get_by_role('tabpanel', name='WooCommerce', exact=True)
+    expect(woo_panel.get_by_text('Activate WooCommerce to use free shipping goals and discount buttons.')).to_be_visible()
+    expect(tabbed.locator('#tickloom-panel-integrations')).to_be_hidden()
+    general.click()
     companion = tabbed.get_by_role('region', name='Other Tickloom plugins')
     expect(companion.get_by_role('link')).to_have_count(2)
     expect(companion.locator('img')).to_have_count(2)
@@ -667,12 +699,19 @@ with sync_playwright() as playwright:
     old_markup, count = re.subn(r'data-resolver="[^"]+"', 'data-resolver="' + escape(foreign_origin, quote=True) + '"', cached_html)
     assert count == 1
     alternate = visitor.new_page()
+    alternate.set_viewport_size({'width': 1200, 'height': 850})
     alternate.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=old_markup))
     with alternate.expect_response(lambda response: 'resolve' in response.url and response.request.resource_type == 'fetch') as resolver:
         alternate.goto(homepage)
     expect(alternate.get_by_role('link', name='See offer')).to_be_visible()
     check(urlsplit(resolver.value.url).netloc == urlsplit(homepage).netloc,
           'A cached loader with a different REST origin still shows the bar using a same-origin request')
+    desktop_bar = alternate.get_by_role('region', name='Site announcement')
+    short_coupon = coupon_geometry(desktop_bar, 'Apply discount')
+    longer_coupon = coupon_geometry(desktop_bar, 'Apply my weekend discount')
+    check(short_coupon['fits'] and longer_coupon['fits'] and short_coupon['lines'] == longer_coupon['lines'] == 1
+          and short_coupon['height'] == longer_coupon['height'] and longer_coupon['width'] > short_coupon['width'],
+          'Desktop coupon buttons follow their label width without splitting ordinary words')
     alternate.close()
 
     page = visitor.new_page()
@@ -693,6 +732,9 @@ with sync_playwright() as playwright:
             && text.getBoundingClientRect().right < close.left;
     }"""), 'Mobile right alignment keeps the close button at the upper right with room for the content')
     check_button_styles(page.get_by_role('region', name='Site announcement'))
+    long_coupon = coupon_geometry(page.get_by_role('region', name='Site announcement'), 'WeekendDiscount' * 8)
+    check(long_coupon['fits'] and long_coupon['lines'] > 1 and long_coupon['height'] >= 44,
+          'At 320 CSS pixels even an unbroken label wraps within the available width')
     check(page.evaluate('document.documentElement.scrollWidth') == 320, 'The old HTML loader renders the new campaign at 320 CSS pixels')
     page.evaluate("""() => {
         const overlay = document.createElement('div');
