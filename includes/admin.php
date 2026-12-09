@@ -529,6 +529,7 @@ final class Admin {
                 'tickloom-panel-schedule' => __( 'Schedule', 'tickloom-notification-promo-bars' ),
                 'tickloom-panel-results' => __( 'Results', 'tickloom-notification-promo-bars' ),
                 'tickloom-panel-integrations' => __( 'Integrations', 'tickloom-notification-promo-bars' ),
+                'tickloom-panel-woocommerce' => __( 'WooCommerce', 'tickloom-notification-promo-bars' ),
             ) ); ?>
             <div id="tickloom-panel-general" data-tickloom-panel>
             <section class="tickloom-pb-admin-card">
@@ -700,15 +701,28 @@ final class Admin {
                     <label><input type="checkbox" name="remove_shared_popup" value="1"> <?php esc_html_e( 'Remove the shared popup link', 'tickloom-notification-promo-bars' ); ?></label>
                     <p class="description"><?php esc_html_e( 'When the linked popup is active, it supplies the button link unless you set a different button URL.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
+                <?php if ( is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) : ?>
+                    <?php self::field( 'signup_popup', __( 'Email signup popup ID', 'tickloom-notification-promo-bars' ), (string) ( $config['signup_popup'] ?? 0 ), 'number', 0, 9007199254740991 ); ?>
+                    <p class="description"><?php esc_html_e( 'Optional. Enter the ID of an active Tickloom Popups campaign with an email form. The bar shows that form inline using the bar’s display rules.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php endif; ?>
+            </section>
+            <section class="tickloom-pb-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ?? array() ); ?></section>
+            </div>
+            <div id="tickloom-panel-woocommerce" data-tickloom-panel>
+            <section class="tickloom-pb-admin-card"><h2><?php esc_html_e( 'WooCommerce', 'tickloom-notification-promo-bars' ); ?></h2>
                 <?php if ( function_exists( 'WC' ) ) : ?>
+                    <h3><?php esc_html_e( 'Free shipping', 'tickloom-notification-promo-bars' ); ?></h3>
                     <?php self::select( 'shipping_goal_mode', __( 'Free shipping goal mode', 'tickloom-notification-promo-bars' ), $config['shipping_goal_mode'] ?? 'manual', array(
                         'manual' => __( 'Manual amount', 'tickloom-notification-promo-bars' ),
                         'automatic' => __( 'Use WooCommerce shipping zones', 'tickloom-notification-promo-bars' ),
                     ) ); ?>
                     <?php self::field( 'shipping_goal', __( 'Manual free shipping amount', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
                     <p class="description"><?php esc_html_e( 'In manual mode the shop currency amount is optional and is compared with the cart subtotal after discounts, before tax and shipping. Automatic mode uses the destination zone and its native minimum, and waits for a known destination and a single eligible method. It does not alter checkout.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php else : ?>
+                    <p class="description"><?php esc_html_e( 'Activate WooCommerce to use free shipping goals and discount buttons.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
                 <?php if ( Woo_Coupon::available() || ! empty( $config['woo_coupon_id'] ) ) : ?>
+                    <h3><?php esc_html_e( 'Discount button', 'tickloom-notification-promo-bars' ); ?></h3>
                     <?php
                     $coupon_id = (int) self::value( 'woo_coupon_id', (string) ( $config['woo_coupon_id'] ?? 0 ) );
                     $coupons = array( 0 => __( 'No discount button', 'tickloom-notification-promo-bars' ) ) + Woo_Coupon::choices( $coupon_id );
@@ -719,12 +733,7 @@ final class Admin {
                     ?>
                     <p class="description"><?php esc_html_e( 'Choose a public promotion coupon from the first 100 published coupons you can edit. Visitors must click Apply discount. WooCommerce checks eligibility and applies the coupon to their cart.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
-                <?php if ( is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) : ?>
-                    <?php self::field( 'signup_popup', __( 'Email signup popup ID', 'tickloom-notification-promo-bars' ), (string) ( $config['signup_popup'] ?? 0 ), 'number', 0, 9007199254740991 ); ?>
-                    <p class="description"><?php esc_html_e( 'Optional. Enter the ID of an active Tickloom Popups campaign with an email form. The bar shows that form inline using the bar’s display rules.', 'tickloom-notification-promo-bars' ); ?></p>
-                <?php endif; ?>
             </section>
-            <section class="tickloom-pb-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ?? array() ); ?></section>
             </div>
             <div class="tickloom-pb-editor-actions">
                 <?php submit_button( __( 'Save campaign', 'tickloom-notification-promo-bars' ), 'primary', 'submit', false ); ?>
