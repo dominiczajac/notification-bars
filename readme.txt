@@ -3,7 +3,7 @@ Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping b
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -39,6 +39,10 @@ Carry a deadline from email to your site with [Tickloom Countdown Timers](https:
 4. To place it in content, add the Tickloom Promo Bar block and select the campaign.
 
 == Frequently Asked Questions ==
+
+= Can the free shipping bar read my WooCommerce settings? =
+
+Under Integrations, use **WooCommerce shipping zones** for the free shipping goal mode. Once WooCommerce resolves the destination of a single shipping package, the bar reads that zone's native free shipping minimum and follows its before or after coupon rule. If the destination, package or method cannot be resolved, or the method has no amount threshold, the bar omits the amount. Manual mode remains available. Keep the WooCommerce Store API cart URL out of your cache.
 
 = How do I send bar views and clicks to GA4? =
 Enable the optional **Analytics data layer** setting and clear affected page caches. Visible bars push `tickloom_bar_view`; link clicks push `tickloom_bar_click`; close-button clicks push `tickloom_bar_close`. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`. In Google Tag Manager, add Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
@@ -99,6 +103,9 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.9.0 =
+* Read the free shipping threshold automatically from the shopper's current WooCommerce shipping zone.
 
 = 0.8.0 =
 * Add optional data layer events for visible bars, link clicks and closes, with GA4 setup guidance.

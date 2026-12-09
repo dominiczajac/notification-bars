@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Notification & Promo Bars
  * Description: Put offers, alerts and free-shipping goals where visitors will see them. Schedule targeted promo bars and add live countdowns without editing your theme.
- * Version: 0.8.0
+ * Version: 0.9.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const FILE = __FILE__;
 const SLUG = 'tickloom-notification-promo-bars';
 const CAPABILITY = 'manage_tickloom_bars';
@@ -27,6 +27,7 @@ require_once __DIR__ . '/includes/repository.php';
 require_once __DIR__ . '/includes/statistics.php';
 require_once __DIR__ . '/includes/forms.php';
 require_once __DIR__ . '/includes/frontend.php';
+require_once __DIR__ . '/includes/woo-shipping.php';
 
 register_activation_hook( __FILE__, static function ( bool $network_wide ): void {
     if ( $network_wide ) {
@@ -46,6 +47,7 @@ if ( is_dir( __DIR__ . '/languages' ) ) {
     }, 0 );
 }
 Frontend::register();
+Woo_Shipping::register();
 Forms::register();
 
 if ( is_admin() ) {

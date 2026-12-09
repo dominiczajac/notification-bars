@@ -227,6 +227,7 @@ final class Campaign {
             'referrer_host' => self::referrer_host( $referrer ),
             'shipping_goal' => self::shipping_goal( array_key_exists( 'shipping_goal', $input )
                 ? self::text( $input, 'shipping_goal' ) : ( $previous['shipping_goal'] ?? '' ) ),
+            'shipping_goal_mode' => self::choice( $input, 'shipping_goal_mode', array( 'manual', 'automatic' ), $previous['shipping_goal_mode'] ?? 'manual' ),
             'signup_popup' => self::signup_popup( array_key_exists( 'signup_popup', $input )
                 ? self::text( $input, 'signup_popup' ) : (string) ( $previous['signup_popup'] ?? 0 ) ),
             'include_paths' => self::display_rules( $input, 'include_paths', $posts ),
