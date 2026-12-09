@@ -114,6 +114,7 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 
 = 0.9.0 =
 * Put free shipping and discount settings in a dedicated WooCommerce tab.
+* Size buttons to their labels and wrap long labels only when space runs out.
 * Read the free shipping threshold automatically from the shopper's current WooCommerce shipping zone.
 * Add an optional WooCommerce coupon button with feedback after the shopper clicks.
 * Use the original fixed Countdown deadline for companion drafts, with an optional link to a popup.
