@@ -199,6 +199,26 @@ final class Campaign {
                 }
             }
         }
+        $timer = Countdown::validated_id( $input, $previous );
+        $shared = array_key_exists( 'shared_timer', $input )
+            ? '1' === self::choice( $input, 'shared_timer', array( '', '1' ) )
+            : ! empty( $previous['shared_timer'] );
+        if ( $shared && ( '' === $timer || ( ( empty( $previous['shared_timer'] ) || $timer !== ( $previous['countdown_id'] ?? '' ) )
+            && ! Countdown::shared_deadline( $timer ) ) ) ) {
+            throw new Campaign_Field_Error( 'countdown_id', esc_html__( 'Choose an active fixed Tickloom timer for the shared deadline.', 'tickloom-notification-promo-bars' ) );
+        }
+        $shared_popup = $shared ? (int) ( $previous['shared_popup_id'] ?? 0 ) : 0;
+        if ( $shared && ! empty( $input['shared_popup_id'] ) ) {
+            $candidate = self::signup_popup( self::text( $input, 'shared_popup_id' ) );
+            if ( ! is_callable( array( '\\Tickloom\\Popups\\Shared_Campaign', 'uses_deadline' ) )
+                || ! \Tickloom\Popups\Shared_Campaign::uses_deadline( $candidate, $timer ) ) {
+                throw new Campaign_Field_Error( 'countdown_id', esc_html__( 'Choose a popup that uses the same fixed deadline.', 'tickloom-notification-promo-bars' ) );
+            }
+            $shared_popup = $candidate;
+        }
+        if ( '1' === self::text( $input, 'remove_shared_popup' ) || ( ! empty( $previous['countdown_id'] ) && $timer !== $previous['countdown_id'] ) ) {
+            $shared_popup = 0;
+        }
         return array(
             'schema_version' => self::SCHEMA,
             'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
@@ -239,7 +259,9 @@ final class Campaign {
             'ttl_hours' => $ttl,
             'new_tab' => '1' === self::text( $input, 'new_tab' ),
             'custom_css' => self::parse_css( self::text( $input, 'custom_css' ) ),
-            'countdown_id' => Countdown::validated_id( $input, $previous ),
+            'countdown_id' => $timer,
+            'shared_timer' => $shared,
+            'shared_popup_id' => $shared_popup,
             'cta_style' => self::button_input( 'cta', $input, $previous ),
             'close_style' => self::button_input( 'close', $input, $previous ),
             'alignment' => self::choice( $input, 'alignment', self::ALIGNMENTS,
@@ -617,6 +639,18 @@ final class Campaign {
     }
 
     private static function window( array $campaign, int $now ): array {
+        $result = self::scheduled_window( $campaign, $now );
+        if ( 'active' !== $result[0] || empty( $campaign['shared_timer'] ) ) {
+            return $result;
+        }
+        $deadline = Countdown::shared_deadline( $campaign['countdown_id'] ?? '' );
+        if ( $deadline <= $now ) {
+            return array( $deadline ? 'ended' : 'unavailable', null );
+        }
+        return array( 'active', $result[1] ? min( $result[1], $deadline ) : $deadline );
+    }
+
+    private static function scheduled_window( array $campaign, int $now ): array {
         if ( $campaign['paused'] ) {
             return array( 'paused', null );
         }

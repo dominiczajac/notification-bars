@@ -216,6 +216,16 @@ final class Frontend {
                 'timerSize' => $embed['size'] ?? null,
                 'timerLabel' => '' !== $timer ? __( 'Tickloom countdown timer', 'tickloom-notification-promo-bars' ) : '',
         );
+        if ( ! empty( $winner['shared_timer'] ) ) {
+            $presentation['sharedEnd'] = Countdown::shared_deadline( $winner['countdown_id'] ?? '' );
+            if ( '' === $presentation['ctaUrl'] && ! empty( $winner['shared_popup_id'] ) ) {
+                $popup_url = Shared_Campaign::popup_url( (int) $winner['shared_popup_id'], $winner['countdown_id'] ?? '' );
+                if ( $popup_url ) {
+                    $presentation['ctaUrl'] = esc_url_raw( $popup_url, array( 'http', 'https' ) );
+                    $presentation['ctaLabel'] = __( 'See offer', 'tickloom-notification-promo-bars' );
+                }
+            }
+        }
         $goal = $winner['shipping_goal'] ?? '';
         $automatic = 'automatic' === ( $winner['shipping_goal_mode'] ?? '' );
         if ( ( $automatic || ( is_string( $goal ) && '' !== $goal ) ) && function_exists( 'wc_get_price_decimals' ) ) {

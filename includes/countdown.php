@@ -42,6 +42,11 @@ final class Countdown {
         return self::embed( $id, $snapshot )['url'] ?? '';
     }
 
+    public static function shared_deadline( string $id ): int {
+        return is_callable( array( '\\Email_Countdown_Timer_Campaign', 'deadline' ) )
+            ? \Email_Countdown_Timer_Campaign::deadline( $id ) : 0;
+    }
+
     public static function embed( string $id, bool $snapshot = false ): array {
         if ( '' === $id ) {
             return array();
