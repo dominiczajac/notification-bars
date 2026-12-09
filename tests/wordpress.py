@@ -734,10 +734,11 @@ with sync_playwright() as playwright:
         history.replaceState(null, '', '?utm_source=newsletter&ref=second%20touch');
         window.landingFixture = true;
     }""")
-    with landing_page.expect_event('framenavigated', predicate=lambda frame: frame == landing_page.main_frame):
-        linked_cta.click()
-    check(landing_page.url == landing.replace('first%20touch', 'second%20touch') + '#tickloom-popup-42'
-          and landing_page.evaluate('window.landingFixture === true'),
+    rewritten = landing.replace('first%20touch', 'second%20touch')
+    expect(landing_page).to_have_url(rewritten)
+    linked_cta.click()
+    expect(landing_page).to_have_url(rewritten + '#tickloom-popup-42')
+    check(landing_page.evaluate('window.landingFixture === true'),
           'An automatic popup link keeps the current landing and query without a document reload')
     landing_page.close()
 
