@@ -40,6 +40,10 @@ Carry a deadline from email to your site with [Tickloom Countdown Timers](https:
 
 == Frequently Asked Questions ==
 
+= Can the bar and a popup share one deadline? =
+
+Use the **Shared campaign deadline** form in the editor of a saved fixed Countdown timer. Edit and activate each draft separately. The bar disappears at the original deadline, or if the timer is unavailable. The optional button opens a linked, active popup. An ordinary bar does not require Countdown or Popups.
+
 = Can shoppers apply a WooCommerce coupon from a bar? =
 
 In Integrations, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. WooCommerce checks its own restrictions and the bar shows the outcome. The coupon button uses the bar's CTA style.
@@ -111,6 +115,7 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 = 0.9.0 =
 * Read the free shipping threshold automatically from the shopper's current WooCommerce shipping zone.
 * Add an optional WooCommerce coupon button with feedback after the shopper clicks.
+* Use the original fixed Countdown deadline for companion drafts, with an optional link to a popup.
 
 = 0.8.0 =
 * Add optional data layer events for visible bars, link clicks and closes, with GA4 setup guidance.

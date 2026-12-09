@@ -321,7 +321,7 @@ final class Admin {
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
-            'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
+            'custom_css', 'include_countdown', 'countdown_id', 'shared_timer', 'remove_shared_popup', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
         $fields = array_merge( $fields, Campaign::UTM_KEYS, Forms::FIELDS );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
@@ -687,6 +687,19 @@ final class Admin {
             <div id="tickloom-panel-integrations" data-tickloom-panel>
             <section class="tickloom-pb-admin-card"><h2><?php esc_html_e( 'Integrations', 'tickloom-notification-promo-bars' ); ?></h2>
                 <?php self::countdown_fields( $config['countdown_id'] ?? '' ); ?>
+                <?php if ( is_callable( array( '\\Email_Countdown_Timer_Campaign', 'deadline' ) ) || ! empty( $config['shared_timer'] ) ) : ?>
+                    <input type="hidden" name="shared_timer" value="">
+                    <p><label><input type="checkbox" name="shared_timer" value="1" <?php checked( '1', self::value( 'shared_timer', empty( $config['shared_timer'] ) ? '' : '1' ) ); ?>>
+                        <?php esc_html_e( 'Require the shared campaign deadline', 'tickloom-notification-promo-bars' ); ?></label></p>
+                    <p class="description"><?php esc_html_e( 'Use a fixed deadline. With this enabled, the bar stays hidden if the timer is archived, removed or unavailable.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php endif; ?>
+                <?php if ( ! empty( $config['shared_popup_id'] ) ) : ?>
+                    <?php $linked_url = is_callable( array( '\\Tickloom\\Popups\\Shared_Campaign', 'edit_url' ) )
+                        ? \Tickloom\Popups\Shared_Campaign::edit_url( $config['shared_popup_id'] ) : ''; ?>
+                    <?php if ( $linked_url ) : ?><p><a href="<?php echo esc_url( $linked_url ); ?>"><?php esc_html_e( 'Edit the linked popup', 'tickloom-notification-promo-bars' ); ?></a></p><?php endif; ?>
+                    <label><input type="checkbox" name="remove_shared_popup" value="1"> <?php esc_html_e( 'Remove the shared popup link', 'tickloom-notification-promo-bars' ); ?></label>
+                    <p class="description"><?php esc_html_e( 'When the linked popup is active, it supplies the button link unless you set a different button URL.', 'tickloom-notification-promo-bars' ); ?></p>
+                <?php endif; ?>
                 <?php if ( function_exists( 'WC' ) ) : ?>
                     <?php self::select( 'shipping_goal_mode', __( 'Free shipping goal mode', 'tickloom-notification-promo-bars' ), $config['shipping_goal_mode'] ?? 'manual', array(
                         'manual' => __( 'Manual amount', 'tickloom-notification-promo-bars' ),
