@@ -699,7 +699,7 @@ final class Admin {
                         ? \Tickloom\Popups\Shared_Campaign::edit_url( $config['shared_popup_id'] ) : ''; ?>
                     <?php if ( $linked_url ) : ?><p><a href="<?php echo esc_url( $linked_url ); ?>"><?php esc_html_e( 'Edit the linked popup', 'tickloom-notification-promo-bars' ); ?></a></p><?php endif; ?>
                     <label><input type="checkbox" name="remove_shared_popup" value="1"> <?php esc_html_e( 'Remove the shared popup link', 'tickloom-notification-promo-bars' ); ?></label>
-                    <p class="description"><?php esc_html_e( 'When the linked popup is active, it supplies the button link unless you set a different button URL.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'The automatic button opens the linked popup on the current page when its page and UTM rules allow it. Set a Button URL to choose a different destination.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
                 <?php if ( is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) : ?>
                     <?php self::field( 'signup_popup', __( 'Email signup popup ID', 'tickloom-notification-promo-bars' ), (string) ( $config['signup_popup'] ?? 0 ), 'number', 0, 9007199254740991 ); ?>

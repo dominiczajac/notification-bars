@@ -3,7 +3,7 @@ Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping b
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,7 +42,7 @@ Carry a deadline from email to your site with [Tickloom Countdown Timers](https:
 
 = Can the bar and a popup share one deadline? =
 
-Use the **Shared campaign deadline** form in the editor of a saved fixed Countdown timer. Edit and activate each draft separately. The bar disappears at the original deadline, or if the timer is unavailable. The optional button opens a linked, active popup. An ordinary bar does not require Countdown or Popups.
+Use the **Shared campaign deadline** form in the editor of a saved fixed Countdown timer. Edit and activate each draft separately. The bar disappears at the original deadline, or if the timer is unavailable. With current versions of both companions, the automatic button opens a linked popup on the current page and preserves the URL query. It is omitted if the popup is unavailable or its page or UTM rules do not match. To send visitors to another eligible landing page, set the complete popup link as the bar's **Button URL**. An ordinary bar does not require Countdown or Popups.
 
 = Can shoppers apply a WooCommerce coupon from a bar? =
 
@@ -111,6 +111,9 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.9.1 =
+* Open a shared popup on the current eligible page without dropping its URL parameters. A custom button URL still takes priority.
 
 = 0.9.0 =
 * Put free shipping and discount settings in a dedicated WooCommerce tab.

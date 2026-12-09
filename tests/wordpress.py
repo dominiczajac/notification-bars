@@ -714,6 +714,33 @@ with sync_playwright() as playwright:
           'Desktop coupon buttons follow their label width without splitting ordinary words')
     alternate.close()
 
+    # Exercise the browser-side contract with a linked-popup decision, without assuming Popups is installed.
+    landing = base + '/campaign-landing/?utm_source=newsletter&ref=first%20touch'
+    landing_page = visitor.new_page()
+    landing_page.set_viewport_size({'width': 1200, 'height': 850})
+    landing_page.route(landing, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=cached_html))
+
+    def linked_decision(request):
+        sent = parse_qs(urlsplit(request.request.url).query)['token'][0]
+        now = int(datetime.now().timestamp() * 1000)
+        offer = dict(winner, ctaLabel='Open linked popup', ctaUrl='', sharedPopupId=42, newTab=False)
+        request.fulfill(json=dict(public, token=sent, serverNow=now, validUntil=now+60000, nextCheckAt=now+52000, winner=offer))
+
+    landing_page.route(re.compile(re.escape(slug) + r'(?:/|%2F)v1(?:/|%2F)resolve', re.I), linked_decision)
+    landing_page.goto(landing)
+    linked_cta = landing_page.get_by_role('link', name='Open linked popup')
+    expect(linked_cta).to_have_attribute('href', landing + '#tickloom-popup-42')
+    landing_page.evaluate("""() => {
+        history.replaceState(null, '', '?utm_source=newsletter&ref=second%20touch');
+        window.landingFixture = true;
+    }""")
+    with landing_page.expect_event('framenavigated', predicate=lambda frame: frame == landing_page.main_frame):
+        linked_cta.click()
+    check(landing_page.url == landing.replace('first%20touch', 'second%20touch') + '#tickloom-popup-42'
+          and landing_page.evaluate('window.landingFixture === true'),
+          'An automatic popup link keeps the current landing and query without a document reload')
+    landing_page.close()
+
     page = visitor.new_page()
     page.route(homepage, lambda request: request.fulfill(status=200, content_type='text/html; charset=utf-8', body=cached_html))
     page.goto(homepage)

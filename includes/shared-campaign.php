@@ -26,9 +26,9 @@ final class Shared_Campaign {
         ) );
     }
 
-    public static function popup_url( int $popup, string $timer ): string {
-        return $popup > 0 && is_callable( array( '\\Tickloom\\Popups\\Shared_Campaign', 'offer_url' ) )
-            ? \Tickloom\Popups\Shared_Campaign::offer_url( $popup, $timer ) : '';
+    public static function offers_popup_here( int $popup, string $timer, string $page, array $utm ): bool {
+        return $popup > 0 && '' !== $page && is_callable( array( '\\Tickloom\\Popups\\Shared_Campaign', 'offer_on_page' ) )
+            && \Tickloom\Popups\Shared_Campaign::offer_on_page( $popup, $timer, $page, $utm );
     }
 
     public static function edit_url( int $id ): string {

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Notification & Promo Bars
  * Description: Put offers, alerts and free-shipping goals where visitors will see them. Schedule targeted promo bars and add live countdowns without editing your theme.
- * Version: 0.9.0
+ * Version: 0.9.1
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 const FILE = __FILE__;
 const SLUG = 'tickloom-notification-promo-bars';
 const CAPABILITY = 'manage_tickloom_bars';

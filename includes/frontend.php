@@ -93,6 +93,7 @@ final class Frontend {
                     'abCampaign' => array( 'type' => 'integer', 'minimum' => 1 ),
                     'abVariant' => array( 'type' => 'string', 'enum' => array( 'a', 'b' ) ),
                     'referrerHost' => array( 'type' => 'string', 'maxLength' => 253 ),
+                    'popupPage' => array( 'type' => 'string', 'maxLength' => 3100 ),
                 ) + array_fill_keys( Campaign::UTM_KEYS, array( 'type' => 'string', 'maxLength' => 100 ) ),
             )
         );
@@ -146,7 +147,8 @@ final class Frontend {
                 $needs_referrer = $needs_referrer || '' !== ( $campaign['referrer_host'] ?? '' );
             }
         }
-        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page, $visit, $referrer, array_intersect_key( $request->get_query_params(), array_flip( Campaign::UTM_KEYS ) ), array(
+        $utm = array_intersect_key( $request->get_query_params(), array_flip( Campaign::UTM_KEYS ) );
+        list( $winner, $until ) = Campaign::resolve( $campaigns, $now, $path ?? '/', $id, $type, $front_page, $visit, $referrer, $utm, array(
             'header' => '1' === $request['headerSlot'], 'blocks' => array_map( 'intval', explode( ',', (string) $request['inlineIds'] ) ),
         ) );
         if ( $winner && '1' !== $request['deviceTargeting'] ) {
@@ -174,12 +176,12 @@ final class Frontend {
                 'configRevision' => $winner['config_revision'] ?? 0,
                 'visitorTargeting' => $needs_visit,
                 'referrerTargeting' => $needs_referrer,
-                'winner' => $winner ? self::presentation( $winner ) + ( $statistics ? array( 'statistics' => $statistics ) : array() ) : null,
+                'winner' => $winner ? self::presentation( $winner, false, (string) $request['popupPage'], $utm ) + ( $statistics ? array( 'statistics' => $statistics ) : array() ) : null,
             )
         );
     }
 
-    public static function presentation( array $winner, bool $snapshot = false ): array {
+    public static function presentation( array $winner, bool $snapshot = false, string $popup_page = '', array $utm = array() ): array {
         $embed = is_string( $winner['countdown_id'] ?? null ) ? Countdown::embed( $winner['countdown_id'], $snapshot ) : array();
         $timer = $embed['url'] ?? '';
         $devices = Campaign::devices( $winner );
@@ -218,12 +220,12 @@ final class Frontend {
         );
         if ( ! empty( $winner['shared_timer'] ) ) {
             $presentation['sharedEnd'] = Countdown::shared_deadline( $winner['countdown_id'] ?? '' );
-            if ( '' === $presentation['ctaUrl'] && ! empty( $winner['shared_popup_id'] ) ) {
-                $popup_url = Shared_Campaign::popup_url( (int) $winner['shared_popup_id'], $winner['countdown_id'] ?? '' );
-                if ( $popup_url ) {
-                    $presentation['ctaUrl'] = esc_url_raw( $popup_url, array( 'http', 'https' ) );
-                    $presentation['ctaLabel'] = __( 'See offer', 'tickloom-notification-promo-bars' );
-                }
+            $popup = (int) ( $winner['shared_popup_id'] ?? 0 );
+            if ( ! $snapshot && '' === $presentation['ctaUrl']
+                && Shared_Campaign::offers_popup_here( $popup, $winner['countdown_id'] ?? '', $popup_page, $utm ) ) {
+                // A cached legacy script ignores this ID instead of redirecting to a default page.
+                $presentation['sharedPopupId'] = $popup;
+                $presentation['ctaLabel'] = __( 'See offer', 'tickloom-notification-promo-bars' );
             }
         }
         $goal = $winner['shipping_goal'] ?? '';
