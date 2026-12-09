@@ -16,7 +16,7 @@ SLUG = 'tickloom-notification-promo-bars'
 FILES = (
     'LICENSE', 'readme.txt', 'uninstall.php', f'{SLUG}.php',
     'includes/admin.php', 'includes/admin-suite.php', 'includes/admin-troubleshooting.php', 'includes/campaign.php', 'includes/countdown.php', 'includes/forms.php', 'assets/form-host.js', 'assets/form-frame.js', 'assets/form-frame.css', 'includes/frontend.php', 'includes/presets.php', 'includes/repository.php', 'includes/statistics.php',
-    'assets/admin.css', 'assets/admin-review.js', 'assets/admin-review.css', 'assets/admin.js', 'assets/admin-tabs.js', 'assets/admin-presets.js', 'assets/block.js',
+    'assets/admin.css', 'assets/admin-review.js', 'assets/admin-review.css', 'assets/admin.js', 'assets/admin-tabs.js', 'assets/admin-presets.js', 'assets/block.js', 'includes/woo-shipping.php',
     'assets/companions/tickloom-countdown-timers.webp', 'assets/companions/tickloom-popups.webp', 'assets/bar.css', 'assets/bar.js',
 )
 TRANSLATIONS = (

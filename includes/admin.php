@@ -320,7 +320,7 @@ final class Admin {
             'message_html', 'cta_label', 'cta_url', 'test_controls', 'measure', 'variant_message', 'variant_label', 'variant_url', 'position', 'preset', 'background', 'foreground', 'priority', 'hide_small', 'paused',
             'color_pickers', 'use_custom_colors', 'device_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope',
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
-            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
+            'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
         $fields = array_merge( $fields, Campaign::UTM_KEYS, Forms::FIELDS );
@@ -688,8 +688,12 @@ final class Admin {
             <section class="tickloom-pb-admin-card"><h2><?php esc_html_e( 'Integrations', 'tickloom-notification-promo-bars' ); ?></h2>
                 <?php self::countdown_fields( $config['countdown_id'] ?? '' ); ?>
                 <?php if ( function_exists( 'WC' ) ) : ?>
-                    <?php self::field( 'shipping_goal', __( 'Free shipping goal', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
-                    <p class="description"><?php esc_html_e( 'Optional amount in the shop currency. The bar uses the cart subtotal after discounts, before taxes and shipping. Set the same goal in WooCommerce if you want to offer free shipping.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <?php self::select( 'shipping_goal_mode', __( 'Free shipping goal mode', 'tickloom-notification-promo-bars' ), $config['shipping_goal_mode'] ?? 'manual', array(
+                        'manual' => __( 'Manual amount', 'tickloom-notification-promo-bars' ),
+                        'automatic' => __( 'Use WooCommerce shipping zones', 'tickloom-notification-promo-bars' ),
+                    ) ); ?>
+                    <?php self::field( 'shipping_goal', __( 'Manual free shipping amount', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
+                    <p class="description"><?php esc_html_e( 'In manual mode the shop currency amount is optional and is compared with the cart subtotal after discounts, before tax and shipping. Automatic mode uses the destination zone and its native minimum, and waits for a known destination and a single eligible method. It does not alter checkout.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
                 <?php if ( is_callable( array( '\Tickloom\Popups\Leads', 'embedded_form' ) ) ) : ?>
                     <?php self::field( 'signup_popup', __( 'Email signup popup ID', 'tickloom-notification-promo-bars' ), (string) ( $config['signup_popup'] ?? 0 ), 'number', 0, 9007199254740991 ); ?>

@@ -284,7 +284,8 @@
 
         function shippingProgress(inner, settings) {
             const url = sameSite(settings?.url);
-            if (!url || !Number.isSafeInteger(settings.goal) || settings.goal < 1
+            const automatic = settings?.automatic === true;
+            if (!url || (!automatic && (!Number.isSafeInteger(settings.goal) || settings.goal < 1))
                 || !Number.isInteger(settings.decimals) || settings.decimals < 0 || settings.decimals > 6
                 || !/^[A-Z]{3}$/.test(settings.currency)
                 || typeof settings.remaining !== 'string' || typeof settings.complete !== 'string') return;
@@ -298,17 +299,30 @@
             cartProgress = async () => {
                 const ticket = ++request;
                 try {
-                    const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+                    const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+                        referrerPolicy: 'no-referrer', headers: automatic ? { 'X-Tickloom-Shipping': '1' } : undefined });
                     if (!response.ok) throw new Error('Cart unavailable');
-                    const { totals } = await response.json();
+                    const cart = await response.json();
+                    const { totals } = cart;
                     if (ticket !== request || !message.isConnected) return;
-                    if (totals?.currency_code !== settings.currency || totals.currency_minor_unit !== settings.decimals
-                        || ![totals.total_items, totals.total_discount].every(value => typeof value === 'string' && /^\d{1,15}$/.test(value))) {
+                    if (totals?.currency_code !== settings.currency || totals.currency_minor_unit !== settings.decimals) {
                         message.hidden = true;
                         return;
                     }
-                    const subtotal = Math.max(0, Number(totals.total_items) - Number(totals.total_discount));
-                    const left = Math.max(0, settings.goal - subtotal);
+                    let left;
+                    if (automatic) {
+                        left = cart.tickloom_promo_bars_shipping?.remaining;
+                        if (!Number.isSafeInteger(left) || left < 0 || left >= 1e15) {
+                            message.hidden = true;
+                            return;
+                        }
+                    } else {
+                        if (![totals.total_items, totals.total_discount].every(value => typeof value === 'string' && /^\d{1,15}$/.test(value))) {
+                            message.hidden = true;
+                            return;
+                        }
+                        left = Math.max(0, settings.goal - Math.max(0, Number(totals.total_items) - Number(totals.total_discount)));
+                    }
                     message.textContent = left ? settings.remaining.replace('%s', money.format(left / (10 ** settings.decimals))) : settings.complete;
                     message.hidden = false;
                 } catch {
@@ -683,12 +697,32 @@
             else removeBar(false);
         }
 
-        for (const event of ['wc-blocks_added_to_cart', 'wc-blocks_removed_from_cart']) {
+        for (const event of ['wc-blocks_added_to_cart', 'wc-blocks_removed_from_cart', 'tickloom:cart-changed']) {
             document.body.addEventListener(event, () => cartProgress?.());
         }
         if (window.jQuery) {
-            window.jQuery(document.body).on('added_to_cart removed_from_cart updated_cart_totals', () => cartProgress?.());
+            window.jQuery(document.body).on('added_to_cart removed_from_cart updated_cart_totals updated_checkout applied_coupon removed_coupon', () => cartProgress?.());
         }
+        let watchingCart = false, storeCart = '', cartTimer;
+        function watchBlockCart() {
+            const data = window.wp?.data;
+            if (watchingCart || !data?.select('wc/store/cart')?.getCartData || !data.subscribe) return;
+            watchingCart = true;
+            data.subscribe(() => {
+                if (!cartProgress || document.hidden) return;
+                const cart = data.select('wc/store/cart').getCartData();
+                if (!cart || !Array.isArray(cart.items) || !Array.isArray(cart.coupons)) return;
+                const address = cart.shippingAddress || {};
+                const fingerprint = JSON.stringify([cart.items.map(item => [item.key, item.quantity]),
+                    cart.coupons.map(coupon => coupon.code), address.country, address.state, address.postcode]);
+                if (fingerprint === storeCart) return;
+                storeCart = fingerprint;
+                clearTimeout(cartTimer);
+                cartTimer = setTimeout(() => cartProgress?.(), 150);
+            }, 'wc/store/cart');
+        }
+        watchBlockCart();
+        window.addEventListener('load', watchBlockCart, { once: true });
 
         function resume() {
             if (document.hidden) return;

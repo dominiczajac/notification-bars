@@ -227,14 +227,14 @@ final class Repository {
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
             'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false,
-            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
+            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
         // The resolver does not need to rewrite an old record merely to add the immediate default.
         if ( ! array_key_exists( 'scroll_after', $previous ) && 0 === $config['scroll_after'] ) {
             unset( $config['scroll_after'] );
         }
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
-        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'signup_popup', 'variant', 'external_form' ) );
+        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
+        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'shipping_goal_mode', 'signup_popup', 'variant', 'external_form' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;
         unset( $changed['display_revision'] );
