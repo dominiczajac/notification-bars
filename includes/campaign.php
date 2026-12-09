@@ -228,6 +228,9 @@ final class Campaign {
             'shipping_goal' => self::shipping_goal( array_key_exists( 'shipping_goal', $input )
                 ? self::text( $input, 'shipping_goal' ) : ( $previous['shipping_goal'] ?? '' ) ),
             'shipping_goal_mode' => self::choice( $input, 'shipping_goal_mode', array( 'manual', 'automatic' ), $previous['shipping_goal_mode'] ?? 'manual' ),
+            'woo_coupon_id' => array_key_exists( 'woo_coupon_id', $input )
+                ? Woo_Coupon::input( self::text( $input, 'woo_coupon_id' ), (int) ( $previous['woo_coupon_id'] ?? 0 ) )
+                : (int) ( $previous['woo_coupon_id'] ?? 0 ),
             'signup_popup' => self::signup_popup( array_key_exists( 'signup_popup', $input )
                 ? self::text( $input, 'signup_popup' ) : (string) ( $previous['signup_popup'] ?? 0 ) ),
             'include_paths' => self::display_rules( $input, 'include_paths', $posts ),

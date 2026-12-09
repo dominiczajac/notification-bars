@@ -52,6 +52,8 @@ html:has(dialog:modal) .tickloom-pb-bar { visibility: hidden; }
 .tickloom-pb-timer { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; border: 0; }
 img.tickloom-pb-timer { object-fit: contain; }
 .tickloom-pb-cta, .tickloom-pb-close { box-sizing: border-box; min-height: 44px; font: inherit; flex: 0 0 auto; }
+.tickloom-pb-coupon { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
+.tickloom-pb-coupon [role="status"]:empty { display: none; }
 .tickloom-pb-bar .tickloom-pb-cta {
     display: inline-flex; max-width: 45%; align-items: center; padding: .4rem .85rem;
     color: var(--pb-cta-fg); background: var(--pb-cta-bg); border-radius: .45rem; text-decoration: none; font-weight: 650;

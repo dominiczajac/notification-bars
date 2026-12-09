@@ -504,6 +504,16 @@
                 }
                 inner.append(link);
             }
+            const couponModule = sameSite(winner.wooCoupon?.module);
+            if (couponModule && !slot.dataset.preview) {
+                const holder = document.createElement('div');
+                holder.className = 'tickloom-pb-coupon';
+                inner.append(holder);
+                import(couponModule.href).then(api => {
+                    const button = api.mount(holder, winner.wooCoupon, 'tickloom-pb-cta', () => record(winner, 'click'));
+                    if (button) styleButton(button, winner.ctaStyle, true);
+                }).catch(() => {});
+            }
             region.append(inner);
             if (winner.hideClose === true) {
                 region.classList.add('tickloom-pb-no-close');
