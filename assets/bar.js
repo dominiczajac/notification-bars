@@ -502,7 +502,14 @@
                     // Preserve the browser's page and query even if another script rewrites the URL after painting.
                     const setPopupUrl = () => { link.href = new URL(popupHash, location.href).href; };
                     setPopupUrl();
-                    link.addEventListener('click', setPopupUrl);
+                    link.addEventListener('click', event => {
+                        setPopupUrl();
+                        if (event.defaultPrevented || event.button !== 0 || winner.newTab || location.hash === popupHash
+                            || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        // Keep the loaded document and let Popups resolve the new fragment as usual.
+                        event.preventDefault();
+                        location.hash = popupHash;
+                    });
                     link.addEventListener('auxclick', setPopupUrl);
                 } else {
                     link.href = winner.ctaUrl;
