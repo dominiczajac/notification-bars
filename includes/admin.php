@@ -80,6 +80,7 @@ final class Admin {
             'dashicons-megaphone'
         );
         add_action( 'load-' . $screen, static function (): void {
+            Admin_Suite::enqueue_review( self::primary_screen() );
             // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only dispatch here; form_values checks the nonce before reading fields.
             if ( isset( $_POST['action'] ) && 'tickloom_pb_save' === $_POST['action'] ) {
                 self::process_save( true );
@@ -113,6 +114,11 @@ final class Admin {
                 wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
             } );
         }
+    }
+
+    private static function primary_screen(): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation controls asset and card placement, not authorization.
+        return ! isset( $_GET['edit'] );
     }
 
     private static function url( array $args = array() ): string {
@@ -178,7 +184,7 @@ final class Admin {
         } catch ( RuntimeException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
         }
-        wp_safe_redirect( self::url( $edit ? array( 'edit' => $edit ) : array() ) );
+        wp_safe_redirect( self::url( $edit ? array( 'edit' => $edit ) : array( 'updated' => '1' ) ) );
         exit;
     }
 
@@ -189,7 +195,7 @@ final class Admin {
         self::require_post();
         check_admin_referer( 'tickloom_pb_cleanup_setting' );
         update_option( 'tickloom_pb_clean_uninstall', isset( $_POST['clean_uninstall'] ) && '1' === $_POST['clean_uninstall'] ? '1' : '0', false );
-        wp_safe_redirect( self::url() );
+        wp_safe_redirect( self::url( array( 'updated' => '1' ) ) );
         exit;
     }
 
@@ -212,7 +218,7 @@ final class Admin {
             wp_die( esc_html__( 'Invalid analytics setting.', 'tickloom-notification-promo-bars' ), '', array( 'response' => 400 ) );
         }
         update_option( 'tickloom_pb_datalayer', array( 'enabled' => '1' === $choice, 'revision' => $revision + 1 ), false );
-        wp_safe_redirect( self::url() );
+        wp_safe_redirect( self::url( array( 'updated' => '1' ) ) );
         exit;
     }
 
@@ -310,6 +316,7 @@ final class Admin {
             self::$save_error = $error;
             return;
         }
+        Admin_Suite::note_publication( $id );
         wp_safe_redirect( self::url( array( 'edit' => $id, 'saved' => '1' ) ) );
         exit;
     }
@@ -393,10 +400,12 @@ final class Admin {
                 </nav>
             </header>
             <?php self::navigation(); ?>
+            <?php if ( self::primary_screen() ) { Admin_Suite::review(); } ?>
             <div class="tickloom-pb-admin-grid">
                 <div><?php self::editor( $post ); ?></div>
                 <aside><?php self::preview_panel(); Admin_Suite::companions(); self::datalayer_panel(); self::list_campaigns(); self::cleanup_panel(); ?></aside>
             </div>
+            <?php if ( self::primary_screen() ) { Admin_Suite::review_links(); } ?>
         </div>
         <?php
     }
