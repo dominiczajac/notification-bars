@@ -323,7 +323,7 @@ final class Admin {
             'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'shared_timer', 'remove_shared_popup', 'button_style_controls', 'alignment',
             'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color', 'cta_style_preset',
-            'cart_bar_controls', 'cart_summary', 'cart_cross_sell', 'checkout_label' );
+            'cart_bar_controls', 'cart_summary', 'cart_cross_sell_product', 'checkout_label' );
         $fields = array_merge( $fields, Campaign::UTM_KEYS, Forms::FIELDS );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
             $fields[] = 'cta_' . $key;
@@ -717,8 +717,7 @@ final class Admin {
                     <p><label><input type="checkbox" name="cart_summary" value="1" <?php checked( '1', self::value( 'cart_summary', self::$submitted ? '' : ( ! empty( $config['cart_summary'] ) ? '1' : '' ) ) ); ?>> <?php esc_html_e( 'Show cart summary and checkout button', 'tickloom-notification-promo-bars' ); ?></label></p>
                     <?php self::field( 'checkout_label', __( 'Checkout button label', 'tickloom-notification-promo-bars' ), $config['checkout_label'] ?? '', 'text', 120 ); ?>
                     <p class="description"><?php esc_html_e( 'Leave blank to use Checkout. The summary shows the current quantity and WooCommerce cart total when the cart has items.', 'tickloom-notification-promo-bars' ); ?></p>
-                    <p><label><input type="checkbox" name="cart_cross_sell" value="1" <?php checked( '1', self::value( 'cart_cross_sell', self::$submitted ? '' : ( ! empty( $config['cart_cross_sell'] ) ? '1' : '' ) ) ); ?>> <?php esc_html_e( 'Show one complementary product from WooCommerce cross-sells', 'tickloom-notification-promo-bars' ); ?></label></p>
-                    <p class="description"><?php esc_html_e( 'Configure cross-sells in the product’s Linked Products tab. The suggestion links to its product page and never adds items automatically. Cart content is visible on the site, not in the unsaved preview.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <?php self::cross_sell_picker( $config ); ?>
                     <h3><?php esc_html_e( 'Free shipping', 'tickloom-notification-promo-bars' ); ?></h3>
                     <?php self::select( 'shipping_goal_mode', __( 'Free shipping goal mode', 'tickloom-notification-promo-bars' ), $config['shipping_goal_mode'] ?? 'manual', array(
                         'manual' => __( 'Manual amount', 'tickloom-notification-promo-bars' ),
@@ -1056,6 +1055,30 @@ final class Admin {
             <p class="description"><?php esc_html_e( 'Install and activate Tickloom Countdown Timers to use a countdown on this bar.', 'tickloom-notification-promo-bars' ); ?></p>
         <?php elseif ( ! $choices ) : ?>
             <p class="description"><?php esc_html_e( 'Create an active timer in Tickloom Countdown Timers first.', 'tickloom-notification-promo-bars' ); ?></p>
+        <?php endif;
+    }
+
+    private static function cross_sell_picker( array $config ): void {
+        $products = Woo_Cross_Sell::choices();
+        $saved = Woo_Cross_Sell::id( $config['cart_cross_sell_product'] ?? 0 );
+        $options = array( '' => __( 'None', 'tickloom-notification-promo-bars' ) );
+        $current = $saved ? (string) $saved : '';
+        if ( ! $saved && ! empty( $config['cart_cross_sell'] ) ) {
+            $current = 'auto';
+            $options['auto'] = __( 'Automatic (existing campaign)', 'tickloom-notification-promo-bars' );
+        }
+        if ( $saved && ! isset( $products[ $saved ] ) ) {
+            $options[ $saved ] = sprintf(
+                /* translators: %d: Saved WooCommerce product ID. */
+                __( 'Previously selected product (#%d) is no longer listed', 'tickloom-notification-promo-bars' ),
+                $saved
+            );
+        }
+        self::select( 'cart_cross_sell_product', __( 'Choose one complementary product', 'tickloom-notification-promo-bars' ), $current, $options + $products );
+        ?>
+        <p class="description"><?php esc_html_e( 'Add cross-sells under Linked Products in WooCommerce. The chosen product appears only when it is a cross-sell for the current cart and is available. The link opens its product page without adding it to the cart.', 'tickloom-notification-promo-bars' ); ?></p>
+        <?php if ( ! $products ) : ?>
+            <p class="description"><?php esc_html_e( 'No published products are linked as cross-sells yet.', 'tickloom-notification-promo-bars' ); ?></p>
         <?php endif;
     }
 

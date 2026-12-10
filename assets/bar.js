@@ -298,7 +298,8 @@
             const checkout = sameSite(settings?.checkout);
             const showSummary = settings?.summary === true && checkout && typeof settings.checkoutLabel === 'string'
                 && typeof settings.cartText === 'string';
-            const showCrossSell = settings?.crossSell === true && typeof settings.recommendation === 'string';
+            const selectedProduct = Number.isSafeInteger(settings?.crossSellProduct) && settings.crossSellProduct > 0 ? settings.crossSellProduct : 0;
+            const showCrossSell = (selectedProduct > 0 || settings?.crossSell === true) && typeof settings.recommendation === 'string';
             if (!showShipping && !showSummary && !showCrossSell) return;
 
             const append = (parent, tag, className) => {
@@ -380,7 +381,7 @@
                     let link;
                     if (hasItems && Array.isArray(data.cross_sells)) {
                         for (const product of data.cross_sells.slice(0, 20)) {
-                            if (typeof product?.name !== 'string' || !product.name.trim()) continue;
+                            if (typeof product?.name !== 'string' || !product.name.trim() || (selectedProduct && product.id !== selectedProduct)) continue;
                             const candidate = sameSite(product.permalink);
                             if (!candidate) continue;
                             link = candidate;
@@ -412,6 +413,7 @@
                     const headers = { 'X-Tickloom-Cart': '1' };
                     if (automatic) headers['X-Tickloom-Shipping'] = '1';
                     if (showCrossSell) headers['X-Tickloom-Cross-Sell'] = '1';
+                    if (showCrossSell && selectedProduct) headers['X-Tickloom-Cross-Sell-Product'] = String(selectedProduct);
                     const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error',
                         referrerPolicy: 'no-referrer', headers, signal: controller.signal });
                     if (!response.ok) throw new Error('Cart unavailable');

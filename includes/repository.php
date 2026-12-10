@@ -95,7 +95,9 @@ final class Repository {
             return false;
         }
         if ( ! Forms::valid( $config['external_form'] ?? array() ) ) return false;
+        $cross_sell_product = $config['cart_cross_sell_product'] ?? 0;
         if ( ! is_bool( $config['cart_summary'] ?? false ) || ! is_bool( $config['cart_cross_sell'] ?? false )
+            || ! is_int( $cross_sell_product ) || $cross_sell_product < 0 || $cross_sell_product > Woo_Cross_Sell::MAX_ID
             || ! is_string( $config['checkout_label'] ?? '' ) || strlen( $config['checkout_label'] ?? '' ) > 120 ) {
             return false;
         }
@@ -238,14 +240,14 @@ final class Repository {
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
             'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false,
-            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
+            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'cart_cross_sell_product' => 0, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
         // The resolver does not need to rewrite an old record merely to add the immediate default.
         if ( ! array_key_exists( 'scroll_after', $previous ) && 0 === $config['scroll_after'] ) {
             unset( $config['scroll_after'] );
         }
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
-        $presentation = array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'shipping_goal_mode', 'cart_summary', 'cart_cross_sell', 'checkout_label', 'woo_coupon_id', 'shared_timer', 'shared_popup_id', 'signup_popup', 'variant', 'external_form' );
+        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'cart_cross_sell_product' => 0, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
+        $presentation = array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'shipping_goal_mode', 'cart_summary', 'cart_cross_sell', 'cart_cross_sell_product', 'checkout_label', 'woo_coupon_id', 'shared_timer', 'shared_popup_id', 'signup_popup', 'variant', 'external_form' );
         $config['display_revision'] = $display;
         foreach ( $presentation as $field ) {
             // Older records can acquire default values in a different key order on their first save.

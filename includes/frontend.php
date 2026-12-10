@@ -244,11 +244,14 @@ final class Frontend {
                     : __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
             );
         }
-        if ( ! $snapshot && function_exists( 'wc_get_checkout_url' ) && ( ! empty( $winner['cart_summary'] ) || ! empty( $winner['cart_cross_sell'] ) ) ) {
+        $cross_sell_product = Woo_Cross_Sell::id( $winner['cart_cross_sell_product'] ?? 0 );
+        if ( ! $snapshot && function_exists( 'wc_get_checkout_url' ) && ( ! empty( $winner['cart_summary'] ) || $cross_sell_product || ! empty( $winner['cart_cross_sell'] ) ) ) {
             $presentation['cartBar'] = array(
                 'url' => wp_make_link_relative( rest_url( 'wc/store/v1/cart' ) ),
                 'summary' => ! empty( $winner['cart_summary'] ),
-                'crossSell' => ! empty( $winner['cart_cross_sell'] ),
+                // Cached legacy scripts must not replace a specific choice with their automatic suggestion.
+                'crossSell' => ! $cross_sell_product && ! empty( $winner['cart_cross_sell'] ),
+                'crossSellProduct' => $cross_sell_product,
                 'checkout' => esc_url_raw( wc_get_checkout_url(), array( 'http', 'https' ) ),
                 'checkoutLabel' => ( $winner['checkout_label'] ?? '' ) ?: __( 'Checkout', 'tickloom-notification-promo-bars' ),
                 /* translators: 1: item quantity in the cart, 2: current cart total in the shop currency. */

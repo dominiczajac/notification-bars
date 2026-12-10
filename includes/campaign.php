@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/url-rules.php';
+require_once __DIR__ . '/woo-cross-sell.php';
 
 final class Campaign_Field_Error extends InvalidArgumentException {
     public function __construct( public readonly string $field, string $message ) {
@@ -228,6 +229,7 @@ final class Campaign {
         if ( '1' === self::text( $input, 'remove_shared_popup' ) || ( ! empty( $previous['countdown_id'] ) && $timer !== $previous['countdown_id'] ) ) {
             $shared_popup = 0;
         }
+        list( $cross_sell_auto, $cross_sell_product ) = self::cart_cross_sell( $input, $previous );
         return array(
             'schema_version' => self::SCHEMA,
             'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
@@ -261,7 +263,8 @@ final class Campaign {
                 ? Woo_Coupon::input( self::text( $input, 'woo_coupon_id' ), (int) ( $previous['woo_coupon_id'] ?? 0 ) )
                 : (int) ( $previous['woo_coupon_id'] ?? 0 ),
             'cart_summary' => isset( $input['cart_bar_controls'] ) ? '1' === self::text( $input, 'cart_summary' ) : true === ( $previous['cart_summary'] ?? false ),
-            'cart_cross_sell' => isset( $input['cart_bar_controls'] ) ? '1' === self::text( $input, 'cart_cross_sell' ) : true === ( $previous['cart_cross_sell'] ?? false ),
+            'cart_cross_sell' => $cross_sell_auto,
+            'cart_cross_sell_product' => $cross_sell_product,
             'checkout_label' => self::checkout_label( array_key_exists( 'checkout_label', $input ) ? self::text( $input, 'checkout_label' ) : ( $previous['checkout_label'] ?? '' ) ),
             'signup_popup' => self::signup_popup( array_key_exists( 'signup_popup', $input )
                 ? self::text( $input, 'signup_popup' ) : (string) ( $previous['signup_popup'] ?? 0 ) ),
@@ -285,6 +288,26 @@ final class Campaign {
             'close_x' => self::choice( $input, 'close_x', self::CLOSE_X, $close['close_x'] ),
             'close_y' => self::choice( $input, 'close_y', self::CLOSE_Y, $close['close_y'] ),
         );
+    }
+
+    private static function cart_cross_sell( array $input, array $previous ): array {
+        $saved = Woo_Cross_Sell::id( $previous['cart_cross_sell_product'] ?? 0 );
+        $automatic = ! $saved && true === ( $previous['cart_cross_sell'] ?? false );
+        $field = 'cart_cross_sell_product';
+        if ( ! array_key_exists( $field, $input ) ) {
+            // Quick Create, inactive WooCommerce and older editors omit the picker.
+            return array( $automatic, $saved );
+        }
+        $value = self::text( $input, $field );
+        if ( '' === $value || ( 'auto' === $value && $automatic ) ) {
+            return array( 'auto' === $value, 0 );
+        }
+        $id = Woo_Cross_Sell::id( $value );
+        if ( ! $id || ( $id !== $saved && ! isset( Woo_Cross_Sell::choices()[ $id ] ) ) ) {
+            throw new Campaign_Field_Error( $field, esc_html__( 'Choose a product listed as a WooCommerce cross-sell.', 'tickloom-notification-promo-bars' ) );
+        }
+        // A saved product can become unavailable between visits. Keep the choice on unrelated edits.
+        return array( false, $id );
     }
 
     public static function close_position( array $campaign ): array {

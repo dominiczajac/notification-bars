@@ -28,17 +28,24 @@ final class Woo_Shipping {
             if ( $cart && '1' === $request->get_header( 'x_tickloom_cross_sell' ) ) {
                 // WordPress _fields filters nested objects, but not the keys of entries in a nested list.
                 // Project the native product records here, before WordPress keeps the cross_sells field.
-                $data['cross_sells'] = self::cross_sells( $data['cross_sells'] ?? array() );
+                $requested = $request->get_header( 'x_tickloom_cross_sell_product' );
+                $selection = Woo_Cross_Sell::id( $requested );
+                $data['cross_sells'] = null === $requested || $selection
+                    ? self::cross_sells( $data['cross_sells'] ?? array(), $selection ) : array();
             }
             $response->set_data( $data );
         }
         return $response;
     }
 
-    private static function cross_sells( $products ): array {
+    private static function cross_sells( $products, int $selection ): array {
+        if ( ! is_array( $products ) ) {
+            return array();
+        }
         $result = array();
-        foreach ( array_slice( is_array( $products ) ? $products : array(), 0, 20 ) as $product ) {
+        foreach ( $selection ? $products : array_slice( $products, 0, 20 ) as $product ) {
             if ( ! is_array( $product ) || true !== ( $product['is_purchasable'] ?? false ) || true !== ( $product['is_in_stock'] ?? false )
+                || ( $selection && $selection !== Woo_Cross_Sell::id( $product['id'] ?? null ) )
                 || ! is_string( $product['name'] ?? null ) || ! is_string( $product['permalink'] ?? null ) ) {
                 continue;
             }
@@ -49,7 +56,7 @@ final class Woo_Shipping {
                 continue;
             }
             $thumbnail = $product['images'][0]['thumbnail'] ?? null;
-            $result[] = array(
+            $item = array(
                 'name' => $label,
                 'permalink' => $link,
                 'thumbnail' => is_string( $thumbnail ) ? esc_url_raw( $thumbnail, array( 'https', 'http' ) ) : '',
@@ -57,6 +64,10 @@ final class Woo_Shipping {
                     ? array_intersect_key( (array) ( $product['prices'] ?? array() ), array_fill_keys( array( 'price', 'currency_code', 'currency_minor_unit' ), true ) )
                     : array(),
             );
+            if ( $selection ) {
+                return array( $item + array( 'id' => $selection ) );
+            }
+            $result[] = $item;
         }
         return $result;
     }

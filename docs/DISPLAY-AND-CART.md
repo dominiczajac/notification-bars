@@ -22,7 +22,7 @@ Full URLs are converted to paths on the current site. Queries and fragments are 
 
 ## WooCommerce and button design
 
-Turn cart summary and cross-sell on independently in the WooCommerce tab. A non-empty cart can show the current WooCommerce quantity and total next to a configurable checkout label. The suggestion is one of the eligible, in-stock cross-sells from Linked Products and links to the product. It shows a standard product price and a same-site thumbnail when available. Opening the page never puts anything in the cart.
+Turn on the cart summary or choose a complementary product independently in the WooCommerce tab. A non-empty cart can show the current WooCommerce quantity and total next to a configurable checkout label. **Choose one complementary product** lists published products and variations configured as cross-sells in WooCommerce's Linked Products tab. The chosen product appears only while it is a visible, in-stock cross-sell for the current cart and is not already in it. The bar does not replace it with a different product. An existing campaign that used automatic suggestions can keep that selection until edited. The link opens the product page, with a standard product price and same-site thumbnail when available. Opening the page never puts anything in the cart.
 
 The bar requests only the relevant fields from the existing same-site WooCommerce Store API after it appears. Keep `/wp-json/wc/store/v1/cart` (or its `rest_route` form) excluded from page caches and CDN caching. No cart values go into the cached page or the public bar decision. The unsaved preview does not load a shopper's cart.
 
