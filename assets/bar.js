@@ -342,19 +342,12 @@
             const fields = ['totals.currency_code', 'totals.currency_minor_unit'];
             if (showSummary) fields.push('items_count', 'totals.total_price');
             if (showShipping) fields.push('totals.total_items', 'totals.total_discount', 'tickloom_promo_bars_shipping');
-            if (showCrossSell) fields.push('items_count', 'cross_sells.name', 'cross_sells.permalink', 'cross_sells.is_purchasable', 'cross_sells.is_in_stock',
-                'cross_sells.images.thumbnail', 'cross_sells.type', 'cross_sells.prices.price', 'cross_sells.prices.currency_code', 'cross_sells.prices.currency_minor_unit');
+            if (showCrossSell) fields.push('items_count', 'cross_sells');
             url.searchParams.set('_fields', [...new Set(fields)].join(','));
             const money = (total, currency, decimals) => new Intl.NumberFormat(undefined, {
                 style: 'currency', currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals,
             }).format(total / 10 ** decimals);
             const amount = value => typeof value === 'string' && /^\d{1,15}$/.test(value);
-            function plainName(value) {
-                // Decode WooCommerce's formatted entities as RCDATA, never as elements.
-                const text = document.createElement('textarea');
-                text.innerHTML = value.slice(0, 2048).replaceAll('<', '&lt;');
-                return [...text.value.trim()].slice(0, 200).join('');
-            }
             function update(data) {
                 const totals = data?.totals;
                 const currency = totals?.currency_code;
@@ -387,21 +380,19 @@
                     let link;
                     if (hasItems && Array.isArray(data.cross_sells)) {
                         for (const product of data.cross_sells.slice(0, 20)) {
-                            if (product?.is_purchasable !== true || product?.is_in_stock !== true || typeof product.name !== 'string') continue;
+                            if (typeof product?.name !== 'string' || !product.name.trim()) continue;
                             const candidate = sameSite(product.permalink);
                             if (!candidate) continue;
-                            const name = plainName(product.name);
-                            if (!name) continue;
                             link = candidate;
                             productLink.href = link.href;
-                            productLink.textContent = name;
-                            const thumb = sameSite(product.images?.[0]?.thumbnail);
+                            productLink.textContent = [...product.name.trim()].slice(0, 200).join('');
+                            const thumb = sameSite(product.thumbnail);
                             if (thumb && productImage.src !== thumb.href) productImage.src = thumb.href;
                             if (!thumb) productImage.removeAttribute('src');
                             productImage.hidden = !thumb;
                             const prices = product.prices;
                             const minor = prices?.currency_minor_unit;
-                            productPrice.textContent = product.type === 'simple' && amount(prices?.price)
+                            productPrice.textContent = amount(prices?.price)
                                 && /^[A-Z]{3}$/.test(prices.currency_code) && Number.isInteger(minor) && minor >= 0 && minor <= 6
                                 ? money(Number(prices.price), prices.currency_code, minor) : '';
                             break;
@@ -420,6 +411,7 @@
                 try {
                     const headers = { 'X-Tickloom-Cart': '1' };
                     if (automatic) headers['X-Tickloom-Shipping'] = '1';
+                    if (showCrossSell) headers['X-Tickloom-Cross-Sell'] = '1';
                     const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error',
                         referrerPolicy: 'no-referrer', headers, signal: controller.signal });
                     if (!response.ok) throw new Error('Cart unavailable');
