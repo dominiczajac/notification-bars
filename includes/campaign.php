@@ -304,7 +304,7 @@ final class Campaign {
         }
         $id = Woo_Cross_Sell::id( $value );
         if ( ! $id || ( $id !== $saved && ! isset( Woo_Cross_Sell::choices()[ $id ] ) ) ) {
-            throw new Campaign_Field_Error( $field, esc_html__( 'Choose a product listed as a WooCommerce cross-sell.', 'tickloom-notification-promo-bars' ) );
+            throw new Campaign_Field_Error( 'cart_cross_sell_product', esc_html__( 'Choose a product listed as a WooCommerce cross-sell.', 'tickloom-notification-promo-bars' ) );
         }
         // A saved product can become unavailable between visits. Keep the choice on unrelated edits.
         return array( false, $id );

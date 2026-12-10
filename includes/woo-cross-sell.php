@@ -10,7 +10,7 @@ final class Woo_Cross_Sell {
     public const MAX_ID = 9007199254740991;
 
     public static function id( $value ): int {
-        if ( ! is_int( $value ) && ( ! is_string( $value ) || ! preg_match( '/^[1-9][0-9]{0,15}$/D', $value ) ) ) {
+        if ( ! is_int( $value ) && ( ! is_string( $value ) || ! preg_match( '/^[1-9][0-9]{0,15}$/D', $value ) || (string) (int) $value !== $value ) ) {
             return 0;
         }
         return (int) $value > 0 && (int) $value <= self::MAX_ID ? (int) $value : 0;
@@ -34,8 +34,8 @@ final class Woo_Cross_Sell {
         $sources = get_posts( $catalog + array(
             'fields' => 'ids',
             'posts_per_page' => -1,
-            'meta_key' => '_crosssell_ids',
-            'meta_value' => array( '', 'a:0:{}' ),
+            'meta_key' => '_crosssell_ids', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Admin-only indexed lookup for explicitly linked WooCommerce products.
+            'meta_value' => array( '', 'a:0:{}' ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Admin-only filter on this single indexed meta key excludes empty links before loading product data.
             'meta_compare' => 'NOT IN',
         ) );
         $linked = array();
