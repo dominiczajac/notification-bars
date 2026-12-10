@@ -42,6 +42,7 @@ jobs:
           php -l uninstall.php
           php tests/campaign.php
           php tests/admin-review.php
+          php tests/admin-review.php sqlite
           node --check assets/bar.js
           node --check assets/admin.js
           node --check assets/admin-presets.js
