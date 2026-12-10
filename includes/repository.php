@@ -245,7 +245,7 @@ final class Repository {
         }
         unset( $comparable['config_revision'], $comparable['display_revision'] );
         $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
-        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'shared_timer', 'shared_popup_id', 'signup_popup', 'variant', 'external_form' ) );
+        $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'shipping_goal_mode', 'cart_summary', 'cart_cross_sell', 'checkout_label', 'woo_coupon_id', 'shared_timer', 'shared_popup_id', 'signup_popup', 'variant', 'external_form' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;
         unset( $changed['display_revision'] );

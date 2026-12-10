@@ -111,7 +111,7 @@
         let suspended = false;
         let visitContext = null;
         let referrerContext = null;
-        let cartProgress = null, cartRequest = null;
+        let cartProgress = null, cartRequest = null, cartNeedsRetry = false;
         let farthestScroll = Math.max(0, window.scrollY);
         const revealed = new Set();
 
@@ -145,6 +145,7 @@
             cartProgress = null;
             cartRequest?.abort();
             cartRequest = null;
+            cartNeedsRetry = false;
             visibilityObserver?.disconnect();
             visibilityObserver = null;
             formObserver?.disconnect();
@@ -323,21 +324,37 @@
                 styleButton(button, winner.ctaStyle, true);
             }
             const recommendation = showCrossSell && append(inner, 'div', 'tickloom-pb-cross-sell');
-            let productLink;
+            let productLink, productImage, productPrice;
             if (recommendation) {
                 recommendation.hidden = true;
                 append(recommendation, 'span', 'tickloom-pb-cross-sell-label').textContent = settings.recommendation;
-                productLink = append(recommendation, 'a', 'tickloom-pb-cross-sell-link');
+                const product = append(recommendation, 'div', 'tickloom-pb-cross-sell-product');
+                productImage = append(product, 'img', 'tickloom-pb-cross-sell-image');
+                productImage.width = productImage.height = 32;
+                productImage.alt = '';
+                productImage.loading = 'lazy';
+                productImage.decoding = 'async';
+                productImage.referrerPolicy = 'no-referrer';
+                productImage.hidden = true;
+                productLink = append(product, 'a', 'tickloom-pb-cross-sell-link');
+                productPrice = append(product, 'span', 'tickloom-pb-cross-sell-price');
             }
             const fields = ['totals.currency_code', 'totals.currency_minor_unit'];
             if (showSummary) fields.push('items_count', 'totals.total_price');
             if (showShipping) fields.push('totals.total_items', 'totals.total_discount', 'tickloom_promo_bars_shipping');
-            if (showCrossSell) fields.push('items_count', 'cross_sells.name', 'cross_sells.permalink', 'cross_sells.is_purchasable', 'cross_sells.is_in_stock');
+            if (showCrossSell) fields.push('items_count', 'cross_sells.name', 'cross_sells.permalink', 'cross_sells.is_purchasable', 'cross_sells.is_in_stock',
+                'cross_sells.images.thumbnail', 'cross_sells.type', 'cross_sells.prices.price', 'cross_sells.prices.currency_code', 'cross_sells.prices.currency_minor_unit');
             url.searchParams.set('_fields', [...new Set(fields)].join(','));
             const money = (total, currency, decimals) => new Intl.NumberFormat(undefined, {
                 style: 'currency', currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals,
             }).format(total / 10 ** decimals);
             const amount = value => typeof value === 'string' && /^\d{1,15}$/.test(value);
+            function plainName(value) {
+                // Decode WooCommerce's formatted entities as RCDATA, never as elements.
+                const text = document.createElement('textarea');
+                text.innerHTML = value.slice(0, 2048).replaceAll('<', '&lt;');
+                return [...text.value.trim()].slice(0, 200).join('');
+            }
             function update(data) {
                 const totals = data?.totals;
                 const currency = totals?.currency_code;
@@ -370,11 +387,23 @@
                     let link;
                     if (hasItems && Array.isArray(data.cross_sells)) {
                         for (const product of data.cross_sells.slice(0, 20)) {
-                            if (product?.is_purchasable !== true || product?.is_in_stock !== true || typeof product.name !== 'string' || !product.name.trim()) continue;
-                            link = sameSite(product.permalink);
-                            if (!link) continue;
+                            if (product?.is_purchasable !== true || product?.is_in_stock !== true || typeof product.name !== 'string') continue;
+                            const candidate = sameSite(product.permalink);
+                            if (!candidate) continue;
+                            const name = plainName(product.name);
+                            if (!name) continue;
+                            link = candidate;
                             productLink.href = link.href;
-                            productLink.textContent = product.name.slice(0, 200);
+                            productLink.textContent = name;
+                            const thumb = sameSite(product.images?.[0]?.thumbnail);
+                            if (thumb && productImage.src !== thumb.href) productImage.src = thumb.href;
+                            if (!thumb) productImage.removeAttribute('src');
+                            productImage.hidden = !thumb;
+                            const prices = product.prices;
+                            const minor = prices?.currency_minor_unit;
+                            productPrice.textContent = product.type === 'simple' && amount(prices?.price)
+                                && /^[A-Z]{3}$/.test(prices.currency_code) && Number.isInteger(minor) && minor >= 0 && minor <= 6
+                                ? money(Number(prices.price), prices.currency_code, minor) : '';
                             break;
                         }
                     }
@@ -395,9 +424,15 @@
                         referrerPolicy: 'no-referrer', headers, signal: controller.signal });
                     if (!response.ok) throw new Error('Cart unavailable');
                     const data = await response.json();
-                    if (controller === cartRequest && inner.isConnected) update(data);
+                    if (controller === cartRequest && inner.isConnected) {
+                        update(data);
+                        cartNeedsRetry = false;
+                    }
                 } catch {
-                    if (controller === cartRequest && inner.isConnected) update(null);
+                    if (controller === cartRequest && inner.isConnected) {
+                        update(null);
+                        cartNeedsRetry = true;
+                    }
                 } finally {
                     clearTimeout(timeout);
                     if (controller === cartRequest) cartRequest = null;
@@ -776,7 +811,7 @@
                 expiryTimer = setTimeout(() => { decision = null; paint(); }, Math.max(0, deadline - performance.now()));
                 const previousCart = cartProgress;
                 paint();
-                if (data.winner?.shipping && previousCart && cartProgress === previousCart) cartProgress();
+                if ((data.winner?.shipping || cartNeedsRetry) && previousCart && cartProgress === previousCart && !cartRequest) cartProgress();
                 const jitter = data.nextCheckAt < data.validUntil ? Math.random() * 2000 : 0;
                 nextTimer = setTimeout(refresh, Math.max(0, start + data.nextCheckAt - data.serverNow + jitter - performance.now()));
             } catch {

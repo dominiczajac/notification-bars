@@ -537,7 +537,12 @@ final class Campaign {
             throw new Campaign_Field_Error( $key, esc_html__( 'Keep each set of display rules within 16,384 bytes.', 'tickloom-notification-promo-bars' ) );
         }
         $regex = 0;
-        foreach ( preg_split( '/\R/', $value ) as $line ) {
+        $lines = Url_Rules::lines( $value );
+        if ( null === $lines ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Field identifiers route validation errors only.
+            throw new Campaign_Field_Error( $key, esc_html__( 'Enter display rules as valid UTF-8 text.', 'tickloom-notification-promo-bars' ) );
+        }
+        foreach ( $lines as $line ) {
             $line = trim( $line );
             if ( '' === $line ) {
                 continue;

@@ -111,3 +111,6 @@ img.tickloom-pb-timer { object-fit: contain; }
 .tickloom-pb-cart[hidden], .tickloom-pb-cross-sell[hidden], .tickloom-pb-shipping[hidden] { display: none; }
 .tickloom-pb-cart-total { font-variant-numeric: tabular-nums; }
 .tickloom-pb-cross-sell-link { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+.tickloom-pb-cross-sell-product { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .5rem; min-width: 0; max-width: 100%; }
+.tickloom-pb-cross-sell-image { width: 32px; height: 32px; object-fit: cover; border-radius: .25rem; }
+.tickloom-pb-cross-sell-image[hidden], .tickloom-pb-cross-sell-price:empty { display: none; }
