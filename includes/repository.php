@@ -95,6 +95,10 @@ final class Repository {
             return false;
         }
         if ( ! Forms::valid( $config['external_form'] ?? array() ) ) return false;
+        if ( ! is_bool( $config['cart_summary'] ?? false ) || ! is_bool( $config['cart_cross_sell'] ?? false )
+            || ! is_string( $config['checkout_label'] ?? '' ) || strlen( $config['checkout_label'] ?? '' ) > 120 ) {
+            return false;
+        }
         if ( ! is_bool( $config['shared_timer'] ?? false ) || ! is_int( $config['shared_popup_id'] ?? 0 )
             || ( ! empty( $config['shared_timer'] ) && ! is_string( $config['countdown_id'] ?? null ) ) ) return false;
         if ( isset( $config['measure'] ) && ! is_bool( $config['measure'] ) ) {
@@ -128,12 +132,17 @@ final class Repository {
             if ( ! is_array( $rules ) ) {
                 return false;
             }
+            $regex = 0;
             foreach ( $rules as $rule ) {
                 if ( ! is_array( $rule ) || ! isset( $rule[0], $rule[1] ) ) {
                     return false;
                 }
-                $valid = 'id' === $rule[0] ? is_int( $rule[1] ) && $rule[1] > 0
-                    : is_string( $rule[1] ) && in_array( $rule[0], array( 'exact', 'prefix' ), true );
+                $valid = match ( $rule[0] ) {
+                    'id' => is_int( $rule[1] ) && $rule[1] > 0,
+                    'regex' => ++$regex <= Url_Rules::MAX_REGEX && Url_Rules::regex_allowed( $rule[1] ),
+                    'exact', 'prefix' => is_string( $rule[1] ),
+                    default => false,
+                };
                 if ( ! $valid ) {
                     return false;
                 }
@@ -229,13 +238,13 @@ final class Repository {
         $display = $previous['display_revision'] ?? 0;
         $comparable = $previous + array( 'cta_style' => array(), 'close_style' => array(), 'alignment' => '',
             'close_symbol' => Campaign::DEFAULT_CLOSE_SYMBOL, 'hide_close' => false,
-            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
+            'visit_audience' => 'all', 'referrer_host' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'utm' => array(), 'variant' => array(), 'measure' => false, 'external_form' => array() ) + Campaign::CLOSE_POSITION;
         // The resolver does not need to rewrite an old record merely to add the immediate default.
         if ( ! array_key_exists( 'scroll_after', $previous ) && 0 === $config['scroll_after'] ) {
             unset( $config['scroll_after'] );
         }
         unset( $comparable['config_revision'], $comparable['display_revision'] );
-        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
+        $previous += array( 'new_tab' => false, 'countdown_id' => '', 'shipping_goal' => '', 'shipping_goal_mode' => 'manual', 'cart_summary' => false, 'cart_cross_sell' => false, 'checkout_label' => '', 'woo_coupon_id' => 0, 'shared_timer' => false, 'shared_popup_id' => 0, 'signup_popup' => 0, 'variant' => array(), 'external_form' => array() );
         $presentation = array_flip( array( 'message_html', 'cta_label', 'cta_url', 'new_tab', 'countdown_id', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'shared_timer', 'shared_popup_id', 'signup_popup', 'variant', 'external_form' ) );
         $config['display_revision'] = $display + ( array_intersect_key( $config, $presentation ) !== array_intersect_key( $previous, $presentation ) ? 1 : 0 );
         $changed = $config;

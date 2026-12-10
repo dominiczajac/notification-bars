@@ -160,7 +160,7 @@ final class Admin {
     public static function privacy(): void {
         wp_add_privacy_policy_content(
             'Tickloom Notification & Promo Bars',
-            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. If enabled, the analytics data layer adds bar view, link click and close events with campaign ID and variant to the page. A site-installed tag manager may send these events to third parties, subject to your consent configuration. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
+            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. If enabled, the analytics data layer adds bar view, link click and close events with campaign ID and variant to the page. A site-installed tag manager may send these events to third parties, subject to your consent configuration. The optional cart summary and cross-sell read the relevant fields from the same-site WooCommerce Store API using the existing WooCommerce session. They do not add items or send cart data to Tickloom. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
         );
     }
 
@@ -322,7 +322,8 @@ final class Admin {
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'shared_timer', 'remove_shared_popup', 'button_style_controls', 'alignment',
-            'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
+            'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color', 'cta_style_preset',
+            'cart_bar_controls', 'cart_summary', 'cart_cross_sell', 'checkout_label' );
         $fields = array_merge( $fields, Campaign::UTM_KEYS, Forms::FIELDS );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
             $fields[] = 'cta_' . $key;
@@ -613,7 +614,7 @@ final class Admin {
                     ?></textarea></label></p>
                     <?php self::field_error( $rule_field ); ?>
                 <?php endforeach; ?>
-                <p class="description"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions always take precedence.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Use one rule per line. Examples: 123, exact /offers, prefix /shop, a full URL from this site, or regex ^/offers/[a-z-]+$. A URL is saved as an exact path, without tracking parameters or fragments. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions always take precedence.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php self::select( 'visit_audience', __( 'Visitor audience', 'tickloom-notification-promo-bars' ), $config['visit_audience'] ?? 'all', array(
                     'all' => __( 'All visitors', 'tickloom-notification-promo-bars' ),
                     'new' => __( 'First visit in this browser', 'tickloom-notification-promo-bars' ),
@@ -711,6 +712,13 @@ final class Admin {
             <div id="tickloom-panel-woocommerce" data-tickloom-panel>
             <section class="tickloom-pb-admin-card"><h2><?php esc_html_e( 'WooCommerce', 'tickloom-notification-promo-bars' ); ?></h2>
                 <?php if ( function_exists( 'WC' ) ) : ?>
+                    <h3><?php esc_html_e( 'Cart and checkout', 'tickloom-notification-promo-bars' ); ?></h3>
+                    <input type="hidden" name="cart_bar_controls" value="1">
+                    <p><label><input type="checkbox" name="cart_summary" value="1" <?php checked( '1', self::value( 'cart_summary', self::$submitted ? '' : ( ! empty( $config['cart_summary'] ) ? '1' : '' ) ) ); ?>> <?php esc_html_e( 'Show cart summary and checkout button', 'tickloom-notification-promo-bars' ); ?></label></p>
+                    <?php self::field( 'checkout_label', __( 'Checkout button label', 'tickloom-notification-promo-bars' ), $config['checkout_label'] ?? '', 'text', 120 ); ?>
+                    <p class="description"><?php esc_html_e( 'Leave blank to use Checkout. The summary shows the current quantity and WooCommerce cart total when the cart has items.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <p><label><input type="checkbox" name="cart_cross_sell" value="1" <?php checked( '1', self::value( 'cart_cross_sell', self::$submitted ? '' : ( ! empty( $config['cart_cross_sell'] ) ? '1' : '' ) ) ); ?>> <?php esc_html_e( 'Show one complementary product from WooCommerce cross-sells', 'tickloom-notification-promo-bars' ); ?></label></p>
+                    <p class="description"><?php esc_html_e( 'Configure cross-sells in the product’s Linked Products tab. The suggestion links to its product page and never adds items automatically. Cart content is visible on the site, not in the unsaved preview.', 'tickloom-notification-promo-bars' ); ?></p>
                     <h3><?php esc_html_e( 'Free shipping', 'tickloom-notification-promo-bars' ); ?></h3>
                     <?php self::select( 'shipping_goal_mode', __( 'Free shipping goal mode', 'tickloom-notification-promo-bars' ), $config['shipping_goal_mode'] ?? 'manual', array(
                         'manual' => __( 'Manual amount', 'tickloom-notification-promo-bars' ),
@@ -719,7 +727,7 @@ final class Admin {
                     <?php self::field( 'shipping_goal', __( 'Manual free shipping amount', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
                     <p class="description"><?php esc_html_e( 'In manual mode the shop currency amount is optional and is compared with the cart subtotal after discounts, before tax and shipping. Automatic mode uses the destination zone and its native minimum, and waits for a known destination and a single eligible method. It does not alter checkout.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php else : ?>
-                    <p class="description"><?php esc_html_e( 'Activate WooCommerce to use free shipping goals and discount buttons.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'Activate WooCommerce to use cart summaries, cross-sells, free shipping goals and discount buttons.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
                 <?php if ( Woo_Coupon::available() || ! empty( $config['woo_coupon_id'] ) ) : ?>
                     <h3><?php esc_html_e( 'Discount button', 'tickloom-notification-promo-bars' ); ?></h3>
@@ -898,6 +906,18 @@ final class Admin {
             ?>
             <fieldset class="tickloom-pb-button-styles">
                 <legend><?php echo esc_html( $heading ); ?></legend>
+                <?php if ( 'cta' === $button ) : ?>
+                    <div class="tickloom-pb-cta-presets" data-tickloom-cta-presets="<?php echo esc_attr( wp_json_encode( Campaign::cta_presets() ) ); ?>">
+                        <?php self::select( 'cta_style_preset', __( 'CTA button template', 'tickloom-notification-promo-bars' ), Campaign::cta_preset_for( $style ), array(
+                            '' => __( 'Custom (use the values below)', 'tickloom-notification-promo-bars' ),
+                            'solid-blue' => __( 'Solid blue', 'tickloom-notification-promo-bars' ),
+                            'white-outline' => __( 'White with a navy outline', 'tickloom-notification-promo-bars' ),
+                            'berry-pill' => __( 'Berry pill', 'tickloom-notification-promo-bars' ),
+                            'checkout-green' => __( 'Checkout green', 'tickloom-notification-promo-bars' ),
+                        ) ); ?>
+                        <p class="description"><?php esc_html_e( 'The template fills the appearance controls only. It does not change the button text or its destination. Choose Custom to keep your own settings.', 'tickloom-notification-promo-bars' ); ?></p>
+                    </div>
+                <?php endif; ?>
                 <div class="tickloom-pb-fields">
                     <?php
                     self::button_color( $button . '_color', __( 'Label color', 'tickloom-notification-promo-bars' ), $style['color'] ?? '', $ink );

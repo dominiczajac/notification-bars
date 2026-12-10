@@ -103,3 +103,11 @@ img.tickloom-pb-timer { object-fit: contain; }
 .tickloom-pb-preview-page { margin: 0; color: #23324a; font: 1rem system-ui, sans-serif; }
 .tickloom-pb-preview-heading { padding: .6rem 1rem; background: #e6ebf0; font-weight: 650; }
 .tickloom-pb-preview-content { min-height: 7rem; padding: 0 1rem; }
+
+.tickloom-pb-cart, .tickloom-pb-cross-sell {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--pb-align);
+    max-width: 100%; min-width: 0; gap: .35rem .7rem; overflow-wrap: anywhere;
+}
+.tickloom-pb-cart[hidden], .tickloom-pb-cross-sell[hidden], .tickloom-pb-shipping[hidden] { display: none; }
+.tickloom-pb-cart-total { font-variant-numeric: tabular-nums; }
+.tickloom-pb-cross-sell-link { color: inherit; text-decoration: underline; text-underline-offset: .15em; }

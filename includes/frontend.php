@@ -244,6 +244,18 @@ final class Frontend {
                     : __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
             );
         }
+        if ( ! $snapshot && function_exists( 'wc_get_checkout_url' ) && ( ! empty( $winner['cart_summary'] ) || ! empty( $winner['cart_cross_sell'] ) ) ) {
+            $presentation['cartBar'] = array(
+                'url' => wp_make_link_relative( rest_url( 'wc/store/v1/cart' ) ),
+                'summary' => ! empty( $winner['cart_summary'] ),
+                'crossSell' => ! empty( $winner['cart_cross_sell'] ),
+                'checkout' => esc_url_raw( wc_get_checkout_url(), array( 'http', 'https' ) ),
+                'checkoutLabel' => ( $winner['checkout_label'] ?? '' ) ?: __( 'Checkout', 'tickloom-notification-promo-bars' ),
+                /* translators: 1: item quantity in the cart, 2: current cart total in the shop currency. */
+                'cartText' => __( 'Your cart (%1$s) · %2$s', 'tickloom-notification-promo-bars' ),
+                'recommendation' => __( 'Pairs well with your cart', 'tickloom-notification-promo-bars' ),
+            );
+        }
         if ( ! $snapshot ) {
             $coupon = ! empty( $winner['woo_coupon_id'] ) ? Woo_Coupon::offer( (int) $winner['woo_coupon_id'] ) : array();
             if ( $coupon ) {

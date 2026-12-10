@@ -13,17 +13,19 @@ final class Woo_Shipping {
     }
 
     public static function cart_response( $response, $handler, \WP_REST_Request $request ) {
+        $shipping = '1' === $request->get_header( 'x_tickloom_shipping' );
+        $cart = '1' === $request->get_header( 'x_tickloom_cart' );
         if ( '/wc/store/v1/cart' !== $request->get_route() || 'GET' !== $request->get_method()
-            || '1' !== $request->get_header( 'x_tickloom_shipping' )
-            || ! $response instanceof \WP_REST_Response || 200 !== $response->get_status()
-            || ! function_exists( 'WC' ) || ! WC()->cart ) {
+            || ( ! $shipping && ! $cart ) || ! $response instanceof \WP_REST_Response || 200 !== $response->get_status() ) {
             return $response;
         }
-        $data = $response->get_data();
-        if ( is_array( $data ) ) {
-            $data['tickloom_promo_bars_shipping'] = self::position( $data );
-            $response->set_data( $data );
-            $response->header( 'Cache-Control', 'private, no-store, max-age=0' );
+        $response->header( 'Cache-Control', 'private, no-store, max-age=0' );
+        if ( $shipping && function_exists( 'WC' ) && WC()->cart ) {
+            $data = $response->get_data();
+            if ( is_array( $data ) ) {
+                $data['tickloom_promo_bars_shipping'] = self::position( $data );
+                $response->set_data( $data );
+            }
         }
         return $response;
     }
