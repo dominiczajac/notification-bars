@@ -638,12 +638,10 @@ with sync_playwright() as playwright:
         controls.get_by_label('Font size').select_option(size)
         controls.get_by_label('Font weight').select_option(weight)
     admin.locator('#tickloom-pb-css').evaluate("(textarea) => { const editor = textarea.nextElementSibling?.CodeMirror; if (editor) editor.setValue('border-radius: 12px;'); else textarea.value = 'border-radius: 12px;'; }")
-    admin.get_by_role('button', name='Refresh preview').click()
-    preview = admin.frame_locator('iframe[name="tickloom_pb_preview"]').locator('.tickloom-pb-bar')
+    preview = admin.frame_locator('[data-preview-stage] iframe:not(.tickloom-preview-pending)').locator('.tickloom-pb-bar')
     expect(preview).to_be_visible()
     expect(preview).to_have_attribute('data-alignment', 'right')
-    check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
-          'The unsaved preview uses the same renderer and scoped CSS')
+    expect(preview).to_have_css('border-top-left-radius', '12px')
     check_button_styles(preview)
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_text('↗')
     check(preview.locator('.tickloom-pb-cta').evaluate("""cta => {
@@ -654,7 +652,6 @@ with sync_playwright() as playwright:
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
     hide_close = admin.get_by_role('checkbox', name='Hide close button')
     hide_close.check()
-    admin.get_by_role('button', name='Refresh preview').click()
     expect(preview).to_have_class(re.compile('tickloom-pb-no-close'))
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
     hide_close.uncheck()

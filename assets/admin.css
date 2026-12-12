@@ -37,10 +37,6 @@
 @media (max-width: 900px) { .tickloom-pb-admin-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .tickloom-pb-fields { grid-template-columns: minmax(0, 1fr); } }
 .tickloom-pb-day { display: inline-block; margin: 4px 10px 4px 0; }
-.tickloom-pb-preview { overflow-x: auto; }
-.tickloom-pb-preview iframe { display: block; margin-top: 10px; width: 320px; height: 220px; border: 1px solid #dcdcde; }
-.tickloom-pb-preview:has(.tickloom-pb-preview-768:checked) iframe { width: 768px; }
-.tickloom-pb-preview:has(.tickloom-pb-preview-1280:checked) iframe { width: 1280px; }
 .tickloom-pb-campaign-list li { flex-wrap: wrap; }
 .tickloom-pb-campaign-list li form { flex: 0 0 100%; display: flex; gap: 5px; flex-wrap: wrap; }
 
