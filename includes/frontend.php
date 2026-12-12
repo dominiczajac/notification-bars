@@ -228,6 +228,9 @@ final class Frontend {
                 $presentation['ctaLabel'] = __( 'See offer', 'tickloom-notification-promo-bars' );
             }
         }
+        if ( ! $snapshot && ! empty( $winner['hide_for_subscribers'] ) && Forms::signups_available() ) {
+            $presentation['hideForSubscribers'] = true;
+        }
         $goal = $winner['shipping_goal'] ?? '';
         $automatic = 'automatic' === ( $winner['shipping_goal_mode'] ?? '' );
         if ( ( $automatic || ( is_string( $goal ) && '' !== $goal ) ) && function_exists( 'wc_get_price_decimals' ) ) {

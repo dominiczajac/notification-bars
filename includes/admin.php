@@ -595,6 +595,10 @@ final class Admin {
                 <?php self::field( 'priority', __( 'Priority', 'tickloom-notification-promo-bars' ), (string) ( $config['priority'] ?? 0 ), 'number' ); ?>
                 <p class="description"><?php esc_html_e( 'The highest priority wins. If priorities match, the earliest campaign wins.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php self::device_settings( $config ); ?>
+                <?php if ( Forms::signups_available() ) : ?>
+                    <input type="hidden" name="subscriber_controls" value="1">
+                    <p><label><input type="checkbox" name="hide_for_subscribers" value="1" <?php checked( '1', self::value( 'hide_for_subscribers', isset( self::$submitted['subscriber_controls'] ) || empty( $config['hide_for_subscribers'] ) ? '' : '1' ) ); ?>> <?php esc_html_e( 'Hide for subscribers in this browser', 'tickloom-notification-promo-bars' ); ?></label></p>
+                <?php endif; ?>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'dismissal', __( 'Remember dismissal', 'tickloom-notification-promo-bars' ), $config['dismissal'] ?? 'session', array( 'page' => __( 'This page only (no browser storage)', 'tickloom-notification-promo-bars' ), 'session' => __( 'This tab session', 'tickloom-notification-promo-bars' ), 'ttl' => __( 'For a set number of hours', 'tickloom-notification-promo-bars' ) ) ); ?>
                     <?php self::field( 'ttl_hours', __( 'Hours remembered in this browser', 'tickloom-notification-promo-bars' ), (string) ( ( $config['ttl_hours'] ?? 0 ) ?: 24 ), 'number' ); ?>
