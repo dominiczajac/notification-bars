@@ -18,6 +18,8 @@ function check( bool $value, string $description ): void {
 }
 
 $zone = new DateTimeZone( 'Europe/Warsaw' );
+check( Campaign::valid_name( str_repeat( 'ż', 160 ) ) && ! Campaign::valid_name( str_repeat( 'ż', 161 ) ),
+    'Localized names use the same character limit in the shared draft flow and in the editor.' );
 check( 0 === Campaign::scroll_after( '' ) && 0 === Campaign::scroll_after( '0' )
     && 600 === Campaign::scroll_after( '600' ) && 99999 === Campaign::scroll_after( '99999' ), 'Scroll settings accept an immediate default and whole-pixel thresholds.' );
 foreach ( array( '-1', '1.5', '100000', '1e3' ) as $bad_scroll ) {

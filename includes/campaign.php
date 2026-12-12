@@ -611,6 +611,10 @@ final class Campaign {
         return ! $config['start'] || ! $config['end'] || $config['end'] > $config['start'];
     }
 
+    public static function valid_name( string $name ): bool {
+        return 1 === preg_match( '/\A.{0,160}\z/us', $name );
+    }
+
     public static function text( array $input, string $key ): string {
         $value = $input[ $key ] ?? '';
         if ( ! is_string( $value ) ) {

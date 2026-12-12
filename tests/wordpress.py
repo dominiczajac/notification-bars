@@ -142,6 +142,17 @@ def save_campaign(page):
     expect(page.get_by_text('Campaign saved.', exact=True)).to_be_visible()
 
 
+def authenticate(context, username, password):
+    # Share WordPress's native cookies without depending on delayed login-field focus.
+    login_url = base + '/wp-login.php'
+    assert context.request.get(login_url).ok, 'WordPress must serve the test login page'
+    response = context.request.post(login_url, form={
+        'log': username, 'pwd': password, 'wp-submit': 'Log In',
+        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
+    })
+    assert response.ok and '/wp-admin/' in response.url, 'WordPress must authenticate the fixture user'
+
+
 with sync_playwright() as playwright:
     engine = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
     assert engine in ('chromium', 'firefox', 'webkit')
@@ -183,15 +194,7 @@ with sync_playwright() as playwright:
     check(invalid.status == 400, 'Resolver rejects a malformed correlation token')
 
     admin = browser.new_context(viewport={'width': 1200, 'height': 1000}).new_page()
-    # Share WordPress's real login cookies with the browser without depending on login-page scripts.
-    login_url = base + '/wp-login.php'
-    check(admin.context.request.get(login_url).ok, 'WordPress serves the test login page')
-    authenticated = admin.context.request.post(login_url, form={
-        'log': editor, 'pwd': editor_password, 'wp-submit': 'Log In',
-        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
-    })
-    check(authenticated.ok and '/wp-admin/' in authenticated.url,
-          'WordPress authenticates the test administrator')
+    authenticate(admin.context, editor, editor_password)
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-notification-promo-bars') history.replaceState(null, '', location.href + '#tickloom-all');")
     tabbed = admin.context.new_page()
     tabbed.goto(screen)
@@ -223,7 +226,7 @@ with sync_playwright() as playwright:
     expect(companion.get_by_role('link').locator('img')).to_have_count(2)
     expect(companion.locator('.tickloom-companion-status--inactive')).to_have_count(2)
     expect(companion.get_by_text('Inactive', exact=True)).to_have_count(2)
-    expect(tabbed.get_by_role('region', name='Share your experience with Tickloom Notification & Promo Bars')).to_have_count(0)
+    expect(tabbed.locator('[data-tickloom-review-card], #tickloom-review-links')).to_have_count(0)
     general.focus()
     general.press('ArrowRight')
     expect(appearance).to_be_focused()
@@ -240,25 +243,40 @@ with sync_playwright() as playwright:
     check(True, 'The campaign navigation link opens the troubleshooting screen')
     tabbed.close()
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
-    reviewer = browser.new_context()
+    reviewer = browser.new_context(java_script_enabled=False)
+    authenticate(reviewer, auth['username'], auth['password'])
     review_page = reviewer.new_page()
-    review_page.goto(base + '/wp-login.php')
-    review_page.locator('#user_login').fill(auth['username'])
-    review_page.locator('#user_pass').fill(auth['password'])
-    review_page.locator('#wp-submit').click()
-    review_page.wait_for_url('**/wp-admin/**')
+    review_screen = screen
+    review_key = 'tickloom_pb_review_prompt_v2'
+    review_name = 'Tickloom Notification & Promo Bars'
     review_page.goto(base + '/wp-admin/options-general.php')
-    prompt = review_page.get_by_role('region', name='Share your experience with Tickloom Notification & Promo Bars')
-    expect(prompt.get_by_role('link', name='Rate plugin')).to_have_attribute('href', f'https://wordpress.org/support/plugin/{slug}/reviews/#new-post')
-    expect(prompt.locator('.tickloom-review-stars')).to_have_text('☆☆☆☆☆')
-    expect(prompt.get_by_role('button', name='Already rated')).to_be_visible()
-    expect(prompt.get_by_role('button', name='Dismiss review notice')).to_be_visible()
-    prompt.get_by_role('button', name='Already rated').click()
-    expect(prompt).to_be_hidden()
+    expect(review_page.locator('[data-tickloom-review-card], #tickloom-review-links')).to_have_count(0)
+    review_page.goto(review_screen)
+    expect(review_page.locator('[data-tickloom-review-card]')).to_have_count(0)
+    expect(review_page.locator('#tickloom-review-links')).to_be_visible()
+    review_page.goto(base + '/wp-admin/index.php')
+    review_page.locator('#tickloom_pb_quick_create').get_by_role('button', name='Create and publish bar').press('Enter')
+    review_page.wait_for_url('**&saved=1')
+    expect(review_page.locator('[data-tickloom-review-card]')).to_have_count(0)
+    review_post = int(parse_qs(urlsplit(review_page.url).query)['edit'][0])
+    review_user = '--user=' + auth['username']
+    assert wp(review_user, 'eval', f'echo (int) (get_user_option("{review_key}")["candidate"] ?? 0);') == str(review_post)
+    review_page.goto(review_screen)
+    expect(review_page.locator('[data-tickloom-review-card]')).to_have_count(0)
+    wp(review_user, 'eval', f'if (empty(get_user_option("{review_key}")["used_at"])) {{ WP_CLI::error("A return after publication must qualify"); }} '
+       f'update_user_option(get_current_user_id(), "{review_key}", ["used_at" => time()-7*DAY_IN_SECONDS]);')
     review_page.reload()
-    expect(review_page.get_by_role('region', name='Share your experience with Tickloom Notification & Promo Bars')).to_have_count(0)
+    prompt = review_page.get_by_role('region', name=f'Have you used {review_name} on your site?')
+    expect(prompt).to_be_visible()
+    expect(prompt.get_by_role('button', name='Remind me later')).to_be_visible()
+    expect(prompt.locator('.tickloom-review-stars')).to_have_count(0)
+    prompt.get_by_role('button', name='Already reviewed').press('Enter')
+    expect(review_page.locator('#tickloom-review-links').get_by_role('status')).to_have_text('Review preference saved.')
+    review_page.goto(review_screen)
+    expect(prompt).to_have_count(0)
     reviewer.close()
-    check(True, 'Only site administrators can persist the private review reminder')
+    wp('post', 'delete', str(review_post), '--force')
+    check(True, 'The review card is limited to ready campaigns and their main screen, with a seven-day wait and native confirmation')
     dashboard = base + '/wp-admin/index.php'
     fallback = browser.new_context(java_script_enabled=False, storage_state=admin.context.storage_state()).new_page()
     fallback.goto(dashboard)
@@ -381,11 +399,7 @@ with sync_playwright() as playwright:
     subscriber = 'bars-subscriber-' + suffix
     wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
     restricted = browser.new_context().new_page()
-    restricted.goto(base + '/wp-login.php')
-    restricted.locator('#user_login').fill(subscriber)
-    restricted.locator('#user_pass').fill(editor_password)
-    restricted.locator('#wp-submit').click()
-    restricted.wait_for_url('**/wp-admin/**')
+    authenticate(restricted.context, subscriber, editor_password)
     restricted.goto(dashboard)
     expect(restricted.locator('#tickloom_pb_quick_create')).to_have_count(0)
     check(True, 'The Dashboard quick-create widget is hidden from subscribers')
@@ -1109,11 +1123,7 @@ with sync_playwright() as playwright:
     check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
           'Unchecking Pause activates an old draft without creating a new campaign')
     settings_admin = browser.new_page()
-    settings_admin.goto(base + '/wp-login.php')
-    settings_admin.locator('#user_login').fill(auth['username'])
-    settings_admin.locator('#user_pass').fill(auth['password'])
-    settings_admin.locator('#wp-submit').click()
-    settings_admin.wait_for_url('**/wp-admin/**')
+    authenticate(settings_admin.context, auth['username'], auth['password'])
     settings_admin.goto(screen)
     analytics_form = settings_admin.locator('form:has(input[name="action"][value="tickloom_pb_datalayer_setting"])')
     values = analytics_form.evaluate('form => Object.fromEntries(new FormData(form))')

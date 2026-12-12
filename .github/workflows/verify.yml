@@ -41,6 +41,8 @@ jobs:
           php -l tickloom-notification-promo-bars.php
           php -l uninstall.php
           php tests/campaign.php
+          php tests/admin-review.php
+          php tests/admin-review.php sqlite
           php tests/url-rules.php
           php tests/cross-sell.php
           node --check assets/bar.js
