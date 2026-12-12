@@ -183,11 +183,15 @@ with sync_playwright() as playwright:
     check(invalid.status == 400, 'Resolver rejects a malformed correlation token')
 
     admin = browser.new_context(viewport={'width': 1200, 'height': 1000}).new_page()
-    admin.goto(base + '/wp-login.php')
-    admin.locator('#user_login').fill(editor)
-    admin.locator('#user_pass').fill(editor_password)
-    admin.locator('#wp-submit').click()
-    admin.wait_for_url('**/wp-admin/**')
+    # Share WordPress's real login cookies with the browser without depending on login-page scripts.
+    login_url = base + '/wp-login.php'
+    check(admin.context.request.get(login_url).ok, 'WordPress serves the test login page')
+    authenticated = admin.context.request.post(login_url, form={
+        'log': editor, 'pwd': editor_password, 'wp-submit': 'Log In',
+        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
+    })
+    check(authenticated.ok and '/wp-admin/' in authenticated.url,
+          'WordPress authenticates the test administrator')
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-notification-promo-bars') history.replaceState(null, '', location.href + '#tickloom-all');")
     tabbed = admin.context.new_page()
     tabbed.goto(screen)
@@ -198,7 +202,15 @@ with sync_playwright() as playwright:
     woo_tab = tabbed.get_by_role('tab', name='WooCommerce', exact=True)
     woo_tab.click()
     woo_panel = tabbed.get_by_role('tabpanel', name='WooCommerce', exact=True)
-    expect(woo_panel.get_by_text('Activate WooCommerce to use free shipping goals and discount buttons.')).to_be_visible()
+    expect(woo_panel.get_by_text('Activate WooCommerce to use cart summaries, cross-sells, free shipping goals and discount buttons.')).to_be_visible()
+    appearance.click()
+    cta_template = tabbed.get_by_label('CTA button template')
+    cta_template.select_option('berry-pill')
+    expect(tabbed.locator('[name="cta_radius"]')).to_have_value('48')
+    expect(tabbed.locator('[name="cta_background"]')).to_have_value('#9b2549')
+    tabbed.locator('[name="cta_radius"]').fill('11')
+    expect(cta_template).to_have_value('')
+    woo_tab.click()
     expect(tabbed.locator('#tickloom-panel-integrations')).to_be_hidden()
     general.click()
     companion = tabbed.get_by_role('region', name='Other Tickloom plugins')
@@ -645,12 +657,10 @@ with sync_playwright() as playwright:
         controls.get_by_label('Font size').select_option(size)
         controls.get_by_label('Font weight').select_option(weight)
     admin.locator('#tickloom-pb-css').evaluate("(textarea) => { const editor = textarea.nextElementSibling?.CodeMirror; if (editor) editor.setValue('border-radius: 12px;'); else textarea.value = 'border-radius: 12px;'; }")
-    admin.get_by_role('button', name='Refresh preview').click()
-    preview = admin.frame_locator('iframe[name="tickloom_pb_preview"]').locator('.tickloom-pb-bar')
-    expect(preview).to_be_visible()
-    expect(preview).to_have_attribute('data-alignment', 'right')
-    check(preview.evaluate("bar => getComputedStyle(bar).borderTopLeftRadius") == '12px',
-          'The unsaved preview uses the same renderer and scoped CSS')
+    preview = admin.frame_locator('[data-preview-stage] iframe:not(.tickloom-preview-pending)').locator('.tickloom-pb-bar')
+    expect(preview).to_be_visible(timeout=15000)
+    expect(preview).to_have_attribute('data-alignment', 'right', timeout=15000)
+    expect(preview).to_have_css('border-top-left-radius', '12px', timeout=15000)
     check_button_styles(preview)
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_text('↗')
     check(preview.locator('.tickloom-pb-cta').evaluate("""cta => {
@@ -661,8 +671,7 @@ with sync_playwright() as playwright:
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
     hide_close = admin.get_by_role('checkbox', name='Hide close button')
     hide_close.check()
-    admin.get_by_role('button', name='Refresh preview').click()
-    expect(preview).to_have_class(re.compile('tickloom-pb-no-close'))
+    expect(preview).to_have_class(re.compile('tickloom-pb-no-close'), timeout=15000)
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_count(0)
     hide_close.uncheck()
     expect(admin.locator('select[name="campaign_status"]')).to_have_count(0)

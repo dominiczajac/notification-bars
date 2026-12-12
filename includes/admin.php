@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/admin-suite.php';
+require_once __DIR__ . '/admin-design-preview.php';
 require_once __DIR__ . '/presets.php';
 
 final class Admin {
@@ -23,6 +24,9 @@ final class Admin {
         add_action( 'admin_menu', array( self::class, 'menu' ) );
         add_action( 'wp_dashboard_setup', array( self::class, 'register_dashboard_widget' ) );
         add_action( 'admin_post_tickloom_pb_save', array( self::class, 'save' ) );
+        add_action( 'admin_post_tickloom_pb_design_preview', static function (): void {
+            self::process_save( false, true );
+        } );
         add_action( 'admin_post_tickloom_pb_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_pb_cleanup_setting', array( self::class, 'cleanup_setting' ) );
         add_action( 'admin_post_tickloom_pb_datalayer_setting', array( self::class, 'datalayer_setting' ) );
@@ -89,6 +93,7 @@ final class Admin {
             wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
             wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), array(), VERSION, true );
             wp_enqueue_script( SLUG . '-admin-presets', plugins_url( 'assets/admin-presets.js', FILE ), array( SLUG . '-admin' ), VERSION, true );
+            Design_Preview::assets();
             $editor = wp_enqueue_code_editor( array( 'type' => 'text/css', 'codemirror' => array( 'lint' => false ) ) );
             if ( $editor ) {
                 wp_add_inline_script( 'code-editor', 'document.addEventListener("DOMContentLoaded", function () { if (document.getElementById("tickloom-pb-css")) wp.codeEditor.initialize("tickloom-pb-css", ' . wp_json_encode( $editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); });' );
@@ -166,7 +171,7 @@ final class Admin {
     public static function privacy(): void {
         wp_add_privacy_policy_content(
             'Tickloom Notification & Promo Bars',
-            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. If enabled, the analytics data layer adds bar view, link click and close events with campaign ID and variant to the page. A site-installed tag manager may send these events to third parties, subject to your consent configuration. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
+            wpautop( esc_html__( 'The browser requests the active promo bar from this site using the page path and, where available, the public page or post ID. Optional UTM and referrer rules use campaign parameters or the referring hostname. New or returning audience targeting uses a site marker in local storage and a classification for the browser tab. Optional local statistics count visible displays and clicks without visitor identifiers. A/B tests remember the trial variant in the current tab. The dismissal setting can remember a closure only on this page, for the current tab or in local storage for a limited time. If enabled, the analytics data layer adds bar view, link click and close events with campaign ID and variant to the page. A site-installed tag manager may send these events to third parties, subject to your consent configuration. The optional cart summary and cross-sell read the relevant fields from the same-site WooCommerce Store API using the existing WooCommerce session. They do not add items or send cart data to Tickloom. Review whether these features require consent and explain the actual configuration on your site.', 'tickloom-notification-promo-bars' ) )
         );
     }
 
@@ -268,19 +273,18 @@ final class Admin {
         return wp_unslash( $_POST[ $key ] );
     }
 
-    private static function process_save( bool $in_editor ): void {
+    private static function process_save( bool $in_editor, bool $preview = false ): void {
         self::require_access();
         self::require_post();
         $input = array();
         $id = false;
-        $preview = false;
         try {
             $input = self::form_values();
             $id = filter_var( Campaign::text( $input, 'campaign_id' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
             $revision = filter_var( Campaign::text( $input, 'config_revision' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
             $name = sanitize_text_field( Campaign::text( $input, 'campaign_name' ) );
             $legacy_status = Campaign::text( $input, 'campaign_status' );
-            $preview = '1' === ( $input['preview_campaign'] ?? '' );
+            $preview = $preview || '1' === ( $input['preview_campaign'] ?? '' );
             $post = $id ? Repository::get( $id ) : null;
             if ( false === $id || false === $revision || ( $id && ! $post ) ) {
                 throw new InvalidArgumentException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
@@ -329,7 +333,8 @@ final class Admin {
             'schedule', 'starts_at', 'ends_at', 'start_fold', 'end_fold', 'weekly_from', 'weekly_to',
             'target_posts', 'include_paths', 'exclude_paths', 'visit_audience', 'referrer_host', 'scroll_after', 'shipping_goal', 'shipping_goal_mode', 'woo_coupon_id', 'signup_popup', 'new_tab', 'dismissal', 'ttl_hours',
             'custom_css', 'include_countdown', 'countdown_id', 'shared_timer', 'remove_shared_popup', 'button_style_controls', 'alignment',
-            'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color' );
+            'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y', 'cta_border_width', 'cta_border_color', 'cta_style_preset',
+            'cart_bar_controls', 'cart_summary', 'cart_cross_sell_product', 'checkout_label' );
         $fields = array_merge( $fields, Campaign::UTM_KEYS, Forms::FIELDS );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
             $fields[] = 'cta_' . $key;
@@ -360,22 +365,28 @@ final class Admin {
     }
 
     private static function preview( array $config ): void {
-        nocache_headers();
-        header( 'Content-Type: text/html; charset=UTF-8' );
-        header( 'Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'' );
+        Design_Preview::headers();
+        Design_Preview::assets();
+        if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) ) {
+            $config = array_filter( $config['variant'] ?? array(), 'strlen' ) + $config;
+        }
         $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ), true );
         wp_enqueue_style( SLUG . '-preview', plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
         wp_enqueue_script( SLUG . '-preview', plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
         ?>
         <!doctype html><html <?php language_attributes(); ?>><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?></title>
-        <?php wp_print_styles( array( SLUG . '-preview' ) ); ?></head>
-        <body class="tickloom-pb-preview-page"><div data-tickloom-pb-header hidden></div>
+        <?php Design_Preview::print_styles( array( SLUG . '-preview' ) ); ?></head>
+        <body class="tickloom-pb-preview-page tickloom-preview-document" data-tickloom-preview-document><div data-tickloom-pb-header hidden></div>
         <header class="tickloom-pb-preview-heading"><?php esc_html_e( 'Example site header', 'tickloom-notification-promo-bars' ); ?></header>
-        <main class="tickloom-pb-preview-content"><p><?php esc_html_e( 'Example page content', 'tickloom-notification-promo-bars' ); ?></p><div data-tickloom-pb-inline="1" hidden></div></main>
+        <main class="tickloom-pb-preview-content tickloom-preview-document-main">
+            <h1><?php esc_html_e( 'Example page content', 'tickloom-notification-promo-bars' ); ?></h1>
+            <div data-tickloom-pb-inline="1" hidden></div>
+            <p class="tickloom-preview-bar-hidden"><?php esc_html_e( 'The bar is hidden at this width or has been dismissed.', 'tickloom-notification-promo-bars' ); ?></p>
+        </main>
         <div id="tickloom-pb-slot" hidden data-label="<?php esc_attr_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?>"
          data-close="<?php esc_attr_e( 'Dismiss announcement', 'tickloom-notification-promo-bars' ); ?>" data-preview="<?php echo esc_attr( wp_json_encode( $preview ) ); ?>"></div>
-         <?php wp_print_scripts( array( SLUG . '-preview' ) ); ?></body></html>
+         <?php Design_Preview::print_scripts( array( SLUG . '-preview' ) ); ?></body></html>
         <?php
     }
 
@@ -582,7 +593,7 @@ final class Admin {
                 <h2><?php esc_html_e( 'Appearance', 'tickloom-notification-promo-bars' ); ?></h2>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'position', __( 'Position', 'tickloom-notification-promo-bars' ), $config['position'] ?? 'bottom', array( 'bottom' => __( 'Bottom', 'tickloom-notification-promo-bars' ), 'top' => __( 'Top', 'tickloom-notification-promo-bars' ), 'header' => __( 'In page flow above the header', 'tickloom-notification-promo-bars' ), 'block' => __( 'In a Tickloom Promo Bar block', 'tickloom-notification-promo-bars' ) ) ); ?>
-                    <p class="description"><?php esc_html_e( 'In-flow bars move the page content instead of covering it. Choose the 320 px preview to check mobile wrapping. For block placement, insert a Tickloom Promo Bar block and enter this campaign ID.', 'tickloom-notification-promo-bars' ); ?> <?php echo esc_html( $post ? (string) $post->ID : '' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'In-flow bars move the page content instead of covering it. Choose the mobile preview to check wrapping. For block placement, insert a Tickloom Promo Bar block and enter this campaign ID.', 'tickloom-notification-promo-bars' ); ?> <?php echo esc_html( $post ? (string) $post->ID : '' ); ?></p>
                     <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), $config['preset'] ?? 'midnight', Presets::builtins() ); ?>
                 </div>
                 <?php self::color_settings( $config ); ?>
@@ -603,6 +614,10 @@ final class Admin {
                 <?php self::field( 'priority', __( 'Priority', 'tickloom-notification-promo-bars' ), (string) ( $config['priority'] ?? 0 ), 'number' ); ?>
                 <p class="description"><?php esc_html_e( 'The highest priority wins. If priorities match, the earliest campaign wins.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php self::device_settings( $config ); ?>
+                <?php if ( Forms::signups_available() ) : ?>
+                    <input type="hidden" name="subscriber_controls" value="1">
+                    <p><label><input type="checkbox" name="hide_for_subscribers" value="1" <?php checked( '1', self::value( 'hide_for_subscribers', isset( self::$submitted['subscriber_controls'] ) || empty( $config['hide_for_subscribers'] ) ? '' : '1' ) ); ?>> <?php esc_html_e( 'Hide for subscribers in this browser', 'tickloom-notification-promo-bars' ); ?></label></p>
+                <?php endif; ?>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'dismissal', __( 'Remember dismissal', 'tickloom-notification-promo-bars' ), $config['dismissal'] ?? 'session', array( 'page' => __( 'This page only (no browser storage)', 'tickloom-notification-promo-bars' ), 'session' => __( 'This tab session', 'tickloom-notification-promo-bars' ), 'ttl' => __( 'For a set number of hours', 'tickloom-notification-promo-bars' ) ) ); ?>
                     <?php self::field( 'ttl_hours', __( 'Hours remembered in this browser', 'tickloom-notification-promo-bars' ), (string) ( ( $config['ttl_hours'] ?? 0 ) ?: 24 ), 'number' ); ?>
@@ -622,7 +637,7 @@ final class Admin {
                     ?></textarea></label></p>
                     <?php self::field_error( $rule_field ); ?>
                 <?php endforeach; ?>
-                <p class="description"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions always take precedence.', 'tickloom-notification-promo-bars' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Use one rule per line. Examples: 123, exact /offers, prefix /shop, a full URL from this site, or regex ^/offers/[a-z-]+$. A URL is saved as an exact path, without tracking parameters or fragments. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions always take precedence.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php self::select( 'visit_audience', __( 'Visitor audience', 'tickloom-notification-promo-bars' ), $config['visit_audience'] ?? 'all', array(
                     'all' => __( 'All visitors', 'tickloom-notification-promo-bars' ),
                     'new' => __( 'First visit in this browser', 'tickloom-notification-promo-bars' ),
@@ -720,6 +735,12 @@ final class Admin {
             <div id="tickloom-panel-woocommerce" data-tickloom-panel>
             <section class="tickloom-pb-admin-card"><h2><?php esc_html_e( 'WooCommerce', 'tickloom-notification-promo-bars' ); ?></h2>
                 <?php if ( function_exists( 'WC' ) ) : ?>
+                    <h3><?php esc_html_e( 'Cart and checkout', 'tickloom-notification-promo-bars' ); ?></h3>
+                    <input type="hidden" name="cart_bar_controls" value="1">
+                    <p><label><input type="checkbox" name="cart_summary" value="1" <?php checked( '1', self::value( 'cart_summary', self::$submitted ? '' : ( ! empty( $config['cart_summary'] ) ? '1' : '' ) ) ); ?>> <?php esc_html_e( 'Show cart summary and checkout button', 'tickloom-notification-promo-bars' ); ?></label></p>
+                    <?php self::field( 'checkout_label', __( 'Checkout button label', 'tickloom-notification-promo-bars' ), $config['checkout_label'] ?? '', 'text', 120 ); ?>
+                    <p class="description"><?php esc_html_e( 'Leave blank to use Checkout. The summary shows the current quantity and WooCommerce cart total when the cart has items.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <?php self::cross_sell_picker( $config ); ?>
                     <h3><?php esc_html_e( 'Free shipping', 'tickloom-notification-promo-bars' ); ?></h3>
                     <?php self::select( 'shipping_goal_mode', __( 'Free shipping goal mode', 'tickloom-notification-promo-bars' ), $config['shipping_goal_mode'] ?? 'manual', array(
                         'manual' => __( 'Manual amount', 'tickloom-notification-promo-bars' ),
@@ -728,7 +749,7 @@ final class Admin {
                     <?php self::field( 'shipping_goal', __( 'Manual free shipping amount', 'tickloom-notification-promo-bars' ), $config['shipping_goal'] ?? '', 'text', 14 ); ?>
                     <p class="description"><?php esc_html_e( 'In manual mode the shop currency amount is optional and is compared with the cart subtotal after discounts, before tax and shipping. Automatic mode uses the destination zone and its native minimum, and waits for a known destination and a single eligible method. It does not alter checkout.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php else : ?>
-                    <p class="description"><?php esc_html_e( 'Activate WooCommerce to use free shipping goals and discount buttons.', 'tickloom-notification-promo-bars' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'Activate WooCommerce to use cart summaries, cross-sells, free shipping goals and discount buttons.', 'tickloom-notification-promo-bars' ); ?></p>
                 <?php endif; ?>
                 <?php if ( Woo_Coupon::available() || ! empty( $config['woo_coupon_id'] ) ) : ?>
                     <h3><?php esc_html_e( 'Discount button', 'tickloom-notification-promo-bars' ); ?></h3>
@@ -787,14 +808,14 @@ final class Admin {
 
     private static function preview_panel(): void {
         ?>
-            <section class="tickloom-pb-admin-card tickloom-pb-preview">
-                <h2><?php esc_html_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?></h2>
-                <p><button class="button" type="submit" name="preview_campaign" form="tickloom-pb-editor" value="1" formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" formtarget="tickloom_pb_preview"><?php esc_html_e( 'Refresh preview', 'tickloom-notification-promo-bars' ); ?></button></p>
-                <?php foreach ( array( 320, 768, 1280 ) as $width ) : ?>
-                    <label><input type="radio" class="<?php echo esc_attr( 'tickloom-pb-preview-' . $width ); ?>" name="tickloom_pb_preview_width" form="tickloom-pb-editor" value="<?php echo esc_attr( (string) $width ); ?>" <?php checked( 320, $width ); ?>> <?php echo esc_html( $width . ' px' ); ?></label>
-                <?php endforeach; ?>
-                <iframe name="tickloom_pb_preview" sandbox="allow-scripts" title="<?php esc_attr_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?>"></iframe>
-            </section>
+        <div class="tickloom-pb-admin-card">
+            <?php Design_Preview::panel( 'tickloom-pb-editor', array( array( 'action', 'tickloom_pb_design_preview' ) ), array(
+                'tickloom_preview_variant' => array( __( 'Variant', 'tickloom-notification-promo-bars' ), array(
+                    'a' => __( 'Variant A', 'tickloom-notification-promo-bars' ),
+                    'b' => __( 'Variant B', 'tickloom-notification-promo-bars' ),
+                ) ),
+            ) ); ?>
+        </div>
         <?php
     }
 
@@ -907,6 +928,18 @@ final class Admin {
             ?>
             <fieldset class="tickloom-pb-button-styles">
                 <legend><?php echo esc_html( $heading ); ?></legend>
+                <?php if ( 'cta' === $button ) : ?>
+                    <div class="tickloom-pb-cta-presets" data-tickloom-cta-presets="<?php echo esc_attr( wp_json_encode( Campaign::cta_presets() ) ); ?>">
+                        <?php self::select( 'cta_style_preset', __( 'CTA button template', 'tickloom-notification-promo-bars' ), Campaign::cta_preset_for( $style ), array(
+                            '' => __( 'Custom (use the values below)', 'tickloom-notification-promo-bars' ),
+                            'solid-blue' => __( 'Solid blue', 'tickloom-notification-promo-bars' ),
+                            'white-outline' => __( 'White with a navy outline', 'tickloom-notification-promo-bars' ),
+                            'berry-pill' => __( 'Berry pill', 'tickloom-notification-promo-bars' ),
+                            'checkout-green' => __( 'Checkout green', 'tickloom-notification-promo-bars' ),
+                        ) ); ?>
+                        <p class="description"><?php esc_html_e( 'The template fills the appearance controls only. It does not change the button text or its destination. Choose Custom to keep your own settings.', 'tickloom-notification-promo-bars' ); ?></p>
+                    </div>
+                <?php endif; ?>
                 <div class="tickloom-pb-fields">
                     <?php
                     self::button_color( $button . '_color', __( 'Label color', 'tickloom-notification-promo-bars' ), $style['color'] ?? '', $ink );
@@ -1045,6 +1078,30 @@ final class Admin {
             <p class="description"><?php esc_html_e( 'Install and activate Tickloom Countdown Timers to use a countdown on this bar.', 'tickloom-notification-promo-bars' ); ?></p>
         <?php elseif ( ! $choices ) : ?>
             <p class="description"><?php esc_html_e( 'Create an active timer in Tickloom Countdown Timers first.', 'tickloom-notification-promo-bars' ); ?></p>
+        <?php endif;
+    }
+
+    private static function cross_sell_picker( array $config ): void {
+        $products = Woo_Cross_Sell::choices();
+        $saved = Woo_Cross_Sell::id( $config['cart_cross_sell_product'] ?? 0 );
+        $options = array( '' => __( 'None', 'tickloom-notification-promo-bars' ) );
+        $current = $saved ? (string) $saved : '';
+        if ( ! $saved && ! empty( $config['cart_cross_sell'] ) ) {
+            $current = 'auto';
+            $options['auto'] = __( 'Automatic (existing campaign)', 'tickloom-notification-promo-bars' );
+        }
+        if ( $saved && ! isset( $products[ $saved ] ) ) {
+            $options[ $saved ] = sprintf(
+                /* translators: %d: Saved WooCommerce product ID. */
+                __( 'Previously selected product (#%d) is no longer listed', 'tickloom-notification-promo-bars' ),
+                $saved
+            );
+        }
+        self::select( 'cart_cross_sell_product', __( 'Choose one complementary product', 'tickloom-notification-promo-bars' ), $current, $options + $products );
+        ?>
+        <p class="description"><?php esc_html_e( 'Add cross-sells under Linked Products in WooCommerce. The chosen product appears only when it is a cross-sell for the current cart and is available. The link opens its product page without adding it to the cart.', 'tickloom-notification-promo-bars' ); ?></p>
+        <?php if ( ! $products ) : ?>
+            <p class="description"><?php esc_html_e( 'No published products are linked as cross-sells yet.', 'tickloom-notification-promo-bars' ); ?></p>
         <?php endif;
     }
 

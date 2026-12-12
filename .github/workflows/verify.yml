@@ -43,6 +43,8 @@ jobs:
           php tests/campaign.php
           php tests/admin-review.php
           php tests/admin-review.php sqlite
+          php tests/url-rules.php
+          php tests/cross-sell.php
           node --check assets/bar.js
           node --check assets/admin.js
           node --check assets/admin-presets.js

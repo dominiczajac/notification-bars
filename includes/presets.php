@@ -19,7 +19,7 @@ final class Presets {
         $fields = array( 'preset', 'message_html', 'cta_label', 'cta_url', 'new_tab',
             'color_pickers', 'use_custom_colors', 'background', 'foreground', 'alignment', 'custom_css',
             'button_style_controls', 'close_controls', 'close_symbol', 'hide_close', 'close_x', 'close_y',
-            'cta_border_width', 'cta_border_color' );
+            'cta_border_width', 'cta_border_color', 'cta_style_preset' );
         foreach ( array_keys( Campaign::CTA_SPACING ) as $key ) {
             $fields[] = 'cta_' . $key;
         }

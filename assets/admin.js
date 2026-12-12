@@ -1,6 +1,20 @@
 (function () {
     'use strict';
 
+    const formPicker = document.getElementById('tickloom-form-choice');
+    if (formPicker) {
+        const scope = formPicker.closest('.tickloom-form-settings');
+        const syncForm = () => {
+            const signups = formPicker.value.startsWith('signups:');
+            scope.querySelector('[data-tickloom-external-success]').hidden = signups;
+            const help = scope.querySelector('[data-tickloom-signups-success]');
+            if (help) help.hidden = !signups;
+        };
+        formPicker.addEventListener('change', syncForm);
+        syncForm();
+    }
+
+
     const pickers = document.querySelector('.tickloom-pb-color-pickers');
     if (!pickers) return;
 
@@ -61,6 +75,36 @@
         syncPicker(control);
         pickerLabel.hidden = false;
     });
+
+    const ctaHolder = pickers.form.querySelector('[data-tickloom-cta-presets]');
+    const ctaSelect = fields.cta_style_preset;
+    if (ctaHolder && ctaSelect) {
+        const presets = JSON.parse(ctaHolder.dataset.tickloomCtaPresets);
+        let applying = false;
+        const styleFields = new Set(Object.keys(Object.values(presets)[0] || {}).flatMap(key => ['cta_' + key, 'cta_' + key + '_custom']));
+        ctaSelect.addEventListener('change', () => {
+            const style = presets[ctaSelect.value];
+            if (!style || !Object.hasOwn(presets, ctaSelect.value)) return;
+            applying = true;
+            for (const [key, value] of Object.entries(style)) {
+                const field = fields['cta_' + key];
+                const toggle = fields['cta_' + key + '_custom'];
+                if (!field) continue;
+                if (toggle) toggle.checked = true;
+                field.value = value;
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            applying = false;
+        });
+        const manual = event => {
+            if (!applying && (styleFields.has(event.target.name) || event.target.closest('[data-tickloom-button-color]')?.querySelector('[name^="cta_"]'))) {
+                ctaSelect.value = '';
+            }
+        };
+        pickers.form.addEventListener('input', manual);
+        pickers.form.addEventListener('change', manual);
+        pickers.form.addEventListener('tickloom-pb-preset-applied', () => { ctaSelect.value = ''; });
+    }
 
     const dates = [fields.starts_at, fields.ends_at];
     const weekdays = pickers.form.querySelectorAll('.tickloom-pb-weekdays input[type="checkbox"]');

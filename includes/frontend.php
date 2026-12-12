@@ -228,6 +228,9 @@ final class Frontend {
                 $presentation['ctaLabel'] = __( 'See offer', 'tickloom-notification-promo-bars' );
             }
         }
+        if ( ! $snapshot && ! empty( $winner['hide_for_subscribers'] ) && Forms::signups_available() ) {
+            $presentation['hideForSubscribers'] = true;
+        }
         $goal = $winner['shipping_goal'] ?? '';
         $automatic = 'automatic' === ( $winner['shipping_goal_mode'] ?? '' );
         if ( ( $automatic || ( is_string( $goal ) && '' !== $goal ) ) && function_exists( 'wc_get_price_decimals' ) ) {
@@ -242,6 +245,21 @@ final class Frontend {
                 'remaining' => __( 'Spend %s more to reach the free shipping goal.', 'tickloom-notification-promo-bars' ),
                 'complete' => $automatic ? __( 'Free shipping is available for this cart.', 'tickloom-notification-promo-bars' )
                     : __( 'You reached the free shipping goal.', 'tickloom-notification-promo-bars' ),
+            );
+        }
+        $cross_sell_product = Woo_Cross_Sell::id( $winner['cart_cross_sell_product'] ?? 0 );
+        if ( ! $snapshot && function_exists( 'wc_get_checkout_url' ) && ( ! empty( $winner['cart_summary'] ) || $cross_sell_product || ! empty( $winner['cart_cross_sell'] ) ) ) {
+            $presentation['cartBar'] = array(
+                'url' => wp_make_link_relative( rest_url( 'wc/store/v1/cart' ) ),
+                'summary' => ! empty( $winner['cart_summary'] ),
+                // Cached legacy scripts must not replace a specific choice with their automatic suggestion.
+                'crossSell' => ! $cross_sell_product && ! empty( $winner['cart_cross_sell'] ),
+                'crossSellProduct' => $cross_sell_product,
+                'checkout' => esc_url_raw( wc_get_checkout_url(), array( 'http', 'https' ) ),
+                'checkoutLabel' => ( $winner['checkout_label'] ?? '' ) ?: __( 'Checkout', 'tickloom-notification-promo-bars' ),
+                /* translators: 1: item quantity in the cart, 2: current cart total in the shop currency. */
+                'cartText' => __( 'Your cart (%1$s) · %2$s', 'tickloom-notification-promo-bars' ),
+                'recommendation' => __( 'Pairs well with your cart', 'tickloom-notification-promo-bars' ),
             );
         }
         if ( ! $snapshot ) {
