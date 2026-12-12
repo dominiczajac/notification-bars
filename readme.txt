@@ -3,7 +3,7 @@ Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping b
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.9.1
+Stable tag: 0.10.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -111,6 +111,12 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.10.0 =
+* Show the current WooCommerce cart total and quantity with a direct checkout button.
+* Choose one complementary product from WooCommerce cross-sells and display it only when relevant to the cart.
+* Apply one of four editable CTA button designs.
+* Paste same-site URLs or regular expressions into display rules, one per line.
 
 = 0.9.1 =
 * Open a shared popup on the current eligible page without dropping its URL parameters. A custom button URL still takes priority.
