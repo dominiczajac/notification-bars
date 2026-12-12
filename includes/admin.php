@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/admin-suite.php';
+require_once __DIR__ . '/admin-design-preview.php';
 require_once __DIR__ . '/presets.php';
 
 final class Admin {
@@ -23,6 +24,9 @@ final class Admin {
         add_action( 'admin_menu', array( self::class, 'menu' ) );
         add_action( 'wp_dashboard_setup', array( self::class, 'register_dashboard_widget' ) );
         add_action( 'admin_post_tickloom_pb_save', array( self::class, 'save' ) );
+        add_action( 'admin_post_tickloom_pb_design_preview', static function (): void {
+            self::process_save( false, true );
+        } );
         add_action( 'admin_post_tickloom_pb_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_pb_cleanup_setting', array( self::class, 'cleanup_setting' ) );
         add_action( 'admin_post_tickloom_pb_datalayer_setting', array( self::class, 'datalayer_setting' ) );
@@ -88,6 +92,7 @@ final class Admin {
             wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
             wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), array(), VERSION, true );
             wp_enqueue_script( SLUG . '-admin-presets', plugins_url( 'assets/admin-presets.js', FILE ), array( SLUG . '-admin' ), VERSION, true );
+            Design_Preview::assets();
             $editor = wp_enqueue_code_editor( array( 'type' => 'text/css', 'codemirror' => array( 'lint' => false ) ) );
             if ( $editor ) {
                 wp_add_inline_script( 'code-editor', 'document.addEventListener("DOMContentLoaded", function () { if (document.getElementById("tickloom-pb-css")) wp.codeEditor.initialize("tickloom-pb-css", ' . wp_json_encode( $editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); });' );
@@ -262,19 +267,18 @@ final class Admin {
         return wp_unslash( $_POST[ $key ] );
     }
 
-    private static function process_save( bool $in_editor ): void {
+    private static function process_save( bool $in_editor, bool $preview = false ): void {
         self::require_access();
         self::require_post();
         $input = array();
         $id = false;
-        $preview = false;
         try {
             $input = self::form_values();
             $id = filter_var( Campaign::text( $input, 'campaign_id' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
             $revision = filter_var( Campaign::text( $input, 'config_revision' ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
             $name = sanitize_text_field( Campaign::text( $input, 'campaign_name' ) );
             $legacy_status = Campaign::text( $input, 'campaign_status' );
-            $preview = '1' === ( $input['preview_campaign'] ?? '' );
+            $preview = $preview || '1' === ( $input['preview_campaign'] ?? '' );
             $post = $id ? Repository::get( $id ) : null;
             if ( false === $id || false === $revision || ( $id && ! $post ) ) {
                 throw new InvalidArgumentException( esc_html__( 'The campaign is unavailable.', 'tickloom-notification-promo-bars' ) );
@@ -354,22 +358,28 @@ final class Admin {
     }
 
     private static function preview( array $config ): void {
-        nocache_headers();
-        header( 'Content-Type: text/html; charset=UTF-8' );
-        header( 'Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'' );
+        Design_Preview::headers();
+        Design_Preview::assets();
+        if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) ) {
+            $config = array_filter( $config['variant'] ?? array(), 'strlen' ) + $config;
+        }
         $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ), true );
         wp_enqueue_style( SLUG . '-preview', plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
         wp_enqueue_script( SLUG . '-preview', plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
         ?>
         <!doctype html><html <?php language_attributes(); ?>><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?></title>
-        <?php wp_print_styles( array( SLUG . '-preview' ) ); ?></head>
-        <body class="tickloom-pb-preview-page"><div data-tickloom-pb-header hidden></div>
+        <?php Design_Preview::print_styles( array( SLUG . '-preview' ) ); ?></head>
+        <body class="tickloom-pb-preview-page tickloom-preview-document" data-tickloom-preview-document><div data-tickloom-pb-header hidden></div>
         <header class="tickloom-pb-preview-heading"><?php esc_html_e( 'Example site header', 'tickloom-notification-promo-bars' ); ?></header>
-        <main class="tickloom-pb-preview-content"><p><?php esc_html_e( 'Example page content', 'tickloom-notification-promo-bars' ); ?></p><div data-tickloom-pb-inline="1" hidden></div></main>
+        <main class="tickloom-pb-preview-content tickloom-preview-document-main">
+            <h1><?php esc_html_e( 'Example page content', 'tickloom-notification-promo-bars' ); ?></h1>
+            <div data-tickloom-pb-inline="1" hidden></div>
+            <p class="tickloom-preview-bar-hidden"><?php esc_html_e( 'The bar is hidden at this width or has been dismissed.', 'tickloom-notification-promo-bars' ); ?></p>
+        </main>
         <div id="tickloom-pb-slot" hidden data-label="<?php esc_attr_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?>"
          data-close="<?php esc_attr_e( 'Dismiss announcement', 'tickloom-notification-promo-bars' ); ?>" data-preview="<?php echo esc_attr( wp_json_encode( $preview ) ); ?>"></div>
-         <?php wp_print_scripts( array( SLUG . '-preview' ) ); ?></body></html>
+         <?php Design_Preview::print_scripts( array( SLUG . '-preview' ) ); ?></body></html>
         <?php
     }
 
@@ -574,7 +584,7 @@ final class Admin {
                 <h2><?php esc_html_e( 'Appearance', 'tickloom-notification-promo-bars' ); ?></h2>
                 <div class="tickloom-pb-fields">
                     <?php self::select( 'position', __( 'Position', 'tickloom-notification-promo-bars' ), $config['position'] ?? 'bottom', array( 'bottom' => __( 'Bottom', 'tickloom-notification-promo-bars' ), 'top' => __( 'Top', 'tickloom-notification-promo-bars' ), 'header' => __( 'In page flow above the header', 'tickloom-notification-promo-bars' ), 'block' => __( 'In a Tickloom Promo Bar block', 'tickloom-notification-promo-bars' ) ) ); ?>
-                    <p class="description"><?php esc_html_e( 'In-flow bars move the page content instead of covering it. Choose the 320 px preview to check mobile wrapping. For block placement, insert a Tickloom Promo Bar block and enter this campaign ID.', 'tickloom-notification-promo-bars' ); ?> <?php echo esc_html( $post ? (string) $post->ID : '' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'In-flow bars move the page content instead of covering it. Choose the mobile preview to check wrapping. For block placement, insert a Tickloom Promo Bar block and enter this campaign ID.', 'tickloom-notification-promo-bars' ); ?> <?php echo esc_html( $post ? (string) $post->ID : '' ); ?></p>
                     <?php self::select( 'preset', __( 'Color preset', 'tickloom-notification-promo-bars' ), $config['preset'] ?? 'midnight', Presets::builtins() ); ?>
                 </div>
                 <?php self::color_settings( $config ); ?>
@@ -789,14 +799,14 @@ final class Admin {
 
     private static function preview_panel(): void {
         ?>
-            <section class="tickloom-pb-admin-card tickloom-pb-preview">
-                <h2><?php esc_html_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?></h2>
-                <p><button class="button" type="submit" name="preview_campaign" form="tickloom-pb-editor" value="1" formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" formtarget="tickloom_pb_preview"><?php esc_html_e( 'Refresh preview', 'tickloom-notification-promo-bars' ); ?></button></p>
-                <?php foreach ( array( 320, 768, 1280 ) as $width ) : ?>
-                    <label><input type="radio" class="<?php echo esc_attr( 'tickloom-pb-preview-' . $width ); ?>" name="tickloom_pb_preview_width" form="tickloom-pb-editor" value="<?php echo esc_attr( (string) $width ); ?>" <?php checked( 320, $width ); ?>> <?php echo esc_html( $width . ' px' ); ?></label>
-                <?php endforeach; ?>
-                <iframe name="tickloom_pb_preview" sandbox="allow-scripts" title="<?php esc_attr_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?>"></iframe>
-            </section>
+        <div class="tickloom-pb-admin-card">
+            <?php Design_Preview::panel( 'tickloom-pb-editor', array( array( 'action', 'tickloom_pb_design_preview' ) ), array(
+                'tickloom_preview_variant' => array( __( 'Variant', 'tickloom-notification-promo-bars' ), array(
+                    'a' => __( 'Variant A', 'tickloom-notification-promo-bars' ),
+                    'b' => __( 'Variant B', 'tickloom-notification-promo-bars' ),
+                ) ),
+            ) ); ?>
+        </div>
         <?php
     }
 
