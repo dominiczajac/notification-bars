@@ -142,6 +142,17 @@ def save_campaign(page):
     expect(page.get_by_text('Campaign saved.', exact=True)).to_be_visible()
 
 
+def authenticate(context, username, password):
+    # Share WordPress's native cookies without depending on delayed login-field focus.
+    login_url = base + '/wp-login.php'
+    assert context.request.get(login_url).ok, 'WordPress must serve the test login page'
+    response = context.request.post(login_url, form={
+        'log': username, 'pwd': password, 'wp-submit': 'Log In',
+        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
+    })
+    assert response.ok and '/wp-admin/' in response.url, 'WordPress must authenticate the fixture user'
+
+
 with sync_playwright() as playwright:
     engine = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
     assert engine in ('chromium', 'firefox', 'webkit')
@@ -183,15 +194,7 @@ with sync_playwright() as playwright:
     check(invalid.status == 400, 'Resolver rejects a malformed correlation token')
 
     admin = browser.new_context(viewport={'width': 1200, 'height': 1000}).new_page()
-    # Share WordPress's real login cookies with the browser without depending on login-page scripts.
-    login_url = base + '/wp-login.php'
-    check(admin.context.request.get(login_url).ok, 'WordPress serves the test login page')
-    authenticated = admin.context.request.post(login_url, form={
-        'log': editor, 'pwd': editor_password, 'wp-submit': 'Log In',
-        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
-    })
-    check(authenticated.ok and '/wp-admin/' in authenticated.url,
-          'WordPress authenticates the test administrator')
+    authenticate(admin.context, editor, editor_password)
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-notification-promo-bars') history.replaceState(null, '', location.href + '#tickloom-all');")
     tabbed = admin.context.new_page()
     tabbed.goto(screen)
@@ -241,12 +244,8 @@ with sync_playwright() as playwright:
     tabbed.close()
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
     reviewer = browser.new_context(java_script_enabled=False)
+    authenticate(reviewer, auth['username'], auth['password'])
     review_page = reviewer.new_page()
-    review_page.goto(base + '/wp-login.php')
-    review_page.locator('#user_login').fill(auth['username'])
-    review_page.locator('#user_pass').fill(auth['password'])
-    review_page.locator('#wp-submit').click()
-    review_page.wait_for_url('**/wp-admin/**')
     review_screen = screen
     review_key = 'tickloom_pb_review_prompt_v2'
     review_name = 'Tickloom Notification & Promo Bars'
@@ -400,11 +399,7 @@ with sync_playwright() as playwright:
     subscriber = 'bars-subscriber-' + suffix
     wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
     restricted = browser.new_context().new_page()
-    restricted.goto(base + '/wp-login.php')
-    restricted.locator('#user_login').fill(subscriber)
-    restricted.locator('#user_pass').fill(editor_password)
-    restricted.locator('#wp-submit').click()
-    restricted.wait_for_url('**/wp-admin/**')
+    authenticate(restricted.context, subscriber, editor_password)
     restricted.goto(dashboard)
     expect(restricted.locator('#tickloom_pb_quick_create')).to_have_count(0)
     check(True, 'The Dashboard quick-create widget is hidden from subscribers')
@@ -1128,11 +1123,7 @@ with sync_playwright() as playwright:
     check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
           'Unchecking Pause activates an old draft without creating a new campaign')
     settings_admin = browser.new_page()
-    settings_admin.goto(base + '/wp-login.php')
-    settings_admin.locator('#user_login').fill(auth['username'])
-    settings_admin.locator('#user_pass').fill(auth['password'])
-    settings_admin.locator('#wp-submit').click()
-    settings_admin.wait_for_url('**/wp-admin/**')
+    authenticate(settings_admin.context, auth['username'], auth['password'])
     settings_admin.goto(screen)
     analytics_form = settings_admin.locator('form:has(input[name="action"][value="tickloom_pb_datalayer_setting"])')
     values = analytics_form.evaluate('form => Object.fromEntries(new FormData(form))')
