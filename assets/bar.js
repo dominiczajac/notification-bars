@@ -8,6 +8,13 @@
         mono: 'monospace',
     };
 
+    function subscribedHere() {
+        try {
+            const marker = JSON.parse(localStorage.getItem('tickloom.subscriber'));
+            return marker?.v === 1 && Array.isArray(marker.forms) && marker.forms.some(id => Number.isSafeInteger(id) && id > 0);
+        } catch { return false; }
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initialize, { once: true });
     } else {
@@ -250,7 +257,8 @@
             farthestScroll = Math.max(farthestScroll, window.scrollY);
             const winner = decision?.winner;
             if (!winner || decision.deadline <= performance.now() || document.hidden || suspended
-                || !deviceMatches(winner) || (winner.scrollAfter ?? 0) > farthestScroll) {
+                || !deviceMatches(winner) || (winner.scrollAfter ?? 0) > farthestScroll
+                || (winner.hideForSubscribers === true && slot.firstElementChild?.dataset.tickloomSource !== 'bar:' + winner.id && subscribedHere())) {
                 if (shown) removeBar();
                 return;
             }
@@ -517,6 +525,7 @@
                 document.body.append(slot);
             }
             region.className = 'tickloom-pb-bar tickloom-pb-' + winner.position + ' tickloom-pb-' + winner.preset;
+            if (!slot.dataset.preview) region.dataset.tickloomSource = 'bar:' + winner.id;
             if (slide) region.classList.add('tickloom-pb-slide');
             const alignment = winner.alignment ?? winner.styles?.['text-align'];
             region.dataset.alignment = ['left', 'center', 'right', 'start', 'end'].includes(alignment) ? alignment : 'start';

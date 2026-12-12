@@ -3,7 +3,7 @@ Tags: notification bar, announcement bar, promo bar, sticky bar, free shipping b
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -111,6 +111,10 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 4. See a promotional bar live on a WordPress page.
 
 == Changelog ==
+
+= 0.11.0 =
+* Embed a published Tickloom Signups form in a bar and keep its confirmation or close the bar.
+* Optionally hide the bar for visitors who signed up in this browser.
 
 = 0.10.0 =
 * Show the current WooCommerce cart total and quantity with a direct checkout button.

@@ -183,11 +183,15 @@ with sync_playwright() as playwright:
     check(invalid.status == 400, 'Resolver rejects a malformed correlation token')
 
     admin = browser.new_context(viewport={'width': 1200, 'height': 1000}).new_page()
-    admin.goto(base + '/wp-login.php')
-    admin.locator('#user_login').fill(editor)
-    admin.locator('#user_pass').fill(editor_password)
-    admin.locator('#wp-submit').click()
-    admin.wait_for_url('**/wp-admin/**')
+    # Share WordPress's real login cookies with the browser without depending on login-page scripts.
+    login_url = base + '/wp-login.php'
+    check(admin.context.request.get(login_url).ok, 'WordPress serves the test login page')
+    authenticated = admin.context.request.post(login_url, form={
+        'log': editor, 'pwd': editor_password, 'wp-submit': 'Log In',
+        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
+    })
+    check(authenticated.ok and '/wp-admin/' in authenticated.url,
+          'WordPress authenticates the test administrator')
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-notification-promo-bars') history.replaceState(null, '', location.href + '#tickloom-all');")
     tabbed = admin.context.new_page()
     tabbed.goto(screen)

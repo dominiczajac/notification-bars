@@ -94,7 +94,7 @@ final class Repository {
         if ( isset( $config['utm'] ) && ( ! is_array( $config['utm'] ) || ! Campaign::matches_utm( $config['utm'], $config['utm'] ) ) ) {
             return false;
         }
-        if ( ! Forms::valid( $config['external_form'] ?? array() ) ) return false;
+        if ( ! Forms::valid( $config['external_form'] ?? array() ) || ! is_bool( $config['hide_for_subscribers'] ?? false ) ) return false;
         $cross_sell_product = $config['cart_cross_sell_product'] ?? 0;
         if ( ! is_bool( $config['cart_summary'] ?? false ) || ! is_bool( $config['cart_cross_sell'] ?? false )
             || ! is_int( $cross_sell_product ) || $cross_sell_product < 0 || $cross_sell_product > Woo_Cross_Sell::MAX_ID

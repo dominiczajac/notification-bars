@@ -233,6 +233,8 @@ final class Campaign {
         return array(
             'schema_version' => self::SCHEMA,
             'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
+            'hide_for_subscribers' => isset( $input['subscriber_controls'] ) && Forms::signups_available()
+                ? '1' === self::text( $input, 'hide_for_subscribers' ) : ! empty( $previous['hide_for_subscribers'] ),
             'variant' => $variant,
             'measure' => isset( $input['test_controls'] ) ? '1' === self::text( $input, 'measure' ) : ( $previous['measure'] ?? false ),
             'utm' => self::utm_input( $input, $previous['utm'] ?? array() ),
