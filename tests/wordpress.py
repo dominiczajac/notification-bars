@@ -186,8 +186,8 @@ with sync_playwright() as playwright:
     admin.goto(base + '/wp-login.php')
     admin.locator('#user_login').fill(editor)
     admin.locator('#user_pass').fill(editor_password)
-    admin.locator('#wp-submit').click()
-    admin.wait_for_url('**/wp-admin/**')
+    with admin.expect_navigation(url='**/wp-admin/**', wait_until='domcontentloaded'):
+        admin.locator('#wp-submit').press('Enter')
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-notification-promo-bars') history.replaceState(null, '', location.href + '#tickloom-all');")
     tabbed = admin.context.new_page()
     tabbed.goto(screen)
