@@ -111,7 +111,7 @@
         let suspended = false;
         let visitContext = null;
         let referrerContext = null;
-        let cartProgress = null;
+        let cartProgress = null, cartRequest = null, cartNeedsRetry = false;
         let farthestScroll = Math.max(0, window.scrollY);
         const revealed = new Set();
 
@@ -143,6 +143,9 @@
 
         function removeBar(restoreFocus = true) {
             cartProgress = null;
+            cartRequest?.abort();
+            cartRequest = null;
+            cartNeedsRetry = false;
             visibilityObserver?.disconnect();
             visibilityObserver = null;
             formObserver?.disconnect();
@@ -283,54 +286,152 @@
             }
         }
 
-        function shippingProgress(inner, settings) {
-            const url = sameSite(settings?.url);
-            const automatic = settings?.automatic === true;
-            if (!url || (!automatic && (!Number.isSafeInteger(settings.goal) || settings.goal < 1))
-                || !Number.isInteger(settings.decimals) || settings.decimals < 0 || settings.decimals > 6
-                || !/^[A-Z]{3}$/.test(settings.currency)
-                || typeof settings.remaining !== 'string' || typeof settings.complete !== 'string') return;
-            const message = document.createElement('span');
-            message.className = 'tickloom-pb-shipping';
-            message.hidden = true;
-            message.setAttribute('role', 'status');
-            inner.append(message);
-            const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: settings.currency });
-            let request = 0;
-            cartProgress = async () => {
-                const ticket = ++request;
-                try {
-                    const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error',
-                        referrerPolicy: 'no-referrer', headers: automatic ? { 'X-Tickloom-Shipping': '1' } : undefined });
-                    if (!response.ok) throw new Error('Cart unavailable');
-                    const cart = await response.json();
-                    const { totals } = cart;
-                    if (ticket !== request || !message.isConnected) return;
-                    if (totals?.currency_code !== settings.currency || totals.currency_minor_unit !== settings.decimals) {
-                        message.hidden = true;
-                        return;
-                    }
+        function cartWidgets(inner, winner) {
+            const shipping = winner.shipping;
+            const settings = winner.cartBar;
+            const url = sameSite(settings?.url ?? shipping?.url);
+            if (!url) return;
+            const automatic = shipping?.automatic === true;
+            const showShipping = shipping && (automatic || Number.isSafeInteger(shipping.goal) && shipping.goal > 0)
+                && Number.isInteger(shipping.decimals) && shipping.decimals >= 0 && shipping.decimals <= 6
+                && /^[A-Z]{3}$/.test(shipping.currency) && typeof shipping.complete === 'string' && typeof shipping.remaining === 'string';
+            const checkout = sameSite(settings?.checkout);
+            const showSummary = settings?.summary === true && checkout && typeof settings.checkoutLabel === 'string'
+                && typeof settings.cartText === 'string';
+            const selectedProduct = Number.isSafeInteger(settings?.crossSellProduct) && settings.crossSellProduct > 0 ? settings.crossSellProduct : 0;
+            const showCrossSell = (selectedProduct > 0 || settings?.crossSell === true) && typeof settings.recommendation === 'string';
+            if (!showShipping && !showSummary && !showCrossSell) return;
+
+            const append = (parent, tag, className) => {
+                const node = document.createElement(tag);
+                node.className = className;
+                parent.append(node);
+                return node;
+            };
+            const message = showShipping && append(inner, 'span', 'tickloom-pb-shipping');
+            if (message) {
+                message.hidden = true;
+                message.setAttribute('role', 'status');
+            }
+            const cart = showSummary && append(inner, 'div', 'tickloom-pb-cart');
+            let summary;
+            if (cart) {
+                cart.hidden = true;
+                summary = append(cart, 'span', 'tickloom-pb-cart-total');
+                summary.setAttribute('role', 'status');
+                const button = append(cart, 'a', 'tickloom-pb-cta');
+                button.href = checkout.href;
+                button.textContent = settings.checkoutLabel;
+                styleButton(button, winner.ctaStyle, true);
+            }
+            const recommendation = showCrossSell && append(inner, 'div', 'tickloom-pb-cross-sell');
+            let productLink, productImage, productPrice;
+            if (recommendation) {
+                recommendation.hidden = true;
+                append(recommendation, 'span', 'tickloom-pb-cross-sell-label').textContent = settings.recommendation;
+                const product = append(recommendation, 'div', 'tickloom-pb-cross-sell-product');
+                productImage = append(product, 'img', 'tickloom-pb-cross-sell-image');
+                productImage.width = productImage.height = 32;
+                productImage.alt = '';
+                productImage.loading = 'lazy';
+                productImage.decoding = 'async';
+                productImage.referrerPolicy = 'no-referrer';
+                productImage.hidden = true;
+                productLink = append(product, 'a', 'tickloom-pb-cross-sell-link');
+                productPrice = append(product, 'span', 'tickloom-pb-cross-sell-price');
+            }
+            const fields = ['totals.currency_code', 'totals.currency_minor_unit'];
+            if (showSummary) fields.push('items_count', 'totals.total_price');
+            if (showShipping) fields.push('totals.total_items', 'totals.total_discount', 'tickloom_promo_bars_shipping');
+            if (showCrossSell) fields.push('items_count', 'cross_sells');
+            url.searchParams.set('_fields', [...new Set(fields)].join(','));
+            const money = (total, currency, decimals) => new Intl.NumberFormat(undefined, {
+                style: 'currency', currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+            }).format(total / 10 ** decimals);
+            const amount = value => typeof value === 'string' && /^\d{1,15}$/.test(value);
+            function update(data) {
+                const totals = data?.totals;
+                const currency = totals?.currency_code;
+                const decimals = totals?.currency_minor_unit;
+                const validMoney = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
+                    && Number.isInteger(decimals) && decimals >= 0 && decimals <= 6;
+                const hasItems = Number.isSafeInteger(data?.items_count) && data.items_count > 0;
+                if (message) {
                     let left;
-                    if (automatic) {
-                        left = cart.tickloom_promo_bars_shipping?.remaining;
-                        if (!Number.isSafeInteger(left) || left < 0 || left >= 1e15) {
-                            message.hidden = true;
-                            return;
+                    if (validMoney && currency === shipping.currency && decimals === shipping.decimals) {
+                        if (automatic) left = data.tickloom_promo_bars_shipping?.remaining;
+                        else if (amount(totals.total_items) && amount(totals.total_discount)) {
+                            left = Math.max(0, shipping.goal - Math.max(0, Number(totals.total_items) - Number(totals.total_discount)));
                         }
-                    } else {
-                        if (![totals.total_items, totals.total_discount].every(value => typeof value === 'string' && /^\d{1,15}$/.test(value))) {
-                            message.hidden = true;
-                            return;
-                        }
-                        left = Math.max(0, settings.goal - Math.max(0, Number(totals.total_items) - Number(totals.total_discount)));
                     }
-                    message.textContent = left ? settings.remaining.replace('%s', money.format(left / (10 ** settings.decimals))) : settings.complete;
-                    message.hidden = false;
+                    const ready = Number.isSafeInteger(left) && left >= 0 && left < 1e15;
+                    if (ready) message.textContent = left ? shipping.remaining.replace('%s', money(left, currency, decimals)) : shipping.complete;
+                    message.hidden = !ready;
+                }
+                if (cart) {
+                    const ready = hasItems && validMoney && amount(totals.total_price);
+                    if (ready) {
+                        const value = settings.cartText.replace('%1$s', new Intl.NumberFormat().format(data.items_count))
+                            .replace('%2$s', money(Number(totals.total_price), currency, decimals));
+                        if (summary.textContent !== value) summary.textContent = value;
+                    }
+                    cart.hidden = !ready;
+                }
+                if (recommendation) {
+                    let link;
+                    if (hasItems && Array.isArray(data.cross_sells)) {
+                        for (const product of data.cross_sells.slice(0, 20)) {
+                            if (typeof product?.name !== 'string' || !product.name.trim() || (selectedProduct && product.id !== selectedProduct)) continue;
+                            const candidate = sameSite(product.permalink);
+                            if (!candidate) continue;
+                            link = candidate;
+                            productLink.href = link.href;
+                            productLink.textContent = [...product.name.trim()].slice(0, 200).join('');
+                            const thumb = sameSite(product.thumbnail);
+                            if (thumb && productImage.src !== thumb.href) productImage.src = thumb.href;
+                            if (!thumb) productImage.removeAttribute('src');
+                            productImage.hidden = !thumb;
+                            const prices = product.prices;
+                            const minor = prices?.currency_minor_unit;
+                            productPrice.textContent = amount(prices?.price)
+                                && /^[A-Z]{3}$/.test(prices.currency_code) && Number.isInteger(minor) && minor >= 0 && minor <= 6
+                                ? money(Number(prices.price), prices.currency_code, minor) : '';
+                            break;
+                        }
+                    }
+                    if (!link) productLink.removeAttribute('href');
+                    recommendation.hidden = !link;
+                }
+            }
+            cartProgress = async () => {
+                if (!inner.isConnected || document.hidden) return;
+                cartRequest?.abort();
+                const controller = new AbortController();
+                cartRequest = controller;
+                const timeout = setTimeout(() => controller.abort(), 6000);
+                try {
+                    const headers = { 'X-Tickloom-Cart': '1' };
+                    if (automatic) headers['X-Tickloom-Shipping'] = '1';
+                    if (showCrossSell) headers['X-Tickloom-Cross-Sell'] = '1';
+                    if (showCrossSell && selectedProduct) headers['X-Tickloom-Cross-Sell-Product'] = String(selectedProduct);
+                    const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+                        referrerPolicy: 'no-referrer', headers, signal: controller.signal });
+                    if (!response.ok) throw new Error('Cart unavailable');
+                    const data = await response.json();
+                    if (controller === cartRequest && inner.isConnected) {
+                        update(data);
+                        cartNeedsRetry = false;
+                    }
                 } catch {
-                    if (ticket === request) message.hidden = true;
+                    if (controller === cartRequest && inner.isConnected) {
+                        update(null);
+                        cartNeedsRetry = true;
+                    }
+                } finally {
+                    clearTimeout(timeout);
+                    if (controller === cartRequest) cartRequest = null;
                 }
             };
-            cartProgress();
         }
 
         function signupForm(inner, winner) {
@@ -462,7 +563,7 @@
                         formObserver.observe(region);
                     } else mount();
                 }
-                if (winner.shipping) shippingProgress(inner, winner.shipping);
+                if (winner.shipping || winner.cartBar) cartWidgets(inner, winner);
                 if (winner.signup) signupForm(inner, winner);
             }
         if (typeof winner.timerUrl === 'string' && /^https?:\/\//i.test(winner.timerUrl) && winner.timerUrl.length < 2048) {
@@ -565,6 +666,7 @@
             }
             slot.replaceChildren(region);
             slot.hidden = false;
+            cartProgress?.();
             positionBar();
             if ((winner.statistics || slot.dataset.datalayer === '1') && !slot.dataset.preview) {
                 const viewKey = winner.id + ':' + (winner.statistics?.group || '') + ':' + (winner.statistics?.variant || 'a');
@@ -703,7 +805,7 @@
                 expiryTimer = setTimeout(() => { decision = null; paint(); }, Math.max(0, deadline - performance.now()));
                 const previousCart = cartProgress;
                 paint();
-                if (previousCart && cartProgress === previousCart) cartProgress();
+                if ((data.winner?.shipping || cartNeedsRetry) && previousCart && cartProgress === previousCart && !cartRequest) cartProgress();
                 const jitter = data.nextCheckAt < data.validUntil ? Math.random() * 2000 : 0;
                 nextTimer = setTimeout(refresh, Math.max(0, start + data.nextCheckAt - data.serverNow + jitter - performance.now()));
             } catch {

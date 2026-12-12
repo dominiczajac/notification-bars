@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+require_once __DIR__ . '/url-rules.php';
+require_once __DIR__ . '/woo-cross-sell.php';
+
 final class Campaign_Field_Error extends InvalidArgumentException {
     public function __construct( public readonly string $field, string $message ) {
         parent::__construct( $message );
@@ -63,6 +66,13 @@ final class Campaign {
         'mist' => array( '#17483d', '#ffffff' ),
         'coral' => array( '#853547', '#ffffff' ),
     );
+    public const CTA_PRESETS = array(
+        'solid-blue' => array( 'background' => '#135e96', 'color' => '#ffffff', 'border_width' => '0', 'border_color' => '#135e96', 'radius' => '6' ),
+        'white-outline' => array( 'background' => '#ffffff', 'color' => '#18324f', 'border_width' => '2', 'border_color' => '#18324f', 'radius' => '6' ),
+        'berry-pill' => array( 'background' => '#9b2549', 'color' => '#ffffff', 'border_width' => '0', 'border_color' => '#9b2549', 'radius' => '48' ),
+        'checkout-green' => array( 'background' => '#14634a', 'color' => '#ffffff', 'border_width' => '0', 'border_color' => '#14634a', 'radius' => '8' ),
+    );
+    private const CTA_PRESET_DEFAULTS = array( 'font' => 'system', 'size' => '16', 'weight' => '700', 'padding_block' => '8', 'padding_inline' => '18' );
     public const BUTTONS = array( 'cta', 'close' );
     public const ALIGNMENTS = array( 'left', 'center', 'right' );
     public const CTA_BORDER_WIDTHS = array( '0', '1', '2', '3', '4', '5', '6', '7', '8' );
@@ -219,6 +229,7 @@ final class Campaign {
         if ( '1' === self::text( $input, 'remove_shared_popup' ) || ( ! empty( $previous['countdown_id'] ) && $timer !== $previous['countdown_id'] ) ) {
             $shared_popup = 0;
         }
+        list( $cross_sell_auto, $cross_sell_product ) = self::cart_cross_sell( $input, $previous );
         return array(
             'schema_version' => self::SCHEMA,
             'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
@@ -251,6 +262,10 @@ final class Campaign {
             'woo_coupon_id' => array_key_exists( 'woo_coupon_id', $input )
                 ? Woo_Coupon::input( self::text( $input, 'woo_coupon_id' ), (int) ( $previous['woo_coupon_id'] ?? 0 ) )
                 : (int) ( $previous['woo_coupon_id'] ?? 0 ),
+            'cart_summary' => isset( $input['cart_bar_controls'] ) ? '1' === self::text( $input, 'cart_summary' ) : true === ( $previous['cart_summary'] ?? false ),
+            'cart_cross_sell' => $cross_sell_auto,
+            'cart_cross_sell_product' => $cross_sell_product,
+            'checkout_label' => self::checkout_label( array_key_exists( 'checkout_label', $input ) ? self::text( $input, 'checkout_label' ) : ( $previous['checkout_label'] ?? '' ) ),
             'signup_popup' => self::signup_popup( array_key_exists( 'signup_popup', $input )
                 ? self::text( $input, 'signup_popup' ) : (string) ( $previous['signup_popup'] ?? 0 ) ),
             'include_paths' => self::display_rules( $input, 'include_paths', $posts ),
@@ -273,6 +288,26 @@ final class Campaign {
             'close_x' => self::choice( $input, 'close_x', self::CLOSE_X, $close['close_x'] ),
             'close_y' => self::choice( $input, 'close_y', self::CLOSE_Y, $close['close_y'] ),
         );
+    }
+
+    private static function cart_cross_sell( array $input, array $previous ): array {
+        $saved = Woo_Cross_Sell::id( $previous['cart_cross_sell_product'] ?? 0 );
+        $automatic = ! $saved && true === ( $previous['cart_cross_sell'] ?? false );
+        $field = 'cart_cross_sell_product';
+        if ( ! array_key_exists( $field, $input ) ) {
+            // Quick Create, inactive WooCommerce and older editors omit the picker.
+            return array( $automatic, $saved );
+        }
+        $value = self::text( $input, $field );
+        if ( '' === $value || ( 'auto' === $value && $automatic ) ) {
+            return array( 'auto' === $value, 0 );
+        }
+        $id = Woo_Cross_Sell::id( $value );
+        if ( ! $id || ( $id !== $saved && ! isset( Woo_Cross_Sell::choices()[ $id ] ) ) ) {
+            throw new Campaign_Field_Error( 'cart_cross_sell_product', esc_html__( 'Choose a product listed as a WooCommerce cross-sell.', 'tickloom-notification-promo-bars' ) );
+        }
+        // A saved product can become unavailable between visits. Keep the choice on unrelated edits.
+        return array( false, $id );
     }
 
     public static function close_position( array $campaign ): array {
@@ -311,9 +346,36 @@ final class Campaign {
         return in_array( $legacy, array( 'start', 'center', 'end' ), true ) ? $legacy : 'start';
     }
 
+    private static function checkout_label( string $value ): string {
+        $label = sanitize_text_field( $value );
+        if ( strlen( $label ) > 120 ) {
+            throw new Campaign_Field_Error( 'checkout_label', esc_html__( 'Keep the checkout label within 120 bytes.', 'tickloom-notification-promo-bars' ) );
+        }
+        return $label;
+    }
+
+    public static function cta_presets(): array {
+        return array_map( static fn( $style ) => $style + self::CTA_PRESET_DEFAULTS, self::CTA_PRESETS );
+    }
+
+    public static function cta_preset_for( array $style ): string {
+        foreach ( self::cta_presets() as $key => $preset ) {
+            if ( $preset == $style ) {
+                return $key;
+            }
+        }
+        return '';
+    }
+
     private static function button_input( string $button, array $input, array $previous ): array {
         if ( ! isset( $input['button_style_controls'] ) ) {
             return self::button_style( $previous[ $button . '_style' ] ?? array() );
+        }
+        if ( 'cta' === $button ) {
+            $preset = self::choice( $input, 'cta_style_preset', array_merge( array( '' ), array_keys( self::CTA_PRESETS ) ), '' );
+            if ( '' !== $preset ) {
+                return self::cta_presets()[ $preset ];
+            }
         }
         $style = array();
         foreach ( self::BUTTON_COLORS as $name ) {
@@ -486,7 +548,7 @@ final class Campaign {
 
     public static function display_rules_text( array $rules ): string {
         return implode( "\n", array_map(
-            static fn( $rule ) => 'id' === $rule[0] ? (string) $rule[1] : $rule[0] . ' ' . str_replace( '%', '%25', $rule[1] ),
+            array( Url_Rules::class, 'text' ),
             $rules
         ) );
     }
@@ -497,21 +559,23 @@ final class Campaign {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
             throw new Campaign_Field_Error( $key, esc_html__( 'Keep each set of display rules within 16,384 bytes.', 'tickloom-notification-promo-bars' ) );
         }
-        foreach ( preg_split( '/\R/', $value ) as $line ) {
+        $regex = 0;
+        $lines = Url_Rules::lines( $value );
+        if ( null === $lines ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Field identifiers route validation errors only.
+            throw new Campaign_Field_Error( $key, esc_html__( 'Enter display rules as valid UTF-8 text.', 'tickloom-notification-promo-bars' ) );
+        }
+        foreach ( $lines as $line ) {
             $line = trim( $line );
             if ( '' === $line ) {
                 continue;
             }
-            $id = filter_var( $line, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
-            if ( false !== $id ) {
-                $rules[] = array( 'id', $id );
-                continue;
+            $rule = Url_Rules::line( $line, self::path(...) );
+            if ( null === $rule || ( 'regex' === $rule[0] && ++$regex > Url_Rules::MAX_REGEX ) ) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Field identifiers route validation errors only.
+                throw new Campaign_Field_Error( $key, esc_html__( 'Use one same-site URL, post or page ID, exact path, prefix path, or valid regex followed by a pattern per line. Use up to 8 regex rules per list.', 'tickloom-notification-promo-bars' ) );
             }
-            if ( ! preg_match( '/^(exact|prefix)\s+(.+)$/D', $line, $match ) || null === ( $path = self::path( trim( $match[2] ) ) ) ) {
-                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
-                throw new Campaign_Field_Error( $key, esc_html__( 'Enter a post or page ID, or use exact or prefix followed by a path beginning with /.', 'tickloom-notification-promo-bars' ) );
-            }
-            $rules[] = array( $match[1], $path );
+            $rules[] = $rule;
         }
         if ( strlen( self::display_rules_text( $rules ) ) > self::DISPLAY_RULE_LIMIT ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field identifier is routing metadata; the message and markup are escaped separately.
@@ -520,20 +584,6 @@ final class Campaign {
         return $rules;
     }
 
-    private static function matches( array $rules, string $path, int $post_id ): bool {
-        foreach ( $rules as $rule ) {
-            if ( 'id' === $rule[0] ) {
-                if ( $post_id === $rule[1] ) {
-                    return true;
-                }
-                continue;
-            }
-            if ( $rule[1] === $path || ( 'prefix' === $rule[0] && ( '/' === $rule[1] || str_starts_with( $path, $rule[1] . '/' ) ) ) ) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     private static function clock_time( string $value ): bool {
         return (bool) preg_match( '/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $value );
@@ -772,8 +822,8 @@ final class Campaign {
                 'homepage' => $front_page,
                 default => false,
             };
-            if ( self::matches( $campaign['exclude_paths'] ?? array(), $path, $post_id )
-                || ( ! $scope_matches && ! in_array( $post_id, $posts, true ) && ! self::matches( $includes, $path, $post_id ) ) ) {
+            if ( Url_Rules::matches( $campaign['exclude_paths'] ?? array(), $path, $post_id, true )
+                || ( ! $scope_matches && ! in_array( $post_id, $posts, true ) && ! Url_Rules::matches( $includes, $path, $post_id ) ) ) {
                 continue;
             }
             list( $state, $boundary ) = self::window( $campaign, $now );
