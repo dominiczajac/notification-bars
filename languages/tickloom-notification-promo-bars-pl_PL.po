@@ -271,8 +271,8 @@ msgid "Ended"
 msgstr "Zakończona"
 
 #: includes/admin.php:174
-msgid "Enter a campaign name of up to 160 bytes."
-msgstr "Wpisz nazwę kampanii o długości do 160 bajtów."
+msgid "Enter a campaign name of up to 160 characters."
+msgstr "Wpisz nazwę kampanii o długości do 160 znaków."
 
 #: includes/campaign.php:137
 msgid "Enter a dismissal period between 1 and 720 hours."

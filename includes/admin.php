@@ -302,8 +302,8 @@ final class Admin {
                 $input['paused'] = '1';
             }
             $input['paused'] ??= '';
-            if ( strlen( $name ) > 160 ) {
-                throw new Campaign_Field_Error( 'campaign_name', esc_html__( 'Enter a campaign name of up to 160 bytes.', 'tickloom-notification-promo-bars' ) );
+            if ( ! Campaign::valid_name( $name ) ) {
+                throw new Campaign_Field_Error( 'campaign_name', esc_html__( 'Enter a campaign name of up to 160 characters.', 'tickloom-notification-promo-bars' ) );
             }
             $name = '' === $name ? __( 'Untitled campaign', 'tickloom-notification-promo-bars' ) : $name;
             if ( $preview ) {

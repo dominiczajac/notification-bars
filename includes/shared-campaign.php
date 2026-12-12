@@ -16,7 +16,7 @@ final class Shared_Campaign {
 
     public static function draft( string $timer, string $name, int $popup = 0 ): int {
         $name = sanitize_text_field( $name );
-        if ( ! self::can_create() || Countdown::shared_deadline( $timer ) <= time() || ! preg_match( '/\A.{1,160}\z/us', $name ) ) {
+        if ( ! self::can_create() || Countdown::shared_deadline( $timer ) <= time() || '' === $name || ! Campaign::valid_name( $name ) ) {
             throw new \InvalidArgumentException();
         }
         return Repository::save( 0, 0, $name, 'draft', array(
