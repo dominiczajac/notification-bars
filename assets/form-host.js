@@ -16,6 +16,12 @@ window.addEventListener('message', event => {
             message: typeof detail.message === 'string' ? detail.message.slice(0, 1000) : '', hasAction: detail.hasAction === true,
         } }));
         if (closeContainer) close();
+        if (typeof detail.redirectUrl === 'string' && detail.redirectUrl) {
+            try {
+                const url = new URL(detail.redirectUrl, location.href);
+                if (url.origin === location.origin) location.assign(url.href);
+            } catch { /* An invalid target leaves the current page open. */ }
+        }
         return;
     }
     if (event.data.status !== 'success') return;
