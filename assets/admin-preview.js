@@ -36,6 +36,9 @@
         });
         document.addEventListener('click', event => {
             if (event.target.closest('a[href]')) event.preventDefault();
+            if (event.target.closest('.tickloom-pb-close')) {
+                window.parent.postMessage({type, dismissed: true}, location.origin);
+            }
         }, true);
         document.addEventListener('submit', event => event.preventDefault(), true);
         document.addEventListener('DOMContentLoaded', () => {
@@ -166,9 +169,10 @@
     }
 
     window.addEventListener('message', event => {
-        if (pending && event.source === pending.frame.contentWindow
-            && (event.origin === 'null' || event.origin === location.origin)
-            && event.data?.type === type) finish(true);
+        if (event.data?.type !== type || (event.origin !== 'null' && event.origin !== location.origin)) return;
+        if (event.data.dismissed) {
+            if (active && event.source === active.contentWindow && !pending) refresh.hidden = false;
+        } else if (pending && event.source === pending.frame.contentWindow) finish(true);
     });
     const schedule = () => {
         clearTimeout(timer);

@@ -650,6 +650,13 @@ with sync_playwright() as playwright:
             && style.paddingTop === '9px' && style.paddingLeft === '18px' && style.borderTopLeftRadius === '14px';
     }"""), 'The preview displays the custom CTA border, padding and radius')
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
+    restore = admin.locator('[data-preview-refresh]')
+    expect(restore).to_be_hidden()
+    preview.get_by_role('button', name='Dismiss announcement').click()
+    expect(preview).to_be_hidden()
+    restore.click()
+    expect(preview).to_be_visible(timeout=15000)
+    expect(restore).to_be_hidden()
     hide_close = admin.get_by_role('checkbox', name='Hide close button')
     hide_close.check()
     expect(preview).to_have_class(re.compile('tickloom-pb-no-close'), timeout=15000)
