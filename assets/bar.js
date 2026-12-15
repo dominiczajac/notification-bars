@@ -579,7 +579,7 @@
             const url = new URL(winner.timerUrl);
             if (url.origin === location.origin) {
                 const preview = Boolean(slot.dataset.preview);
-                const timer = document.createElement(preview ? 'img' : 'iframe');
+                const timer = document.createElement('iframe');
                 timer.className = 'tickloom-pb-timer';
                 timer.src = url.href;
                 timer.width = 260;
@@ -593,13 +593,10 @@
                     timer.style.aspectRatio = size.width + ' / ' + size.height;
                 }
                 timer.referrerPolicy = 'no-referrer';
-                if (preview) {
-                    timer.alt = winner.timerLabel;
-                } else {
-                    timer.loading = 'lazy';
-                    timer.title = winner.timerLabel;
-                    timer.setAttribute('sandbox', 'allow-scripts');
-                }
+                timer.loading = preview ? 'eager' : 'lazy';
+                timer.title = winner.timerLabel;
+                timer.setAttribute('sandbox', 'allow-scripts');
+                if (preview) document.dispatchEvent(new CustomEvent('tickloom:preview-clock', {detail: timer}));
                 inner.append(timer);
             }
         }

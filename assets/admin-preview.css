@@ -19,3 +19,5 @@
 .tickloom-preview-document-main img:not([hidden]), .tickloom-preview-document-main canvas:not([hidden]) { display: block; max-width: 100%; height: auto; margin: auto; }
 .tickloom-preview-bar-hidden { display: none; }
 .tickloom-pb-preview-page:has(#tickloom-pb-slot[hidden]) .tickloom-preview-bar-hidden { display: block; }
+
+.tickloom-preview-toolbar [data-preview-refresh][hidden] { display: none; }

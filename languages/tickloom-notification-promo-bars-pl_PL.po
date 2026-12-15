@@ -1192,3 +1192,6 @@ msgstr ""
 
 msgid "Invalid analytics setting."
 msgstr "Nieprawidłowe ustawienie analityczne."
+
+msgid "A/B Test"
+msgstr "Test A/B"

@@ -199,6 +199,7 @@ with sync_playwright() as playwright:
     appearance = tabbed.get_by_role('tab', name='Appearance', exact=True)
     expect(general).to_have_attribute('aria-selected', 'true')
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_hidden()
+    expect(tabbed.get_by_role('tab', name='A/B Test', exact=True)).to_be_visible()
     woo_tab = tabbed.get_by_role('tab', name='WooCommerce', exact=True)
     woo_tab.click()
     woo_panel = tabbed.get_by_role('tabpanel', name='WooCommerce', exact=True)
@@ -420,6 +421,10 @@ with sync_playwright() as playwright:
         quick_winner = decision(visitor)[0]['winner']
         check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'coral' and quick_winner['timerUrl'],
               'A selected timer is saved and included in the published Dashboard bar')
+        admin.goto(fallback.url)
+        clock = admin.frame_locator('[data-preview-stage] > iframe:not(.tickloom-preview-pending)').frame_locator('iframe.tickloom-pb-timer').locator('#ect-frame-canvas')
+        expect(clock).to_be_visible(timeout=15000)
+        expect(clock).not_to_have_attribute('data-remaining', clock.get_attribute('data-remaining'), timeout=5000)
         quick_front = visitor.new_page()
         quick_front.goto(homepage)
         canvas = quick_front.frame_locator('iframe.tickloom-pb-timer').locator('#ect-frame-canvas')

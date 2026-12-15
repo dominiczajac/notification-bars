@@ -182,7 +182,7 @@ final class Frontend {
     }
 
     public static function presentation( array $winner, bool $snapshot = false, string $popup_page = '', array $utm = array() ): array {
-        $embed = is_string( $winner['countdown_id'] ?? null ) ? Countdown::embed( $winner['countdown_id'], $snapshot ) : array();
+        $embed = is_string( $winner['countdown_id'] ?? null ) ? Countdown::embed( $winner['countdown_id'] ) : array();
         $timer = $embed['url'] ?? '';
         $devices = Campaign::devices( $winner );
         $background = is_string( $winner['background'] ?? null ) ? sanitize_hex_color( $winner['background'] ) : '';
