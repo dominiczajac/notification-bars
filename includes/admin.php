@@ -358,13 +358,13 @@ final class Admin {
     }
 
     private static function preview( array $config ): void {
-        Design_Preview::headers();
+        $clock_nonce = Design_Preview::headers();
         Design_Preview::assets();
         if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) ) {
             $config = array_filter( $config['variant'] ?? array(), 'strlen' ) + $config;
         }
         $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ), true );
-        $clocks = empty( $preview['timerUrl'] ) ? array() : array( $preview['timerUrl'] => Design_Preview::clock( $config['countdown_id'] ) );
+        $clocks = empty( $preview['timerUrl'] ) ? array() : array( $preview['timerUrl'] => Design_Preview::clock( $config['countdown_id'], $clock_nonce ) );
         wp_enqueue_style( SLUG . '-preview', plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
         wp_enqueue_script( SLUG . '-preview', plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
         ?>
