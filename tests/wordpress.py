@@ -652,7 +652,8 @@ with sync_playwright() as playwright:
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
     restore = admin.locator('[data-preview-refresh]')
     expect(restore).to_be_hidden()
-    preview.get_by_role('button', name='Dismiss announcement').click()
+    # Keyboard activation also works in a scaled frame outside the current scroll position.
+    preview.get_by_role('button', name='Dismiss announcement').press('Enter')
     expect(preview).to_be_hidden()
     restore.click()
     expect(preview).to_be_visible(timeout=15000)
