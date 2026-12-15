@@ -579,7 +579,7 @@
             const url = new URL(winner.timerUrl);
             if (url.origin === location.origin) {
                 const preview = Boolean(slot.dataset.preview);
-                const timer = document.createElement(preview ? 'img' : 'iframe');
+                const timer = document.createElement('iframe');
                 timer.className = 'tickloom-pb-timer';
                 timer.src = url.href;
                 timer.width = 260;
@@ -593,14 +593,24 @@
                     timer.style.aspectRatio = size.width + ' / ' + size.height;
                 }
                 timer.referrerPolicy = 'no-referrer';
-                if (preview) {
-                    timer.alt = winner.timerLabel;
+                timer.loading = preview ? 'eager' : 'lazy';
+                timer.title = winner.timerLabel;
+                timer.setAttribute('sandbox', 'allow-scripts');
+                if (preview) document.dispatchEvent(new CustomEvent('tickloom:preview-clock', {detail: timer}));
+                if (preview && !timer.hasAttribute('srcdoc')) {
+                    // Older companions may only provide the static image API.
+                    const image = document.createElement('img');
+                    image.className = timer.className;
+                    image.src = url.href;
+                    image.width = timer.width;
+                    image.height = timer.height;
+                    image.style.aspectRatio = timer.style.aspectRatio;
+                    image.referrerPolicy = 'no-referrer';
+                    image.alt = winner.timerLabel;
+                    inner.append(image);
                 } else {
-                    timer.loading = 'lazy';
-                    timer.title = winner.timerLabel;
-                    timer.setAttribute('sandbox', 'allow-scripts');
+                    inner.append(timer);
                 }
-                inner.append(timer);
             }
         }
             const popupHash = !winner.ctaUrl && !slot.dataset.preview && winner.sharedPopupId

@@ -29,7 +29,7 @@ Give visitors one clear next step without redesigning the page. Guide shoppers t
 
 The deferred script and styles total about 10 KiB gzipped before integrations. Keep page caching on. Core Web Vitals depend on the theme, placement and integrations.
 
-Carry a deadline from email to your site with [Tickloom Countdown Timers](https://wordpress.org/plugins/tickloom-countdown-timers/), or give a message more room with [Tickloom Popups](https://wordpress.org/plugins/tickloom-popups/). Each works independently.
+Carry a deadline from email to your site with [Tickloom Countdown Timers](https://wordpress.org/plugins/tickloom-countdown-timers/), or give a message more room with [Tickloom Popups](https://wordpress.org/plugins/tickloom-popups/). Collect email addresses on the bar with [Tickloom Signups](https://wordpress.org/plugins/tickloom-signups/). Each works independently.
 
 == Installation ==
 
@@ -93,7 +93,7 @@ Select a published Contact Form 7 or WPForms form in Integrations. It loads only
 
 = What does the A/B test measure? =
 
-Enable measurement in Results and fill in the variant B message or button. A view counts once per variant on a page when the bar enters the viewport. Clicks and displays are local totals. Both versions use the same targeting and schedule. Choose the winner yourself.
+Enable measurement in A/B Test and fill in the variant B message or button. A view counts once per variant on a page when the bar enters the viewport. Clicks and displays are local totals. Both versions use the same targeting and schedule. Choose the winner yourself.
 
 = Can visitors close the bar? =
 
@@ -113,6 +113,7 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 == Changelog ==
 
 = 0.11.0 =
+* Preview unsaved edits with a ticking countdown, find variant results under A/B Test and open or install Signups from the sidebar.
 * Embed a published Tickloom Signups form in a bar and keep its confirmation or close the bar.
 * Optionally hide the bar for visitors who signed up in this browser.
 

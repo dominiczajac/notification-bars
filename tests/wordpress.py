@@ -142,6 +142,17 @@ def save_campaign(page):
     expect(page.get_by_text('Campaign saved.', exact=True)).to_be_visible()
 
 
+def authenticate(context, username, password):
+    # Share WordPress's native cookies without depending on delayed login-field focus.
+    login_url = base + '/wp-login.php'
+    assert context.request.get(login_url).ok, 'WordPress must serve the test login page'
+    response = context.request.post(login_url, form={
+        'log': username, 'pwd': password, 'wp-submit': 'Log In',
+        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
+    })
+    assert response.ok and '/wp-admin/' in response.url, 'WordPress must authenticate the fixture user'
+
+
 with sync_playwright() as playwright:
     engine = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
     assert engine in ('chromium', 'firefox', 'webkit')
@@ -183,15 +194,7 @@ with sync_playwright() as playwright:
     check(invalid.status == 400, 'Resolver rejects a malformed correlation token')
 
     admin = browser.new_context(viewport={'width': 1200, 'height': 1000}).new_page()
-    # Share WordPress's real login cookies with the browser without depending on login-page scripts.
-    login_url = base + '/wp-login.php'
-    check(admin.context.request.get(login_url).ok, 'WordPress serves the test login page')
-    authenticated = admin.context.request.post(login_url, form={
-        'log': editor, 'pwd': editor_password, 'wp-submit': 'Log In',
-        'redirect_to': base + '/wp-admin/', 'testcookie': '1',
-    })
-    check(authenticated.ok and '/wp-admin/' in authenticated.url,
-          'WordPress authenticates the test administrator')
+    authenticate(admin.context, editor, editor_password)
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-notification-promo-bars') history.replaceState(null, '', location.href + '#tickloom-all');")
     tabbed = admin.context.new_page()
     tabbed.goto(screen)
@@ -199,6 +202,7 @@ with sync_playwright() as playwright:
     appearance = tabbed.get_by_role('tab', name='Appearance', exact=True)
     expect(general).to_have_attribute('aria-selected', 'true')
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_hidden()
+    expect(tabbed.get_by_role('tab', name='A/B Test', exact=True)).to_be_visible()
     woo_tab = tabbed.get_by_role('tab', name='WooCommerce', exact=True)
     woo_tab.click()
     woo_panel = tabbed.get_by_role('tabpanel', name='WooCommerce', exact=True)
@@ -214,15 +218,18 @@ with sync_playwright() as playwright:
     expect(tabbed.locator('#tickloom-panel-integrations')).to_be_hidden()
     general.click()
     companion = tabbed.get_by_role('region', name='Other Tickloom plugins')
-    expect(companion.get_by_role('link')).to_have_count(2)
-    expect(companion.locator('img')).to_have_count(2)
+    expect(companion.get_by_role('link')).to_have_count(3)
+    expect(companion.locator('img')).to_have_count(3)
+    signup = companion.get_by_role('link', name='View Tickloom Signups on WordPress.org', exact=True)
+    expect(signup.locator('img[src*="/companions/tickloom-signups.webp"]')).to_have_count(1)
+    expect(signup).to_have_attribute('href', 'https://wordpress.org/plugins/tickloom-signups/')
     companion.scroll_into_view_if_needed()
     assert companion.locator('img').evaluate_all('images => Promise.all(images.map(image => image.decode())).then(() => images.every(image => image.naturalWidth === 640 && image.naturalHeight === 640))')
     assert all(link.startswith('https://wordpress.org/plugins/')
                for link in companion.get_by_role('link').evaluate_all('links => links.map(link => link.href)'))
-    expect(companion.get_by_role('link').locator('img')).to_have_count(2)
-    expect(companion.locator('.tickloom-companion-status--inactive')).to_have_count(2)
-    expect(companion.get_by_text('Inactive', exact=True)).to_have_count(2)
+    expect(companion.get_by_role('link').locator('img')).to_have_count(3)
+    expect(companion.locator('.tickloom-companion-status--inactive')).to_have_count(3)
+    expect(companion.get_by_text('Inactive', exact=True)).to_have_count(3)
     expect(tabbed.get_by_role('region', name='Share your experience with Tickloom Notification & Promo Bars')).to_have_count(0)
     general.focus()
     general.press('ArrowRight')
@@ -242,11 +249,7 @@ with sync_playwright() as playwright:
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
     reviewer = browser.new_context()
     review_page = reviewer.new_page()
-    review_page.goto(base + '/wp-login.php')
-    review_page.locator('#user_login').fill(auth['username'])
-    review_page.locator('#user_pass').fill(auth['password'])
-    review_page.locator('#wp-submit').click()
-    review_page.wait_for_url('**/wp-admin/**')
+    authenticate(review_page.context, auth['username'], auth['password'])
     review_page.goto(base + '/wp-admin/options-general.php')
     prompt = review_page.get_by_role('region', name='Share your experience with Tickloom Notification & Promo Bars')
     expect(prompt.get_by_role('link', name='Rate plugin')).to_have_attribute('href', f'https://wordpress.org/support/plugin/{slug}/reviews/#new-post')
@@ -381,11 +384,7 @@ with sync_playwright() as playwright:
     subscriber = 'bars-subscriber-' + suffix
     wp('user', 'create', subscriber, subscriber + '@example.invalid', '--role=subscriber', '--user_pass=' + editor_password)
     restricted = browser.new_context().new_page()
-    restricted.goto(base + '/wp-login.php')
-    restricted.locator('#user_login').fill(subscriber)
-    restricted.locator('#user_pass').fill(editor_password)
-    restricted.locator('#wp-submit').click()
-    restricted.wait_for_url('**/wp-admin/**')
+    authenticate(restricted.context, subscriber, editor_password)
     restricted.goto(dashboard)
     expect(restricted.locator('#tickloom_pb_quick_create')).to_have_count(0)
     check(True, 'The Dashboard quick-create widget is hidden from subscribers')
@@ -420,6 +419,10 @@ with sync_playwright() as playwright:
         quick_winner = decision(visitor)[0]['winner']
         check(quick_winner['id'] == quick_id and quick_winner['preset'] == 'coral' and quick_winner['timerUrl'],
               'A selected timer is saved and included in the published Dashboard bar')
+        admin.goto(fallback.url)
+        clock = admin.frame_locator('[data-preview-stage] > iframe:not(.tickloom-preview-pending)').frame_locator('iframe.tickloom-pb-timer').locator('#ect-frame-canvas')
+        expect(clock).to_be_visible(timeout=15000)
+        expect(clock).not_to_have_attribute('data-remaining', clock.get_attribute('data-remaining'), timeout=5000)
         quick_front = visitor.new_page()
         quick_front.goto(homepage)
         canvas = quick_front.frame_locator('iframe.tickloom-pb-timer').locator('#ect-frame-canvas')
@@ -650,6 +653,14 @@ with sync_playwright() as playwright:
             && style.paddingTop === '9px' && style.paddingLeft === '18px' && style.borderTopLeftRadius === '14px';
     }"""), 'The preview displays the custom CTA border, padding and radius')
     expect(preview.get_by_role('button', name='Dismiss announcement')).to_have_css('border-top-width', '0px')
+    restore = admin.locator('[data-preview-refresh]')
+    expect(restore).to_be_hidden()
+    # Keyboard activation also works in a scaled frame outside the current scroll position.
+    preview.get_by_role('button', name='Dismiss announcement').press('Enter')
+    expect(preview).to_be_hidden()
+    restore.click()
+    expect(preview).to_be_visible(timeout=15000)
+    expect(restore).to_be_hidden()
     hide_close = admin.get_by_role('checkbox', name='Hide close button')
     hide_close.check()
     expect(preview).to_have_class(re.compile('tickloom-pb-no-close'), timeout=15000)
@@ -1109,11 +1120,7 @@ with sync_playwright() as playwright:
     check(legacy_label in decision(visitor)[0]['winner']['messageHtml'],
           'Unchecking Pause activates an old draft without creating a new campaign')
     settings_admin = browser.new_page()
-    settings_admin.goto(base + '/wp-login.php')
-    settings_admin.locator('#user_login').fill(auth['username'])
-    settings_admin.locator('#user_pass').fill(auth['password'])
-    settings_admin.locator('#wp-submit').click()
-    settings_admin.wait_for_url('**/wp-admin/**')
+    authenticate(settings_admin.context, auth['username'], auth['password'])
     settings_admin.goto(screen)
     analytics_form = settings_admin.locator('form:has(input[name="action"][value="tickloom_pb_datalayer_setting"])')
     values = analytics_form.evaluate('form => Object.fromEntries(new FormData(form))')

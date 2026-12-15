@@ -358,19 +358,20 @@ final class Admin {
     }
 
     private static function preview( array $config ): void {
-        Design_Preview::headers();
+        $clock_nonce = Design_Preview::headers();
         Design_Preview::assets();
         if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) ) {
             $config = array_filter( $config['variant'] ?? array(), 'strlen' ) + $config;
         }
         $preview = Frontend::presentation( $config + array( 'id' => 1, 'display_revision' => 1 ), true );
+        $clocks = empty( $preview['timerUrl'] ) ? array() : array( $preview['timerUrl'] => Design_Preview::clock( $config['countdown_id'], $clock_nonce ) );
         wp_enqueue_style( SLUG . '-preview', plugins_url( 'assets/bar.css', FILE ), array(), VERSION );
         wp_enqueue_script( SLUG . '-preview', plugins_url( 'assets/bar.js', FILE ), array(), VERSION, true );
         ?>
         <!doctype html><html <?php language_attributes(); ?>><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved preview', 'tickloom-notification-promo-bars' ); ?></title>
         <?php Design_Preview::print_styles( array( SLUG . '-preview' ) ); ?></head>
-        <body class="tickloom-pb-preview-page tickloom-preview-document" data-tickloom-preview-document><div data-tickloom-pb-header hidden></div>
+        <body class="tickloom-pb-preview-page tickloom-preview-document" data-tickloom-preview-document data-preview-clocks="<?php echo esc_attr( wp_json_encode( $clocks ) ); ?>"><div data-tickloom-pb-header hidden></div>
         <header class="tickloom-pb-preview-heading"><?php esc_html_e( 'Example site header', 'tickloom-notification-promo-bars' ); ?></header>
         <main class="tickloom-pb-preview-content tickloom-preview-document-main">
             <h1><?php esc_html_e( 'Example page content', 'tickloom-notification-promo-bars' ); ?></h1>
@@ -538,7 +539,7 @@ final class Admin {
                 'tickloom-panel-appearance' => __( 'Appearance', 'tickloom-notification-promo-bars' ),
                 'tickloom-panel-rules' => __( 'Display rules', 'tickloom-notification-promo-bars' ),
                 'tickloom-panel-schedule' => __( 'Schedule', 'tickloom-notification-promo-bars' ),
-                'tickloom-panel-results' => __( 'Results', 'tickloom-notification-promo-bars' ),
+                'tickloom-panel-results' => __( 'A/B Test', 'tickloom-notification-promo-bars' ),
                 'tickloom-panel-integrations' => __( 'Integrations', 'tickloom-notification-promo-bars' ),
                 'tickloom-panel-woocommerce' => __( 'WooCommerce', 'tickloom-notification-promo-bars' ),
             ) ); ?>
