@@ -113,6 +113,7 @@ No developer telemetry or tracking cookies. Dismissal, new/returning targeting a
 == Changelog ==
 
 = 0.11.0 =
+* Preview unsaved edits with a ticking countdown, find variant results under A/B Test and open or install Signups from the sidebar.
 * Embed a published Tickloom Signups form in a bar and keep its confirmation or close the bar.
 * Optionally hide the bar for visitors who signed up in this browser.
 
